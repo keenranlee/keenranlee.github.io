@@ -8,13 +8,6 @@ export function AdminPage() {
 
   useEffect(() => {
     document.title = 'Studio — Private';
-    const meta = document.createElement('meta');
-    meta.name = 'robots';
-    meta.content = 'noindex, nofollow';
-    document.head.appendChild(meta);
-    return () => {
-      meta.remove();
-    };
   }, []);
 
   useEffect(() => {
