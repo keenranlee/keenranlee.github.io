@@ -47,10 +47,8 @@ if (fs.existsSync(path.join(dist, 'uploads'))) {
   });
 }
 
-// Keep the custom domain and the GitHub Pages bypass file.
-if (!fs.existsSync(path.join(repoRoot, 'CNAME'))) {
-  fs.writeFileSync(path.join(repoRoot, 'CNAME'), 'keenran.top\n');
-}
+// Keep the GitHub Pages bypass file. The custom domain currently has no
+// DNS record, so the site is intentionally served from keenranlee.github.io.
 fs.writeFileSync(path.join(repoRoot, '.nojekyll'), '');
 
 // If this is the very first deploy, seed the content file.
@@ -61,4 +59,4 @@ if (!fs.existsSync(posts)) {
 }
 
 console.log('Deployed build to repository root.');
-console.log('Kept posts.json, CNAME, uploads and _src intact.');
+console.log('Kept posts.json, uploads and _src intact.');

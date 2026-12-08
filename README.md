@@ -2,9 +2,11 @@
 
 A bilingual (English + Cantonese) personal website, notebook and private studio for **Keenran Lee / 李鍵宏**.
 
-**Live:** [keenran.top](https://keenran.top) · [keenranlee.github.io](https://keenranlee.github.io)  
+**Live:** [keenranlee.github.io](https://keenranlee.github.io)  
 **Email:** [keenranlee@yeah.net](mailto:keenranlee@yeah.net)  
 **GitHub:** [@keenranlee](https://github.com/keenranlee)
+
+> The old `keenran.top` custom domain currently has no DNS record, so GitHub Pages is served from the default `keenranlee.github.io` address. The old design is archived on `legacy-v1`.
 
 ## What is in here?
 
@@ -37,11 +39,10 @@ npm run deploy
 `npm run deploy` builds the site and copies the production output to the repository root, preserving:
 
 - `posts.json` — the published notebook content
-- `CNAME` — the custom domain
 - `uploads/` — images uploaded from the studio
 - `_src/` — source code
 
-Then commit and push. GitHub Pages is configured to serve the `main` branch root at `keenran.top`.
+Then commit and push. GitHub Pages is configured to serve the `main` branch root at `keenranlee.github.io`.
 
 ## Content and publishing
 

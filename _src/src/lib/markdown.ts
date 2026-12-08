@@ -79,7 +79,7 @@ export async function enhanceArticle(element: HTMLElement, options: EnhanceOptio
 
   element.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((anchor) => {
     const href = anchor.getAttribute('href') ?? '';
-    if (/^(https?:)?\/\//.test(href) && !href.includes('keenran.top')) {
+    if (/^(https?:)?\/\//.test(href) && !href.includes('keenran.top') && !href.includes('keenranlee.github.io')) {
       anchor.target = '_blank';
       anchor.rel = 'noopener noreferrer';
     }
