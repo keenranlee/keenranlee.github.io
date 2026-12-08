@@ -1,3 +1,16 @@
-# 工作区配置（非网站代码）
-.opencode/
-.superpowers/
+# source dependencies
+_src/node_modules/
+_src/dist/
+_src/build.log
+
+# local design/reference exports
+design/
+
+# secrets
+.env
+.env.*
+*.pem
+
+# os noise
+.DS_Store
+Thumbs.db

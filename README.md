@@ -1,53 +1,64 @@
-# Keenran CyberSpace 🌐
+# Keenran / Signal
 
-Keenran Lee 的个人网络空间 — 赛博绿码风的数字客厅。
+A bilingual (English + Cantonese) personal website, notebook and private studio for **Keenran Lee / 李鍵宏**.
 
-## 简介
+**Live:** [keenran.top](https://keenran.top) · [keenranlee.github.io](https://keenranlee.github.io)  
+**Email:** [keenranlee@yeah.net](mailto:keenranlee@yeah.net)  
+**GitHub:** [@keenranlee](https://github.com/keenranlee)
 
-一个「活的、有呼吸感的网络空间」——不是冷冰冰的简历页，而是像走进数字房间，到处是正在运行的窗口、跳动的数据、熟悉的音乐。
+## What is in here?
 
-### 技术栈
+- Editorial single-page portfolio with a WebGL shader, custom cursor, bilingual copy and a dark/light theme.
+- A journal-style blog with featured posts, tags, search, reading progress, TOC, KaTeX, Mermaid and copyable code.
+- A private studio for writing posts, importing Butterfly Markdown, uploading images and publishing through the GitHub API.
+- The published site is built into the repository root; the React/TypeScript source lives in `_src/`.
 
-- **纯前端 SPA**：HTML5 + CSS3 + Vanilla JS
-- **部署**：GitHub Pages（`keenran.top`）
-- **数据持久化**：localStorage
-- **外部 API**：网易云音乐公开 API、GitHub API
+## Stack
 
-### 功能
+`React` · `TypeScript` · `Vite` · `Framer Motion` · raw `WebGL` · `marked` · `DOMPurify` · `KaTeX` · `Mermaid` · `highlight.js`
 
-- 🕐 实时桌面时钟
-- >_ 模拟终端（支持命令互动）
-- 🎵 网易云音乐播放器（多歌单切换）
-- 📊 状态卡 + 社交链接
-- 🌌 深邃深空背景 + 代码漂浮粒子
-- 🚀 开机启动动画
-- 🎮 隐藏彩蛋
-
-## 开发
+## Local development
 
 ```bash
-# 本地预览
-# 直接用 Live Server 打开 index.html
+cd _src
+npm install
+npm run dev
 ```
 
-## 结构
+The preview is at `http://127.0.0.1:5173`.
 
-```
-├── index.html          # 主页面 SPA 入口
-├── CNAME               # GitHub Pages 自定义域名
-├── assets/
-│   ├── css/
-│   │   └── theme.css   # 绿码主题样式
-│   ├── js/
-│   │   └── app.js      # 应用主逻辑
-│   └── images/
-│       └── avatar.jpg  # 头像
-└── docs/
-    └── superpowers/
-        ├── specs/      # 设计方案
-        └── plans/      # 实施计划
+## Build and deploy
+
+```bash
+cd _src
+npm run deploy
 ```
 
-## 博客
+`npm run deploy` builds the site and copies the production output to the repository root, preserving:
 
-独立博客部署在 [blog.keenran.top](https://blog.keenran.top)，由 Hexo + Butterfly 驱动。
+- `posts.json` — the published notebook content
+- `CNAME` — the custom domain
+- `uploads/` — images uploaded from the studio
+- `_src/` — source code
+
+Then commit and push. GitHub Pages is configured to serve the `main` branch root at `keenran.top`.
+
+## Content and publishing
+
+Published posts live in `posts.json` at the repository root. The hidden studio edits this file through the GitHub Contents API.
+
+To publish from the studio, paste a **fine-grained GitHub token** for this repository with **Contents: Read and write** in Settings. The token is stored only in the browser and is never committed to this repository.
+
+> This is a static site. The studio's password gate is a convenience layer, not server-grade authentication. Treat the GitHub token as the real publishing key. Never commit personal access tokens, `.env` files or passwords.
+
+## Social links
+
+GitHub and email are live. X, Bilibili and TikTok are intentionally left unlinked until the exact handles are confirmed; the icon slots are already designed and ready.
+
+## Archive
+
+The previous CyberSpace version of the site is preserved on the `legacy-v1` branch.
+
+---
+
+Hand-built with curiosity, coffee and an unreasonable number of `console.log`s.

@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-08T01:37:04.858Z",
+  "posts": [
+    {
+      "slug": "hello-internet-again",
+      "date": "2026-12-04T09:30:00+08:00",
+      "tags": [
+        "meta",
+        "life",
+        "web"
+      ],
+      "cover": "aurora",
+      "featured": true,
+      "translations": {
+        "en": {
+          "title": "Hello, internet. Again.",
+          "excerpt": "A small note about why I rebuilt this corner of the web — and what I want it to feel like.",
+          "content": "There is a particular kind of joy in owning a URL.\n\nNot renting a room in someone else's feed, not squeezing a personality into a profile template — actually owning the whole strange building. The fonts, the corners, the way the page breathes when you scroll. All of it.\n\nSo I tore down the old version of `keenran.top` and started again.\n\n## Why start over?\n\nThe previous site was a cyberpunk dashboard. Green terminal text, draggable windows, a music player, the whole aesthetic. I still like it. But it was built around a character instead of around a person.\n\nI wanted this version to feel closer to how I actually think: curious, a little chaotic, occasionally precise, always making something. Less “look at my interface”, more “come poke around my brain”.\n\nThat meant a few rules.\n\n- It should feel like a place, not a feed.\n- It should be fast, even with too much animation.\n- It should speak both English and Cantonese without one feeling like an afterthought.\n- It should be fun to explore with a mouse, and still make sense with a keyboard.\n- It should leave room for me to change my mind.\n\n## A website as a sketchbook\n\nA personal site is a rare thing: the only place on the internet where the only target audience is yourself, five years from now. I want to open this page in 2030 and remember what I was obsessed with in 2026 — physics engines, shaders, OI problems, Minecraft servers, the endless rabbit holes that start with “what if I just try this?”.\n\nThis is also why the blog lives here now. One place for the projects, the notes, the experiments and the mistakes. No algorithmic timeline. No login wall. Just a URL you can bookmark.\n\n## What is next?\n\nMore notes. More small experiments in the playground. More things that probably should be a simple static page but somehow ended up with a custom shader.\n\nIf you are reading this: hi. Thanks for stopping by. There is tea in the kitchen and the cursor follows you around.\n\n> The best personal websites feel less like portfolios and more like walking into someone's studio while they are still working.\n\nThis is mine. It is still being built. That is the point."
+        },
+        "yue": {
+          "title": "你好，互聯網。又見面喇。",
+          "excerpt": "一個關於我點解要重建呢個網絡角落嘅小筆記——同埋我想佢帶畀人嘅感覺。",
+          "content": "擁有自己嘅網址，有一種好特別嘅快樂。\n\n唔係喺人哋嘅 feed 入面租一個位，唔係將自己塞入一個個人資料範本——而係真真正正擁有成棟奇奇怪怪嘅樓。字體、角落、你 scroll 嗰陣頁面呼吸嘅節奏，全部都由你話事。\n\n所以我拆咗舊版嘅 `keenran.top`，重新砌過。\n\n## 點解要重頭嚟過？\n\n舊網站係一個 cyberpunk dashboard：綠色終端字、可以拖來拖去嘅視窗、音樂播放器，成套 aesthetic 都好齊。我而家都仲鍾意。但佢係圍繞住一個「角色」而建，唔係圍繞住一個真係嘅人。\n\n我想呢個版本更接近我實際嘅思考方式：好奇、有啲混亂、偶爾精準、永遠喺度整緊啲嘢。少啲「睇下我個介面」，多啲「入嚟我個腦度行下」。\n\n所以有幾條規則。\n\n- 佢要似一個地方，唔係一個 feed。\n- 就算動畫多到浮誇，佢都要快。\n- 佢要講到英文同粵語，而唔係是但一邊做配角。\n- 用滑鼠探索要好過癮，但用鍵盤都要用得明。\n- 佢要留空間畀我改變主意。\n\n## 網站作為一本 sketchbook\n\n個人網站係一樣好罕有嘅嘢：喺成個互聯網入面，唯一一個地方，你唯一要討好嘅觀眾，就係五年後嘅自己。我想喺 2030 年打開呢一頁，仍然記得 2026 年嘅我沉迷緊乜——物理引擎、shader、OI 題目、Minecraft 伺服器，同埋所有由「如果我試下咁樣呢？」開始嘅無底洞。\n\n呢個亦都係點解 blog 而家搬咗入嚟。專案、筆記、實驗同錯誤，全部放埋一齊。冇演算法時間線，冇登入牆，只有一條你可以 bookmark 嘅 URL。\n\n## 跟住會點？\n\n更多筆記。更多 playground 嘅小實驗。更多明明可以整一張靜態頁、但最後唔知點解會有個 custom shader 嘅嘢。\n\n如果你睇緊呢篇：你好。多謝你入嚟。廚房有茶，個 cursor 會跟住你行。\n\n> 最好嘅個人網站，唔似 portfolio，反而似你行入一個人嘅工作室，而佢仲喺度做緊嘢。\n\n呢個就係我嘅工作室。佢仲喺度起緊。這就是重點。"
+        }
+      }
+    },
+    {
+      "slug": "how-this-site-breathes",
+      "date": "2026-11-29T23:58:00+08:00",
+      "tags": [
+        "web",
+        "webgl",
+        "design",
+        "meta"
+      ],
+      "cover": "iris",
+      "translations": {
+        "en": {
+          "title": "How this site breathes",
+          "excerpt": "A field note on WebGL auroras, page transitions, a hand-rolled blog, and the tiny details that make a website feel alive.",
+          "content": "This site is a playground disguised as a homepage.\n\nUnder the clean type and the polite spacing, there is a full-screen fragment shader, a particle field you can draw on, a bilingual blog engine, and an admin studio that commits new notes directly to GitHub. It is, objectively, too much. That is the brief.\n\n## Motion with a reason\n\nI like animation, but not animation as decoration. The good kind does three jobs: it tells you where something came from, shows you what changed, and gives an interface a pulse.\n\nThe hero title rises line by line. Cards tilt a few degrees under the cursor and return when you leave. The blog cover morphs into the article cover using the browser's View Transitions API, so the page feels continuous instead of replaced. Theme changes reveal outward from the button you clicked. None of it is essential, but the whole thing feels more like a physical object.\n\nThe tiny easing curve matters:\n\n$$\n\\text{easeOutCubic}(t) = 1 - (1 - t)^3\n$$\n\nSmall numbers, big difference. A 650ms cubic ease can make a cheap transition feel considered.\n\n## A very small aurora\n\nThe background is a fragment shader drawn on a WebGL canvas. It layers four octaves of simplex-ish noise, bends the result around the pointer, and mixes three accent colours with the page theme. There is no Three.js — just a fullscreen triangle, a vertex shader, and about 80 lines of GLSL.\n\nThe loop is deliberately boring:\n\n```ts\nlet raf = 0;\nconst start = performance.now();\n\nfunction frame(now: number) {\n  const time = (now - start) * 0.001;\n  gl.uniform1f(timeLocation, time);\n  gl.drawArrays(gl.TRIANGLES, 0, 3);\n  raf = requestAnimationFrame(frame);\n}\n```\n\nIt pauses when the tab is hidden, slows to a still frame when `prefers-reduced-motion` is on, and falls back to a CSS gradient if WebGL is unavailable. A fancy background should never be the reason a page fails.\n\n## The notebook\n\nThe blog is a tiny static publishing pipeline. Posts live in a single `posts.json`; the site fetches it, renders Markdown with `marked`, sanitises it with DOMPurify, and highlights code on the client. The admin studio can import Butterfly-style Markdown, preview it, and publish by committing the JSON through the GitHub API.\n\n```mermaid\nflowchart LR\n  A[Markdown] --> B[marked]\n  B --> C[DOMPurify]\n  C --> D[Article]\n  E[Admin studio] --> F[GitHub API]\n  F --> G[posts.json]\n  G --> D\n```\n\nExtensions are supported where they earn their keep: KaTeX for equations, Mermaid for diagrams, highlight.js for code, and a copy button on every block.\n\n| Layer | Choice | Why |\n| --- | --- | --- |\n| Build | Vite + React + TypeScript | Fast, boring, reliable |\n| Motion | Framer Motion + CSS | The right tool for each moment |\n| Background | Raw WebGL | No dependency for one shader |\n| Content | JSON + Markdown | Easy to commit from anywhere |\n\n## The boring important bits\n\nAccessibility is not a feature you add at the end. Every interactive thing is reachable with a keyboard. The site has visible focus rings, a skip link, semantic landmarks, and a genuine reduced-motion mode. The custom cursor disappears on touch devices. The page still works if the GitHub API is asleep.\n\nPerformance is part of the design too. The shader resolution is capped, Mermaid and the admin bundle only load when needed, fonts are self-hosted with `font-display: swap`, and the blog has a local cache so navigation feels instant.\n\n## Still building\n\nThe best thing about a personal site is that it never has to be finished. There are already more experiments waiting: a proper archive, RSS, view transitions for filters, maybe a tiny synthesiser in the playground.\n\nFor now, this is enough: a place that feels alive, loads fast, and has a very hidden studio in the back.\n\n> A website is a conversation between the person who made it and the person who happens to be passing by.\n\nThanks for passing by."
+        },
+        "yue": {
+          "title": "呢個網站點樣呼吸",
+          "excerpt": "關於 WebGL 極光、頁面轉場、手砌 blog，同埋一啲令網站「有生命」嘅細節。",
+          "content": "呢個網站係一個扮成首頁嘅遊樂場。\n\n乾淨嘅字體同斯文嘅留白下面，其實藏住一個全螢幕 fragment shader、一塊可以畫嘢嘅粒子畫布、一個雙語 blog engine，仲有一個直接 commit 去 GitHub 嘅管理工作室。客觀嚟講，太多。但呢個就係 brief。\n\n## 有理由嘅動畫\n\n我鍾意動畫，但唔鍾意為動而動。好嘅動畫做三件事：話畀你知個嘢由邊度嚟、顯示有咩變咗、同埋令個介面有脈搏。\n\nHero 標題一行一行升起。卡片喺 cursor 下面傾斜幾度，離開就慢慢復原。Blog 封面會用瀏覽器嘅 View Transitions API 變形成文章封面，令頁面好似連續咗，而唔係換咗一頁。轉主題嗰陣，顏色由你撳落去嗰粒掣向外擴散。全部都唔係必需，但加埋一齊，個網站就似一件實物。\n\n條 easing curve 好細，但好重要：\n\n$$\n\\text{easeOutCubic}(t) = 1 - (1 - t)^3\n$$\n\n數字細細，感覺差好遠。一個 650ms 嘅 cubic ease，可以令平價嘅轉場都好似諗過度過。\n\n## 一個好細嘅極光\n\n背景係一個畫喺 WebGL canvas 上面嘅 fragment shader。佢疊咗四層類似 simplex 嘅 noise、將結果扭向 pointer、再用三個 accent 色同主題混合。冇 Three.js——只有一個 fullscreen triangle、一個 vertex shader，同大約 80 行 GLSL。\n\n個 loop 故意好悶：\n\n```ts\nlet raf = 0;\nconst start = performance.now();\n\nfunction frame(now: number) {\n  const time = (now - start) * 0.001;\n  gl.uniform1f(timeLocation, time);\n  gl.drawArrays(gl.TRIANGLES, 0, 3);\n  raf = requestAnimationFrame(frame);\n}\n```\n\nTab 收埋嗰陣佢會停；`prefers-reduced-motion` 開咗，佢會變一張靜態圖；冇 WebGL，就退返去 CSS gradient。花巧嘅背景永遠唔應該係網站壞咗嘅原因。\n\n## 筆記本\n\nBlog 係一條好細嘅靜態出版管道。文章住喺一個 `posts.json`；網站攞佢返嚟，用 `marked` render Markdown、用 DOMPurify 清乾淨、再喺 client 做 syntax highlighting。管理工作室可以匯入 Butterfly 格式嘅 Markdown、預覽，然後經 GitHub API commit 個 JSON 去發佈。\n\n```mermaid\nflowchart LR\n  A[Markdown] --> B[marked]\n  B --> C[DOMPurify]\n  C --> D[Article]\n  E[Admin studio] --> F[GitHub API]\n  F --> G[posts.json]\n  G --> D\n```\n\n有需要嘅 extension 先加：KaTeX 處理公式、Mermaid 畫圖、highlight.js 上色，同埋每段 code 都有 copy button。\n\n| 層 | 選擇 | 原因 |\n| --- | --- | --- |\n| Build | Vite + React + TypeScript | 快、悶、可靠 |\n| Motion | Framer Motion + CSS | 每個時刻用啱嘅工具 |\n| Background | 原生 WebGL | 為一個 shader 唔想加 dependency |\n| Content | JSON + Markdown | 喺邊度都容易 commit |\n\n## 悶但重要嘅部分\n\n無障礙唔係最後加上去嘅 feature。每一個互動都用鍵盤去得到。網站有清楚嘅 focus ring、skip link、語意化 landmark，同埋一個真係會停動畫嘅 reduced-motion mode。Custom cursor 喺 touch device 會消失。GitHub API 瞓着咗，頁面都仲行到。\n\n效能都係設計嘅一部分。Shader resolution 有上限；Mermaid 同 admin bundle 只會喺需要時載入；字體係自己 host，用 `font-display: swap`；blog 有 local cache，所以跳轉好快。\n\n## 仲喺度起\n\n個人網站最好嘅地方，就係佢永遠都唔需要「完成」。已經有更多實驗等緊：正式嘅 archive、RSS、filter 嘅 view transitions，或者 playground 入面一個細細嘅合成器。\n\n而家已經夠：一個有生命、載入得快、後面仲有間好隱蔽嘅工作室嘅地方。\n\n> 網站係一場對話：一個係整佢嘅人，一個係啱啱路過嘅人。\n\n多謝你路過。"
+        }
+      }
+    },
+    {
+      "slug": "pmss-pro-engineering-report",
+      "date": "2025-04-16T16:13:06+08:00",
+      "updated": "2025-12-03T18:14:46+08:00",
+      "tags": [
+        "PMSS-Pro",
+        "工程筆記",
+        "物理引擎",
+        "AI"
+      ],
+      "cover": "mint",
+      "translations": {
+        "yue": {
+          "title": "PMSS-Pro 項目研究報告：由零砌一個物理引擎",
+          "excerpt": "由碰撞穿模、AI 準確率到記憶體洩漏——一份關於 PMSS-Pro 的真實工程記錄。",
+          "content": "## 研究背景\r\n在传统物理教学中，教师常面临三大难题：其一，复杂物理现象可视化困难，如碰撞时的能量转换、天体运动轨迹等抽象概念难以用静态教具展现；其二，理想实验环境难以构建，例如无法完全消除空气阻力验证自由落体定律；其三，时空尺度限制，无法在有限空间内展示微观粒子运动或宏观天体系统。\r\n\r\n现有解决方案呈现两极分化：专业级软件（如Algodoo）功能强大但操作复杂，普通教师难以快速掌握；简易型APP（如Phyphox）功能单一，无法满足教学多样性需求。我校教师调研显示，大多数老师认为现有工具与实际教学需求脱节，调试耗时且缺乏实时数据反馈。\r\n\r\n基于此，本项目提出开发一款专为物理教学设计的数字实验平台，通过高精度物理引擎与直观交互设计，突破传统教学工具的限制，帮助师生高效验证理论、探索物理规律。\r\n\r\n-----\r\n## 研究目的\r\n本项目旨在构建一个支持多场景模拟的物理实验平台，实现三大目标：\r\n\r\n1. **直观呈现物理现象**：通过动态模拟展示碰撞、天体运动等复杂过程，降低抽象概念的理解门槛；\r\n1. **创造理想实验环境**：支持重力、碰撞系数、空气阻力等参数自由调节，配置真空、火星重力等特殊理想场景；\r\n1. **提升教学效率**：内置中学物理实验模板与AI助手，简化实验搭建流程，支持实时数据可视化。\r\n\r\n通过将理论验证与趣味探索结合，激发学生对物理学科的兴趣，助力教师打造高效课堂。\r\n\r\n-----\r\n## 主要创新点\r\n**1. 自研高精度物理引擎**\r\n\r\n- **像素级碰撞检测算法**：采用自制矢量运算类与位置修正技术，解决低速穿模问题（如通过微小位移修正物体位置），确保碰撞响应符合真实物理规律。\r\n- **双模式动态切换**：地表模式支持经典力学实验，天体模式引入引力计算与融合效果（碰撞后质量、大小叠加），实现太阳系级比例模型的精准模拟。\r\n- **时间压缩算法**：在任意倍速运行下保持能量守恒计算精度。\r\n\r\n**2. AI智能助手集成**\r\n\r\n- **自然语言交互**：接入DeepSeek大模型，用户可通过文字指令对话AI实现操作实验（如“设置重力为0.5、在原点上方200个单位生成一个粉色的半径为30的小球”），降低操作门槛。\r\n- **接入多个模型**：目前支持DeepSeek V3 、DeepSeek R1两个模型（在命令前加“~”表示使用R1模型）\r\n- **复杂情景实现**：AI可处理比较复杂的要求，（如：在原点附近生成一个由四个不同颜色的墙体围成的空间，并在里面放一个小球(需在R1模型下实现)）\r\n\r\n**3. 模块化交互设计**\r\n\r\n- **参数调节体系**：通过直观操作可以实现各种参数调整（如右键菜单编辑属性、中键复制物体），兼顾专业性与易用性。\r\n- **多层级数据可视化**：实时显示速度、加速度等动态数据，支持视角跟随与属性信息叠加，增强实验分析的深度。\r\n-----\r\n## 作品实现过程\r\n**1. 核心算法开发（第2-3周）**\r\n\r\n- **物理引擎构建**：基于牛顿运动定律编写基础运动模块，初期因计算机性能不足导致天体轨迹偏移（如模拟地月系统时轨道误差达15%）。通过引入加速度修正算法（每帧计算位置时叠加 速度与加速度的平方根）和帧率补偿机制（动态调整时间步长），将误差降至2%以内。\r\n- **碰撞系统迭代**：早期版本中，低速运动的球体频繁穿透墙体。尝试增加碰撞检测频率（从每秒60次提升至120次）仍无法解决，最终采用“速度方向微小位移修正”方案：在碰撞发生后，沿物体速度方向反向移动至碰撞表面外，再适当减小速度以抵消这段人为的位移，既避免穿模，又保持视觉连贯性。\r\n\r\n**2. 交互界面设计（第4-9周）**\r\n\r\n- **UI框架搭建**：选用Pygame作为图形库，但发现其没有原生输入框。尝试集成Tkinter，发现效果不佳后，我们自主开发输入框模块：通过监听键盘事件实时渲染字符。 \r\n- **预设模板开发**：根据教师测试反馈，针对“斜抛运动”“动量守恒”等实验，设计一键加载模板，并整合至左侧快捷栏。原需很多步操作的“搭建太阳系”简化为一键完成，效率提升100%。\r\n\r\n**3. AI接入与测试（第10-11周）**\r\n\r\n- **模型训练**：封装基础功能（如**set ball**、**clear wall等**）供DeepSeek调用。初期AI无法理解比较复杂的指令，通过添加关键词映射表（如“生成小球”→**create ball**函数）和上下文记忆模块，识别准确率从60%提升至92%。\r\n- **教学场景适配**：与物理教师合作开发“自由落体对比实验”模板。AI可自动设置两组实验（一组空气阻力为1，另一组为0），并生成数据对比图表，节省教师备课时间40%。\r\n\r\n**4. 系统整合与优化（第12周）**\r\n\r\n- **性能调优**：模拟50个天体时帧率骤降至20FPS。通过优化计算量，帧率恢复至45 FPS以上（具体取决于计算机性能）。\r\n- **用户体验提升**：添加“自动环绕”功能：按住Ctrl放置物体时，自动计算其与最近天体的引力平衡点，生成稳定椭圆轨道。测试中发现离心率过大问题，通过限制初始速度方向（沿切向）和大小（v=√(GM/r)）解决。\r\n- **稳定性测试**：连续运行8小时后出现内存泄漏，经检查为未释放的临时变量导致。采用内存池管理技术，将内存占用稳定在300MB以内。\r\n-----\r\n## 作品成果\r\n**1. 核心功能展示**\r\n\r\n- **多场景模拟**：一键切换地表模式（支持自由落体、碰撞实验等）与天体模式（模拟行星运动、引力融合等）。\r\n- **参数自由调节**：实时调整重力、空气阻力（0-1）、碰撞系数（0-1），支持自定义实验环境。\r\n- **教学辅助工具**：内置大量中学实验模板（如自由落体运动）、实时数据面板、倍速播放与视角跟随功能。\r\n\r\n**2. 技术参数**\r\n\r\n- **开发环境**：Python 3.12.9 + Pygame，支持Windows 10/11 64位系统。\r\n- **性能指标**：可同时模拟40 + 物体运动，毫秒级响应延迟，帧率稳定在100 FPS以上（具体取决于计算机性能）。\r\n\r\n**3. 应用案例**\r\n\r\n- **课堂实践**：在本校物理课堂中用于讲解牛顿第三定律，学生通过调节碰撞系数观察反作用力变化，教学效率提升40%。\r\n- **科普拓展**：天体模式下模拟星系运动，直观展示星体碰撞与融合现象。\r\n-----\r\n## 作品测试情况\r\n**1. 物理引擎测试**\r\n\r\n- **碰撞检测**：100次球体碰撞测试中，穿模率从初期的15%降至0.3%，轨迹误差小于1%。\r\n- **天体模式**：模拟地月系统时，轨道周期误差控制在±2%以内，符合教学演示要求。\r\n\r\n**2. 交互功能测试**\r\n\r\n- **UI响应**：菜单操作平均延迟＜50ms，输入框支持中英文混合输入，错误率＜0.5%。\r\n- **AI指令识别**：DeepSeek模型对常见指令（如“生成小球”“调整重力”）识别准确率达92%。\r\n\r\n**3. 稳定性测试**\r\n\r\n- **高负载场景**：同时模拟40个天体引力交互时，帧率维持在45 FPS以上，未出现崩溃现象。\r\n- **长期运行**：连续运行8小时内存占用稳定在300MB以内，无显著性能衰减。\r\n-----\r\n## 总结与展望\r\n**1. 成果总结**\r\n\r\n本项目成功开发了一款兼具教学实用性与技术创新的物理模拟系统，其自研引擎与AI助手功能已通过课堂验证，显著提升教学效率。\r\n\r\n**2. 不足与改进方向**\r\n\r\n- **跨平台支持不足**：当前仅限Windows系统，未来计划移植至Web端。\r\n- **AI功能局限**：复杂指令（如“构建双星系统”）仍需手动调试，拟引入多模态交互提升智能性。\r\n\r\n**3. 未来展望**\r\n\r\n- **教育生态扩展**：开发在线实验社区，支持用户共享自定义模板与数据。\r\n- **技术深化**：引入流体力学与电磁场模拟模块，拓展至大学物理教学场景。\r\n-----\r\n## 团队成员分工\r\n**1. 成员介绍**\r\n\r\n- **李键宏**：鹤山市第一中学学生，主导UI设计与交互逻辑。\r\n- **彭俊杰**：鹤山市第一中学学生，负责物理引擎开发、碰撞系统优化、开发AI模块集成与核心算法实现。\r\n\r\n**2. 分工详情**\r\n\r\n- **彭俊杰**：\r\n  - 构建矢量运算库与运动模拟模块；\r\n  - 解决穿模、天体轨迹修正等技术难题；\r\n  - 对接DeepSeek API并优化AI指令识别。\r\n- **李键宏**：\r\n  - 设计GUI界面与快捷键交互逻辑；\r\n  - 开发预设模板管理与存档功能；\r\n  - 编写系统使用指南与测试案例。\r\n\r\n**3. 协作机制**\r\n\r\n采用Github进行版本控制，每天同步开发进度，通过功能测试持续迭代优化，总耗时3个月完成项目。"
+        }
+      }
+    },
+    {
+      "slug": "pmss-pro-case-study",
+      "date": "2025-04-16T16:13:05+08:00",
+      "updated": "2025-12-03T18:14:46+08:00",
+      "tags": [
+        "PMSS-Pro",
+        "物理模擬",
+        "Pygame",
+        "AI"
+      ],
+      "cover": "sun",
+      "translations": {
+        "yue": {
+          "title": "智語驅萬物，視界顯千形——PMSS 物理運動模擬系統",
+          "excerpt": "一個為物理課堂而砌的數碼實驗平台：用自己的物理引擎、AI 指令和即時數據，將抽象公式變成睇得見的運動。",
+          "content": "# 智语驱万物，视界显千形  —— PMSS物理运动模拟系统\r\n\r\n## 一、项目背景\r\n当前物理教学数字工具陷入“两难”：专业软件如“飞机驾驶舱”——功能强却难上手；轻量应用似“固定曲目音乐盒”——简单却死板。沙盒游戏虽有趣，但精度堪比“玩具天平称试剂”，难担教学之任。我校教师调研发现：参数调不明白、案例不贴课本、数据看不见——再好的工具也难进课堂。  \r\n我们因此出发：打造一款既精准又直观、既灵活又贴合教学的数字化物理实验平台，让物理课堂真正“动”起来！\r\n\r\n## 二、功能创新\r\n**（1）自然语言驱动实验，操作“零门槛”：** 教师用口语描述实验（如“从坐标(2,5)处抛出小球，初速$3m/s$”），AI自动生成精准仿真场景，30秒内完成传统需5–10分钟的手动配置。支持一键复现、批量调参、Ctrl+Z撤销，真正实现“说物理，不做操作工”。\r\n\r\n![PixPin_2025-12-02_21-32-30](/uploads/pmss/PixPin_2025-12-02_21-32-30-20251202213323-wlvv5fe.png)  \r\n**（2）贴合教材的预设实验库，教学“即点即用”：** 内置覆盖初高中核心知识点的标准实验（自由落体、斜抛、碰撞等），按教材章节组织，支持一键加载、自由调参、保存自创场景，打通课堂演示—学生探究—作业提交全链路。  \r\n **（3）四面投影+实时数据，全班“看得清、学得透”：** 创新多投影架构确保教室任意角度清晰观演，搭配HUD实时显示速度、加速度等关键数据，强化“描述—执行—观察—理解”闭环，试点中 92% 学生反馈物理概念更易掌握。\r\n\r\n![7352c18e7a333215b761f8f10808632f](/uploads/pmss/7352c18e7a333215b761f8f10808632f-20251202213630-j6khbs8.jpeg)\r\n\r\n## 三、架构分层\r\n**（1）核心循环层**：主线程驱动游戏状态更新与渲染，AI线程并行运行不阻塞画面，保障自然语言交互与课堂演示流畅同步。\r\n\r\n**（2）基础物理层**：统一抽象球体、墙、绳索、弹簧等物理对象，支持运动、碰撞、引力、电力、不可伸长约束、张力、阻尼、胡克定律、势能及悬链线与螺旋绘制。\r\n\r\n**（3）模式与环境层**：维护地表与天体双场景的独立元素容器，模式切换时自动加载对应环境参数（如重力），同步调用场景专属方法，实现跨尺度教学无缝衔接。\r\n\r\n## 四、教学应用\r\n相比传统“黑板+口述”或单一实物演示，本系统以**实时可视化、一键复现、跨尺度统一**三大优势，将物理课从“听公式”变为“做物理”：速度/加速度HUD让抽象量看得见，预设实验秒级加载让课堂节奏更紧凑，地表到天体无缝切换让知识体系更连贯。教师专注讲原理，学生动手验规律，真正实现“操作—观察—解释”的深度学习。\r\n\r\n**（1）自由落体+空气阻力：看得见的“理想 vs 现实”：** 加载预设后，学生可调节小球质量、空气阻力，实时对比有无阻力时的下落曲线与HUD速度变化，直观理解“为何羽毛落得慢”——理论 $s=\\frac {1} {2}gt^2$ 与实际指数趋稳一目了然。\r\n\r\n![image](/uploads/pmss/image-20251203155653-3luyffv.png)\r\n\r\n**（2）平抛运动：用轨迹和数据“看见”两个方向的独立运动：** 加载预设后设置初速度，系统实时显示完整轨迹与速度/加速度数值。学生通过记录不同时间点的水平位移（线性增长）和竖直位移（平方增长），自主发现“水平匀速、竖直匀加速”的合成规律，无需复杂仪器，规律清晰可测。![image](/uploads/pmss/image-20251203153815-8uef7w2.png)\r\n\r\n**（3）天体双星：亲手“造”轨道，理解引力守恒：** 切换至天体模式，用AI指令为星球设置环绕速度，观察稳定轨道形成；当两星碰撞“合并”时，质量、颜色自动更新，生动呈现角动量与质量守恒——无需复杂计算，规律自然浮现。![image](/uploads/pmss/image-20251202220023-ed8dyqa.png)\r\n\r\n## 五、未来展望\r\n**（1）更丰富的物理世界：** 计划新增流体、电磁场、光学、电路、刚体/柔体等模型，支持多物理场耦合与非线性系统（如混沌摆），从力学延伸至电磁学、光学乃至天体与微观尺度，打造覆盖中学全物理课程的“数字实验室”。\r\n\r\n**（2）更流畅的课堂体验：** 优化界面响应与渲染性能，强化操作防抖与容错机制，提升自然语言交互的准确性和多语言支持能力，让教师“说一句，出一景”，学生“点一下，看明白”。\r\n\r\n**（3）跨平台+云端协作教学：** 支持 Windows、macOS、Linux 多端运行，并推进云端部署：教师可远程授课，学生通过浏览器即时参与；多人同步操作、共享实验场景，实现线上线下融合的互动课堂。\r\n\r\n**（4）AI从“执行”走向“辅助”：** 未来AI不仅能执行指令，还将主动建议实验参数、提示物理规律、生成探究任务，成为教师的智能助教、学生的虚拟学伴，让技术真正服务于“教”与“学”的深度互动。\r\n\r\n\r\n‍"
+        }
+      }
+    }
+  ]
+}

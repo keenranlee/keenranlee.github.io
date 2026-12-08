@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Lost in the wires — Keenran Lee</title>
+  <style>
+    @font-face{font-family:Space;src:local("Space Grotesk"),local("Segoe UI");font-display:swap}
+    :root{color-scheme:dark;--bg:#06070b;--text:#f4f1e8;--muted:#8b909c;--lime:#d8ff63;--coral:#ff724c}
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:Space,system-ui,sans-serif;display:grid;place-items:center;overflow:hidden}
+    body:before{content:"";position:fixed;inset:-30%;background:
+      radial-gradient(42% 38% at 18% 22%,rgba(216,255,99,.18),transparent 60%),
+      radial-gradient(40% 40% at 82% 24%,rgba(124,140,255,.2),transparent 62%),
+      radial-gradient(48% 40% at 54% 92%,rgba(255,114,76,.17),transparent 65%);
+      filter:blur(50px);animation:drift 14s ease-in-out infinite alternate}
+    @keyframes drift{to{transform:translate3d(4%,-3%,0) scale(1.08)}}
+    main{position:relative;z-index:1;width:min(92vw,760px);padding:48px 0}
+    .k{font-family:Georgia,serif;font-size:clamp(80px,18vw,170px);line-height:.75;letter-spacing:-.08em;background:linear-gradient(120deg,var(--lime),#fff 45%,var(--coral));-webkit-background-clip:text;background-clip:text;color:transparent;margin:0 0 40px}
+    .code{font-family:Consolas,monospace;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:18px}
+    h1{font-size:clamp(36px,7vw,68px);letter-spacing:-.045em;line-height:.95;margin:0 0 20px;font-weight:500}
+    p{color:var(--muted);font-size:17px;line-height:1.7;max-width:48ch}
+    .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+    a{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border-radius:999px;text-decoration:none;color:var(--text);border:1px solid rgba(255,255,255,.16);font-size:14px;transition:.25s}
+    a.primary{background:var(--lime);color:#0a0b0e;border-color:transparent;font-weight:600}
+    a:hover{transform:translateY(-2px);border-color:rgba(216,255,99,.5)}
+    .line{height:1px;background:linear-gradient(90deg,var(--lime),transparent);margin:26px 0;opacity:.6}
+    footer{font-family:Consolas,monospace;font-size:11px;color:#555b65;margin-top:48px;letter-spacing:.08em}
+    @media (prefers-reduced-motion:reduce){body:before{animation:none}}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="code">ERROR 404 // ROUTE NOT FOUND</div>
+    <div class="k" aria-hidden="true">K.</div>
+    <h1>This page fell<br>through the cracks.</h1>
+    <div class="line"></div>
+    <p>你搵緊嘅頁面唔存在，或者佢已經搬咗屋。<br>The page you're looking for doesn't exist — or it moved somewhere stranger.</p>
+    <div class="actions">
+      <a class="primary" href="/">← Back home / 返首頁</a>
+      <a href="/blog.html">Read the notes / 睇筆記</a>
+    </div>
+    <footer>KEENRAN.TOP — STILL UNDER CONSTRUCTION, ALWAYS.</footer>
+  </main>
+</body>
+</html>

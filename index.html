@@ -1,281 +1,68 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Keenran Lee · 数字旅者</title>
-  <meta name="description" content="Keenran Lee 的个人网络空间 — 赛博绿码风的数字客厅">
-  
-  <!-- Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-
-  <!-- Styles -->
-  <link rel="stylesheet" href="assets/css/theme.css">
-
-  <!-- Preload assets -->
-  <link rel="preload" as="image" href="assets/images/avatar.jpg">
-
-  <!-- CNAME verification for GitHub Pages -->
-  <link rel="dns-prefetch" href="//keenran.top">
-</head>
-<body>
-  <!-- ===== Boot Screen ===== -->
-  <div id="boot-screen">
-    <div class="boot-content">
-      <pre class="boot-ascii">[ SYSTEM BOOT SEQUENCE INITIALIZING ]</pre>
-      <div class="boot-progress">
-        <div class="boot-bar"></div>
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#06070b" id="meta-theme" />
+    <title>Keenran Lee — 李鍵宏 · Creative Developer</title>
+    <meta
+      name="description"
+      content="Keenran Lee (李鍵宏) — student, developer and professional rabbit-hole diver. Building playful web experiences, algorithms, Minecraft worlds and things that feel alive."
+    />
+    <link rel="canonical" href="https://keenran.top/" />
+    <link rel="alternate" hreflang="en" href="https://keenran.top/?lang=en" />
+    <link rel="alternate" hreflang="zh-HK" href="https://keenran.top/?lang=yue" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:title" content="Keenran Lee — 李鍵宏" />
+    <meta property="og:description" content="A small corner of the internet where code, design and curiosity collide." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://keenran.top/" />
+    <meta property="og:image" content="https://keenran.top/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:locale:alternate" content="zh_HK" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Keenran Lee — 李鍵宏" />
+    <meta name="twitter:description" content="A small corner of the internet where code, design and curiosity collide." />
+    <meta name="twitter:image" content="https://keenran.top/og.png" />
+    <link rel="preconnect" href="https://github.com" />
+    <link rel="preconnect" href="https://avatars.githubusercontent.com" />
+    <script>
+      try {
+        var stored = localStorage.getItem('keenran-theme');
+        if (stored === 'light' || stored === 'dark') document.documentElement.dataset.theme = stored;
+        else if (window.matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.dataset.theme = 'light';
+      } catch (e) {}
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Keenran Lee",
+        "alternateName": "李鍵宏",
+        "url": "https://keenran.top/",
+        "image": "https://github.com/keenranlee.png?size=512",
+        "jobTitle": "Creative Developer & Student",
+        "knowsAbout": ["Web Development", "Creative Coding", "Algorithms", "Physics Simulation", "Web Security"],
+        "sameAs": ["https://github.com/keenranlee"]
+      }
+    </script>
+    <script type="module" crossorigin src="/assets/home-BnC9dhRV.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/Toast-CXKo--Wk.js">
+    <link rel="modulepreload" crossorigin href="/assets/CommandPalette-Cv0o1tJZ.js">
+    <link rel="modulepreload" crossorigin href="/assets/sparkles-CxIAh6qh.js">
+    <link rel="stylesheet" crossorigin href="/assets/Toast-C_fL-7BY.css">
+    <link rel="stylesheet" crossorigin href="/assets/home-CEjbf7D8.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <div class="noscript-card">
+        <strong>Keenran Lee — 李鍵宏</strong>
+        <p>This site needs JavaScript for the interactive bits. You can still find me on <a href="https://github.com/keenranlee">GitHub</a>.</p>
       </div>
-      <p class="boot-status">Loading cybernetic interface...</p>
-    </div>
-  </div>
-
-  <!-- ===== Top Navigation Bar ===== -->
-  <header id="topbar">
-    <div class="topbar-title">
-      <span class="topbar-name">Keenran Lee</span>
-      <span class="topbar-tag">· 数字旅者</span>
-    </div>
-    <nav class="topbar-nav">
-      <a href="#" class="nav-item active" data-view="space">🌐 空间</a>
-      <a href="https://blog.keenran.top" class="nav-item" target="_blank">📝 博客</a>
-      <a href="#about" class="nav-item" data-view="about">💬 关于</a>
-    </nav>
-  </header>
-
-  <!-- ===== Main Cyberspace ===== -->
-  <main id="cyberspace">
-    <!-- Floating code particles canvas (background layer) -->
-    <canvas id="code-rain"></canvas>
-
-    <!-- ===== Desktop Widget Area ===== -->
-    <div id="desktop">
-
-      <!-- Clock Widget -->
-      <div class="widget" id="widget-clock" data-widget="clock">
-        <div class="widget-header">
-          <span class="widget-title">🕐 system_clock</span>
-          <div class="widget-controls">
-            <span class="widget-minimize">_</span>
-            <span class="widget-close">×</span>
-          </div>
-        </div>
-        <div class="widget-body">
-          <div class="clock-display">
-            <span class="clock-time" id="clock-time">00:00:00</span>
-            <span class="clock-date" id="clock-date">----年--月--日 周-</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Terminal Widget -->
-      <div class="widget" id="widget-terminal" data-widget="terminal">
-        <div class="widget-header">
-          <span class="widget-title">>_ terminal</span>
-          <div class="widget-controls">
-            <span class="widget-minimize">_</span>
-            <span class="widget-close">×</span>
-          </div>
-        </div>
-        <div class="widget-body">
-          <div class="terminal-output" id="terminal-output">
-            <div class="term-line"><span class="term-prompt">keenan@cyberspace:~$</span> <span class="term-cmd">systemctl status --user</span></div>
-            <div class="term-line term-response">● KeenranLee.service — Cybernetic Interface</div>
-            <div class="term-line term-response">   Active: active (running) since 2026-05-30</div>
-            <div class="term-line term-response">   Status: "睡不饱的虫虫 · 正在加载宇宙..."</div>
-          </div>
-          <div class="terminal-input-line">
-            <span class="term-prompt">keenan@cyberspace:~$</span>
-            <input type="text" class="terminal-input" id="terminal-input" autofocus spellcheck="false">
-          </div>
-        </div>
-      </div>
-
-      <!-- Status Card Widget -->
-      <div class="widget" id="widget-status" data-widget="status">
-        <div class="widget-header">
-          <span class="widget-title">📊 status</span>
-          <div class="widget-controls">
-            <span class="widget-minimize">_</span>
-            <span class="widget-close">×</span>
-          </div>
-        </div>
-        <div class="widget-body">
-          <div class="status-avatar">
-            <img src="assets/images/avatar.jpg" alt="Keenran Lee">
-          </div>
-          <div class="status-info">
-            <h2 class="status-name">Keenran Lee</h2>
-            <p class="status-bio">睡不饱的虫虫</p>
-            <div class="status-badges">
-              <span class="badge">🎮 Minecraft</span>
-              <span class="badge">🏸 羽毛球</span>
-              <span class="badge">🎵 粤语歌</span>
-              <span class="badge">🌙 熬夜中</span>
-            </div>
-          </div>
-          <div class="status-links">
-            <a href="https://github.com/keenranlee" target="_blank" class="social-btn" title="GitHub">
-              <span class="social-icon">⬡</span><span class="social-label">GitHub</span>
-            </a>
-            <a href="https://space.bilibili.com/3546746695929601" target="_blank" class="social-btn" title="Bilibili">
-              <span class="social-icon">▶</span><span class="social-label">B站</span>
-            </a>
-            <a href="https://twitter.com/keenranlee" target="_blank" class="social-btn" title="Twitter">
-              <span class="social-icon">✕</span><span class="social-label">Twitter</span>
-            </a>
-            <a href="https://t.me/keenranlee" target="_blank" class="social-btn" title="Telegram">
-              <span class="social-icon">✈</span><span class="social-label">Telegram</span>
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <!-- Music Player Widget -->
-      <div class="widget" id="widget-player" data-widget="player">
-        <div class="widget-header">
-          <span class="widget-title">🎵 netease_player</span>
-          <div class="widget-controls">
-            <span class="widget-minimize">_</span>
-            <span class="widget-close">×</span>
-          </div>
-        </div>
-        <div class="widget-body">
-          <div class="player-album-art">
-            <img id="player-cover" src="" alt="Album art">
-          </div>
-          <div class="player-info">
-            <div class="player-song" id="player-song">--</div>
-            <div class="player-artist" id="player-artist">--</div>
-          </div>
-          <div class="player-progress">
-            <div class="progress-bar">
-              <div class="progress-fill" id="progress-fill"></div>
-            </div>
-            <div class="progress-time">
-              <span id="time-current">0:00</span>
-              <span id="time-total">0:00</span>
-            </div>
-          </div>
-          <div class="player-controls">
-            <button class="ctrl-btn" id="player-prev">⏮</button>
-            <button class="ctrl-btn ctrl-play" id="player-play">▶</button>
-            <button class="ctrl-btn" id="player-next">⏭</button>
-          </div>
-          <div class="player-playlist-select">
-            <select id="playlist-select">
-              <option value="playlist_002">粤语</option>
-              <option value="playlist_003">喜欢的音乐</option>
-              <option value="playlist_004">English</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <!-- GitHub Projects Widget -->
-      <div class="widget" id="widget-github" data-widget="github">
-        <div class="widget-header">
-          <span class="widget-title">🐙 github_projects</span>
-          <div class="widget-controls">
-            <span class="widget-minimize">_</span>
-            <span class="widget-close">×</span>
-          </div>
-        </div>
-        <div class="widget-body">
-          <div class="github-list" id="github-projects">
-            <div class="github-loading">⏳ fetching repos...</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Blog Preview Widget -->
-      <div class="widget" id="widget-blog" data-widget="blog">
-        <div class="widget-header">
-          <span class="widget-title">📝 latest_blog</span>
-          <div class="widget-controls">
-            <span class="widget-minimize">_</span>
-            <span class="widget-close">×</span>
-          </div>
-        </div>
-        <div class="widget-body">
-          <div class="blog-list" id="blog-posts">
-            <div class="blog-loading">⏳ fetching posts...</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tech Stack Widget -->
-      <div class="widget" id="widget-techstack" data-widget="techstack">
-        <div class="widget-header">
-          <span class="widget-title">⚡ tech_stack</span>
-          <div class="widget-controls">
-            <span class="widget-minimize">_</span>
-            <span class="widget-close">×</span>
-          </div>
-        </div>
-        <div class="widget-body">
-          <div class="tech-grid" id="tech-tags">
-            <span class="tech-tag">HTML5</span>
-            <span class="tech-tag">CSS3</span>
-            <span class="tech-tag">JavaScript</span>
-            <span class="tech-tag">Python</span>
-            <span class="tech-tag">Git</span>
-            <span class="tech-tag">GitHub Actions</span>
-            <span class="tech-tag">Node.js</span>
-            <span class="tech-tag">Hexo</span>
-            <span class="tech-tag">Linux</span>
-            <span class="tech-tag">Minecraft</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Timeline Widget -->
-      <div class="widget" id="widget-timeline" data-widget="timeline">
-        <div class="widget-header">
-          <span class="widget-title">📅 timeline</span>
-          <div class="widget-controls">
-            <span class="widget-minimize">_</span>
-            <span class="widget-close">×</span>
-          </div>
-        </div>
-        <div class="widget-body">
-          <div class="timeline-list" id="timeline-items">
-            <div class="timeline-item">
-              <span class="tl-date">2026.05</span>
-              <span class="tl-text">CyberSpace v1.0 🚀</span>
-            </div>
-            <div class="timeline-item">
-              <span class="tl-date">2026.04</span>
-              <span class="tl-text">First chat with Keenie</span>
-            </div>
-            <div class="timeline-item">
-              <span class="tl-date">2025.09</span>
-              <span class="tl-text">鹤山一中 · 高一</span>
-            </div>
-            <div class="timeline-item">
-              <span class="tl-date">2008.06</span>
-              <span class="tl-text">Born 🎂</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-    </div><!-- /#desktop -->
-
-    <!-- Floating code characters (CSS-driven) -->
-    <div id="code-float-container"></div>
-  </main>
-
-  <!-- ===== Footer ===== -->
-  <footer id="footer">
-    <span class="footer-text">© 2026 Keenran Lee</span>
-    <span class="footer-sep">·</span>
-    <span class="footer-text" id="visitor-count">visitors: --</span>
-  </footer>
-
-  <!-- Scripts -->
-  <script src="assets/js/app.js"></script>
-</body>
+    </noscript>
+  </body>
 </html>

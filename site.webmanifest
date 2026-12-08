@@ -1,0 +1,17 @@
+{
+  "name": "Keenran Lee — 李鍵宏",
+  "short_name": "Keenran",
+  "description": "A corner of the internet where code, design and curiosity collide.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#06070b",
+  "theme_color": "#06070b",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

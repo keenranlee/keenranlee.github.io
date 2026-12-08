@@ -1,0 +1,64 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const srcRoot = path.join(here, '..');
+const repoRoot = path.join(srcRoot, '..');
+const dist = path.join(srcRoot, 'dist');
+
+if (!fs.existsSync(path.join(dist, 'index.html'))) {
+  console.error('No build found. Run `npm run build` first.');
+  process.exit(1);
+}
+
+const rootAssets = path.join(repoRoot, 'assets');
+fs.rmSync(rootAssets, { recursive: true, force: true });
+fs.cpSync(path.join(dist, 'assets'), rootAssets, { recursive: true });
+
+const rootFiles = [
+  'index.html',
+  'blog.html',
+  'admin.html',
+  '404.html',
+  'favicon.svg',
+  'robots.txt',
+  'site.webmanifest',
+  'sitemap.xml',
+  'avatar.jpg',
+  'og.png',
+  'seed-posts.json',
+];
+
+for (const file of rootFiles) {
+  const source = path.join(dist, file);
+  if (!fs.existsSync(source)) {
+    console.warn(`skip missing ${file}`);
+    continue;
+  }
+  fs.copyFileSync(source, path.join(repoRoot, file));
+}
+
+// Merge uploads so admin-uploaded images survive a future deploy.
+if (fs.existsSync(path.join(dist, 'uploads'))) {
+  fs.cpSync(path.join(dist, 'uploads'), path.join(repoRoot, 'uploads'), {
+    recursive: true,
+    force: true,
+  });
+}
+
+// Keep the custom domain and the GitHub Pages bypass file.
+if (!fs.existsSync(path.join(repoRoot, 'CNAME'))) {
+  fs.writeFileSync(path.join(repoRoot, 'CNAME'), 'keenran.top\n');
+}
+fs.writeFileSync(path.join(repoRoot, '.nojekyll'), '');
+
+// If this is the very first deploy, seed the content file.
+const posts = path.join(repoRoot, 'posts.json');
+if (!fs.existsSync(posts)) {
+  fs.copyFileSync(path.join(srcRoot, 'seed', 'posts.json'), posts);
+  console.log('seeded posts.json');
+}
+
+console.log('Deployed build to repository root.');
+console.log('Kept posts.json, CNAME, uploads and _src intact.');

@@ -1,0 +1,130 @@
+import { useEffect, useRef } from 'react';
+import { ArrowUp, ArrowUpRight } from 'lucide-react';
+import { GithubIcon } from '@/components/icons';
+import { SocialIconLink } from '@/components/SocialIcons';
+import { EMAIL_LINK, SOCIAL_LINKS } from '@/data/socials';
+import { useI18n } from '@/i18n';
+import { showToast } from '@/lib/toast';
+import { scrollToHash } from '@/lib/scroll';
+
+export function SiteFooter() {
+  const { t, href } = useI18n();
+  const clicks = useRef<{ count: number; last: number }>({ count: 0, last: 0 });
+
+  useEffect(() => {
+    let timer = 0;
+    const openStudio = () => {
+      showToast('Access granted. Opening the studio…');
+      timer = window.setTimeout(() => {
+        window.location.href = '/admin.html';
+      }, 700);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        openStudio();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  const onSecret = () => {
+    const now = Date.now();
+    if (now - clicks.current.last > 2600) clicks.current.count = 0;
+    clicks.current.count += 1;
+    clicks.current.last = now;
+    if (clicks.current.count >= 5) {
+      clicks.current.count = 0;
+      showToast('Access granted. Opening the studio…');
+      window.setTimeout(() => {
+        window.location.href = '/admin.html';
+      }, 700);
+    }
+  };
+
+  return (
+    <footer className="site-footer">
+      <div className="site-footer__top container">
+        <div className="site-footer__title">
+          <a className="site-footer__wordmark" href={href('/')} aria-label="Keenran Lee — home">
+            KEENRAN<span className="serif">.</span>
+          </a>
+          <div className="site-footer__socials" aria-label="Social channels">
+            {SOCIAL_LINKS.map((link) => (
+              <SocialIconLink key={link.id} link={link} size={15} />
+            ))}
+            <SocialIconLink link={EMAIL_LINK} size={15} />
+          </div>
+        </div>
+        <div className="site-footer__meta">
+          <span className="mono">© {new Date().getFullYear()} KEENRAN LEE</span>
+          <span className="mono">GUANGDONG / UTC+8 / WWW</span>
+        </div>
+      </div>
+
+      <div className="site-footer__grid container">
+        <div className="site-footer__brand">
+          <p className="site-footer__tagline">{t.footer.tagline}</p>
+          <a
+            className="site-footer__github"
+            href="https://github.com/keenranlee"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <GithubIcon size={15} />
+            <span>github.com/keenranlee</span>
+            <ArrowUpRight size={13} className="site-footer__ext" aria-hidden="true" />
+          </a>
+        </div>
+
+        <div className="site-footer__nav">
+          <span className="eyebrow eyebrow--small">{t.footer.sitemap}</span>
+          <div className="site-footer__links">
+            <a href={href('/')}>{t.nav.home}</a>
+            <a href={href('/#about')}>{t.nav.about}</a>
+            <a href={href('/#work')}>{t.nav.work}</a>
+            <a href={href('/blog.html')}>{t.nav.notes}</a>
+            <a href={href('/#contact')}>{t.nav.contact}</a>
+          </div>
+        </div>
+
+        <div className="site-footer__nav">
+          <span className="eyebrow eyebrow--small">{t.footer.elsewhere}</span>
+          <div className="site-footer__links">
+            <a href="https://github.com/keenranlee" target="_blank" rel="noreferrer">
+              GitHub ↗
+            </a>
+            <a href="mailto:keenranlee@yeah.net">Email ↗</a>
+            <a href={href('/blog.html')}>{t.nav.notes} ↗</a>
+          </div>
+        </div>
+
+        <div className="site-footer__status">
+          <span className="site-footer__status-dot status-dot" aria-hidden="true" />
+          <div>
+            <span className="mono">SYSTEM STATUS</span>
+            <strong>ONLINE / CURIOUS</strong>
+          </div>
+          <span className="site-footer__time mono">{new Date().getFullYear()} — V2.0</span>
+        </div>
+      </div>
+
+      <div className="site-footer__bottom container">
+        <span>
+          <button type="button" className="secret-trigger" onClick={onSecret} aria-label="Keenran Lee copyright">
+            ©
+          </button>{' '}
+          {new Date().getFullYear()} Keenran Lee. {t.footer.rights}
+        </span>
+        <span className="site-footer__built mono">{t.common.madeWith}</span>
+        <button type="button" className="site-footer__back mono" onClick={() => scrollToHash('#top')}>
+          {t.footer.backToTop} <ArrowUp size={12} aria-hidden="true" />
+        </button>
+      </div>
+    </footer>
+  );
+}

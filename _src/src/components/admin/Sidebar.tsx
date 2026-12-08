@@ -1,0 +1,121 @@
+import {
+  BookOpen,
+  ExternalLink,
+  FileText,
+  LayoutDashboard,
+  LogOut,
+  PenLine,
+  Settings,
+  UploadCloud,
+} from 'lucide-react';
+import { ThemeToggle } from '@/components/ThemeToggle';
+import { GithubIcon } from '@/components/icons';
+import { cx } from '@/lib/utils';
+
+export type AdminView = 'dashboard' | 'posts' | 'import' | 'settings';
+
+interface SidebarProps {
+  view: AdminView;
+  editing: boolean;
+  postCount: number;
+  draftCount: number;
+  tokenReady: boolean;
+  onNavigate: (view: AdminView) => void;
+  onNew: () => void;
+  onLogout: () => void;
+}
+
+export function Sidebar({
+  view,
+  editing,
+  postCount,
+  draftCount,
+  tokenReady,
+  onNavigate,
+  onNew,
+  onLogout,
+}: SidebarProps) {
+  const nav = [
+    { key: 'dashboard' as const, label: 'Overview', icon: LayoutDashboard },
+    { key: 'posts' as const, label: 'Notes', icon: FileText, count: postCount },
+    { key: 'import' as const, label: 'Import', icon: UploadCloud },
+    { key: 'settings' as const, label: 'Settings', icon: Settings },
+  ];
+
+  return (
+    <aside className="studio-sidebar">
+      <div className="sidebar-brand">
+        <span className="sidebar-brand__mark">K.</span>
+        <div>
+          <strong>KEENRAN STUDIO</strong>
+          <span className="mono">PRIVATE / {editing ? 'EDITING' : 'IDLE'}</span>
+        </div>
+      </div>
+
+      <button type="button" className="sidebar-new" onClick={onNew}>
+        <PenLine size={15} aria-hidden="true" />
+        <span>New note</span>
+        <span className="sidebar-new__plus" aria-hidden="true">+</span>
+      </button>
+
+      <nav className="sidebar-nav" aria-label="Studio">
+        {nav.map((item) => {
+          const Icon = item.icon;
+          const active = view === item.key && !(editing && item.key === 'posts');
+          return (
+            <button
+              key={item.key}
+              type="button"
+              className={cx('sidebar-link', active && 'is-active')}
+              onClick={() => onNavigate(item.key)}
+              aria-current={active ? 'page' : undefined}
+            >
+              <Icon size={16} strokeWidth={1.7} aria-hidden="true" />
+              <span>{item.label}</span>
+              {typeof item.count === 'number' && <em>{item.count}</em>}
+            </button>
+          );
+        })}
+        {draftCount > 0 && (
+          <button type="button" className="sidebar-link sidebar-link--draft" onClick={() => onNavigate('posts')}>
+            <span className="sidebar-link__dot" aria-hidden="true" />
+            <span>Local drafts</span>
+            <em>{draftCount}</em>
+          </button>
+        )}
+      </nav>
+
+      <div className="sidebar-links">
+        <a href="/" target="_blank" rel="noreferrer">
+          <ExternalLink size={14} aria-hidden="true" /> View site
+        </a>
+        <a href="/blog.html" target="_blank" rel="noreferrer">
+          <BookOpen size={14} aria-hidden="true" /> View blog
+        </a>
+        <a href="https://github.com/keenranlee/keenranlee.github.io" target="_blank" rel="noreferrer">
+          <GithubIcon size={14} /> Repository
+        </a>
+      </div>
+
+      <div className="sidebar-footer">
+        <div className="sidebar-status">
+          <span className={cx('status-dot', !tokenReady && 'status-dot--dim')} aria-hidden="true" />
+          <div>
+            <strong>{tokenReady ? 'GitHub connected' : 'Drafts only'}</strong>
+            <span className="mono">{tokenReady ? 'PUBLISHING READY' : 'ADD A TOKEN'}</span>
+          </div>
+        </div>
+        <div className="sidebar-account">
+          <div>
+            <span className="mono">SIGNED IN AS</span>
+            <strong>@keenranlee</strong>
+          </div>
+          <ThemeToggle />
+          <button type="button" className="sidebar-logout" onClick={onLogout} aria-label="Lock studio" title="Lock studio">
+            <LogOut size={15} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </aside>
+  );
+}

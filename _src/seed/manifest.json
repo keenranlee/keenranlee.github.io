@@ -1,0 +1,45 @@
+{
+  "posts": [
+    {
+      "slug": "hello-internet-again",
+      "date": "2026-12-04T09:30:00+08:00",
+      "tags": ["meta", "life", "web"],
+      "cover": "aurora",
+      "featured": true,
+      "translations": {
+        "en": "hello-internet.en.md",
+        "yue": "hello-internet.yue.md"
+      }
+    },
+    {
+      "slug": "how-this-site-breathes",
+      "date": "2026-11-29T23:58:00+08:00",
+      "tags": ["web", "webgl", "design", "meta"],
+      "cover": "iris",
+      "translations": {
+        "en": "making-of.en.md",
+        "yue": "making-of.yue.md"
+      }
+    },
+    {
+      "slug": "pmss-pro-case-study",
+      "date": "2025-04-16T16:13:05+08:00",
+      "updated": "2025-12-03T18:14:46+08:00",
+      "tags": ["PMSS-Pro", "物理模擬", "Pygame", "AI"],
+      "cover": "sun",
+      "translations": {
+        "yue": "pmss-case-study.yue.md"
+      }
+    },
+    {
+      "slug": "pmss-pro-engineering-report",
+      "date": "2025-04-16T16:13:06+08:00",
+      "updated": "2025-12-03T18:14:46+08:00",
+      "tags": ["PMSS-Pro", "工程筆記", "物理引擎", "AI"],
+      "cover": "mint",
+      "translations": {
+        "yue": "pmss-engineering-report.yue.md"
+      }
+    }
+  ]
+}
