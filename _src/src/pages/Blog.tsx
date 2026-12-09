@@ -491,7 +491,7 @@ function ArticleView({ slug }: { slug: string }) {
                     referrerPolicy="no-referrer"
                   />
                   <div>
-                    <strong>Keenran Lee</strong>
+                    <strong>Keenran Lee / {t.hero.name}</strong>
                     <span className="mono">{t.blog.authorRole}</span>
                   </div>
                 </div>
@@ -596,7 +596,7 @@ function ArticleView({ slug }: { slug: string }) {
                   />
                   <div className="article-author-card__body">
                     <span className="eyebrow eyebrow--small">WRITTEN BY</span>
-                    <h3>Keenran Lee / 李鍵宏</h3>
+                    <h3>Keenran Lee / {t.hero.name}</h3>
                     <p>{t.blog.authorRole}. {t.contact.response}</p>
                   </div>
                   <div className="article-author-card__links">

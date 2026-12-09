@@ -219,7 +219,7 @@ const en = {
       },
     ],
     learningLabel: 'Currently learning',
-    learningValue: 'whatever breaks next.',
+    learningValue: 'whatever catches my curiosity next.',
     footnote: 'You can call me full-stack. I prefer “tries everything”.',
   },
   projects: {
@@ -314,6 +314,7 @@ const en = {
     copied: 'Handle copied',
     emailCopied: 'Email copied',
     socialsTitle: 'Find me elsewhere',
+    stamp: 'SAY HI · 打個招呼 · MAKE SOMETHING WEIRD · ',
     response: 'Usually replies faster than my OI solutions.',
     availability: 'Available for good trouble',
   },
@@ -393,7 +394,7 @@ const yue: Dictionary = {
   meta: {
     homeTitle: 'Keenran Lee — 李鍵宏 · 創意開發者',
     homeDescription:
-      '李鍵宏（Keenran Lee）——學生、開發者、專業見窿就捐研究員。用程式、設計同好奇心，砌出會呼吸嘅數碼體驗。',
+      '李鍵宏（Keenran Lee）——學生、開發者，一個成日跌入好奇心窿嘅人。用程式、設計同好奇心，砌出會呼吸嘅數碼體驗。',
     blogTitle: '筆記 — Keenran Lee',
     blogDescription: '關於程式、物理、安全同好奇心嘅長短句。',
   },
@@ -412,7 +413,7 @@ const yue: Dictionary = {
     command: '打開指令面板',
   },
   common: {
-    available: '開放接受奇怪念頭',
+    available: '歡迎古怪念頭',
     scroll: '向下探索',
     loading: '載入緊',
     error: '有啲嘢出錯',
@@ -437,11 +438,11 @@ const yue: Dictionary = {
     madeWith: '以 React、TypeScript 同 WebGL 手砌',
   },
   hero: {
-    kicker: '學生 · 開發者 · 專業見窿就捐研究員',
-    title: ['我將好奇心', '砌成會呼吸', '嘅數碼世界。'],
-    accent: '嘅數碼世界。',
+    kicker: '學生 · 開發者 · 好奇心重度患者',
+    title: ['我將好奇心', '砌成會呼吸嘅', '數碼世界'],
+    accent: '會呼吸',
     intro:
-      '我係 Keenran——一個來自廣東嘅學生同開發者。我將咖啡因、好奇心同程式碼，砌成好玩嘅網站、演算法，同埋一啲本來唔應該塞得入瀏覽器嘅世界。',
+      '我係 Keenran，一個來自廣東嘅學生同開發者。咖啡因、好奇心同程式碼，喺我手度會變成好玩嘅網站、演算法，同埋一啲本來唔應該塞得入瀏覽器嘅世界。',
     primaryCta: '睇我嘅作品',
     secondaryCta: '讀我嘅筆記',
     scroll: '向下探索',
@@ -467,7 +468,7 @@ const yue: Dictionary = {
   },
   about: {
     eyebrow: '01 — 關於',
-    title: '一個由好奇心砌成嘅人類。',
+    title: '一個由支線任務砌成嘅人。',
     intro:
       '我係 Keenran——一個來自廣東嘅學生同開發者，鍾意整啲實用但又唔會悶嘅嘢。我最開心嘅時候，係喺程式、設計同玩樂交界處亂咁探索：動畫多到浮誇嘅網站、終於 AC 嘅演算法、Minecraft 插件，仲有網絡安全嘅無底洞。',
     p2:
@@ -477,14 +478,14 @@ const yue: Dictionary = {
     now: [
       '砌緊呢個網絡角落',
       '同 OI 題目搏鬥',
-      '拆解（再修好）網絡安全嘅嘢',
+      '拆開（再整返好）網絡安全嘅嘢',
       '寫 Minecraft 插件',
-      '學緊啲睇落好玩嘅嘢',
+      '學緊啲睇落好玩嘅新嘢',
     ],
     localTime: '我嘅本地時間',
     statusTitle: '狀態',
-    statusValue: '好奇、咖啡因充足、上線中。',
-    liveFrom: '實時來自 GitHub',
+    statusValue: '好奇心滿格，咖啡因續命中，上線中。',
+    liveFrom: 'GitHub 實時數據',
     stats: {
       repos: '公開專案',
       days: 'GITHUB 日數',
@@ -512,14 +513,14 @@ const yue: Dictionary = {
         stage: '初中',
         name: '昆侖學校',
         nameAlt: 'Kunlun School',
-        note: '中間嗰章：多咗科目、多咗無底洞，亦都開始懷疑自己真係鍾意整嘢。',
+        note: '中間嗰章：多咗科目、多咗無底洞，亦都開始發現自己真係鍾意整嘢。',
         status: '',
       },
       {
         stage: '高中',
         name: '鶴山一中',
         nameAlt: 'Heshan No.1 High School',
-        note: '程式、考試同好奇心學識同一張枱——通常仲要趕 deadline。',
+        note: '程式、考試同好奇心逼住共用一張枱——通常仲要趕 deadline。',
         status: '',
       },
       {
@@ -547,8 +548,8 @@ const yue: Dictionary = {
       'clear       清空畫面',
     ],
     whoami: [
-      'Keenran Lee——學生、開發者、專業見窿就捐研究員。',
-      '而家努力令個網頁生猛少少。',
+      'Keenran Lee——學生、開發者，一個成日跌入好奇心窿嘅人。',
+      '而家努力令個網頁多返啲生命力。',
     ],
     skills: [
       '前端：React、TypeScript、CSS、WebGL',
@@ -569,13 +570,13 @@ const yue: Dictionary = {
   },
   skills: {
     eyebrow: '03 — 工具箱',
-    title: '我會舞嘅工具。',
+    title: '我玩得掂嘅工具。',
     intro:
-      '唔係一堆 logo；係一組真係用嚟將念頭變成撳得、拆得、玩得嘅嘢嘅工具。',
+      '呢度冇一排排 logo，只有一套我真係會用嘅工具——將念頭變成撳得、拆得、玩得嘅嘢。',
     categories: [
       {
         name: '前端',
-        blurb: '會動、會回應、唔會平面嘅介面。',
+        blurb: '會動、會回應、唔會死板嘅介面。',
         tools: ['React', 'TypeScript', 'Vite', 'HTML', 'CSS', 'Motion'],
       },
       {
@@ -595,8 +596,8 @@ const yue: Dictionary = {
       },
     ],
     learningLabel: '而家學緊',
-    learningValue: '下一個整壞我嘅嘢。',
-    footnote: '你可以叫我全端，但我比較鍾意「乜都試」。',
+    learningValue: '下一個令我一頭栽進去嘅問題。',
+    footnote: '你可以叫我全棧，但我比較鍾意「乜都試」。',
   },
   projects: {
     eyebrow: '04 — 精選作品',
@@ -616,28 +617,28 @@ const yue: Dictionary = {
     title: '動一動，佢會有反應。',
     intro:
       '呢個畫布冇目的，純粹好過癮。拖住滑鼠或者手指，留低一串光。',
-    interactionHint: '喺上面拖動去畫',
+    interactionHint: '喺黑暗入面隨意拖',
     reset: '重設畫布',
     paletteLabel: '心情',
     palettes: ['青檸', '餘燼', '鳶尾'],
     liveLabel: '粒子',
-    note: '一個細細嘅 Canvas 實驗。冇 library，只有數學同 pointer events。',
+    note: '一個細細嘅 Canvas 實驗。冇現成 library，只有數學同 pointer events。',
   },
   toys: {
     eyebrow: '06 — 玩物',
     title: '細細粒嘅玩具，大大嘅樂趣。',
     intro:
-      '一排似 HarmonyOS 服務卡片嘅小工具：網易雲電台、口袋鼓機，同每日訊號。越細粒嘅 widget，越令人想㩒下佢。',
+      '一排似 HarmonyOS 服務卡片嘅小工具：網易雲電台、口袋鼓機，同每日訊號。widget 越細粒，越令人想㩒下佢。',
     live: '即時小工具',
     music: {
       eyebrow: '小工具 / 網易雲音樂',
       title: '聲音房間',
-      intro: '一個細細嘅電台，播住我最近循環緊嘅嘢。戴返耳機，坐多陣。',
+      intro: '一個細細嘅電台，播住我最近 loop 緊嘅嘢。戴住耳機，坐多陣。',
       choose: '揀個頻道',
       play: '載入網易雲播放器',
       ready: '播放器已準備',
       open: '開歌單',
-      note: '播放器由網易雲音樂提供。播放同可用性取決於服務本身。',
+      note: '播放器由網易雲音樂提供。播唔播到，要睇服務本身。',
       account: '網易雲帳號',
       configuredIn: '歌單同帳號可以喺工作室設定。',
       empty: '仲未有歌單。去工作室加一個。',
@@ -659,12 +660,12 @@ const yue: Dictionary = {
       shuffle: '再抽一個訊號',
       note: '由私人檔案入面隨機抽出。',
       signals: [
-        '將細嘢做到好似好大。',
+        '將小事做到好似好大件事。',
         '好奇係 feature，唔係 bug。',
         '如果覺得太簡單，加一個有趣嘅限制。',
-        '最好嘅介面，會留返少少位畀人驚訝。',
+        '最好嘅介面，會留返少少驚喜空間。',
         '睡眠都係一種效能優化。',
-        '品味，其實係重複咗好多次嘅注意力。',
+        '所謂品味，其實係重複磨練出嚟嘅注意力。',
       ],
     },
   },
@@ -675,23 +676,24 @@ const yue: Dictionary = {
       '關於程式、物理、安全同好奇心嘅長短句。寫低啲值得記住嘅嘢。',
     cta: '睇晒所有筆記',
     latest: '最新',
-    empty: '筆記本而家仲係空白，好快會寫嘢。',
+    empty: '筆記本仲係空白，好快就會有新嘢。',
     readTime: '分鐘閱讀',
     view: '讀呢篇',
   },
   contact: {
     eyebrow: '08 — 聯絡',
-    title: '有啲癲嘅念頭？',
-    accent: '癲嘅念頭？',
+    title: '有咩奇思妙想？',
+    accent: '奇思妙想？',
     intro:
-      '我對好玩嘅網站、離譜嘅演算法、Minecraft 世界，或者一個好問題，永遠有興趣。最快搵到我嘅方法係 email。',
+      '好玩嘅網站、離譜嘅演算法、Minecraft 世界，或者一個值得諗嘅問題——都歡迎搵我傾。最快嘅方法係 email。',
     cta: '寄個 email 畀我',
     handle: '複製我嘅用戶名',
     copied: '用戶名已複製',
     emailCopied: 'Email 已複製',
     socialsTitle: '喺其他地方搵我',
-    response: '通常快過我啲 OI 題目 AC。',
-    availability: 'Available for good trouble',
+    stamp: 'SAY HI · 打個招呼 · MAKE SOMETHING WEIRD · ',
+    response: '覆信通常快過我 AC 一道 OI 題。',
+    availability: '歡迎搵我搞啲好玩嘅麻煩',
   },
   blog: {
     eyebrow: '筆記本 / THE NOTEBOOK',
@@ -754,7 +756,7 @@ const yue: Dictionary = {
   },
   footer: {
     tagline: '用好奇心、咖啡同無數個 console.log 砌成。',
-    sitemap: '地圖',
+    sitemap: '網站地圖',
     elsewhere: '其他出口',
     rights: '版權所有。',
     backToTop: '返去頂部',

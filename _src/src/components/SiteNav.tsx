@@ -97,7 +97,7 @@ export function SiteNav({ page = 'home' }: { page?: PageKind }) {
             </span>
             <span className="brand__text">
               <span className="brand__name">
-                KEENRAN LEE <em>/ 李鍵宏</em>
+                KEENRAN LEE <em>/ {t.hero.name}</em>
               </span>
               <span className="brand__sub">{t.hero.role}</span>
             </span>
@@ -172,7 +172,7 @@ export function SiteNav({ page = 'home' }: { page?: PageKind }) {
           >
             <div className="mobile-menu__glow" aria-hidden="true" />
             <div className="mobile-menu__top">
-              <span className="mono">KEENRAN LEE / 李鍵宏</span>
+              <span className="mono">KEENRAN LEE / {t.hero.name}</span>
               <button
                 type="button"
                 className="icon-btn"

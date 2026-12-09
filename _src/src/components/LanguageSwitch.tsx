@@ -1,5 +1,4 @@
 import { useI18n } from '@/i18n';
-import { FlagCN, FlagHK, FlagUK } from '@/components/Flags';
 import { cx } from '@/lib/utils';
 
 export function LanguageSwitch({ compact = false }: { compact?: boolean }) {
@@ -18,7 +17,7 @@ export function LanguageSwitch({ compact = false }: { compact?: boolean }) {
         onClick={() => setLang('en')}
         title="English"
       >
-        <FlagUK className="lang-switch__flag" />
+        <span className="lang-switch__flag" aria-hidden="true">🇬🇧</span>
         <span className="lang-switch__code">en</span>
       </button>
       <button
@@ -28,7 +27,7 @@ export function LanguageSwitch({ compact = false }: { compact?: boolean }) {
         onClick={() => setLang('yue')}
         title="粵語"
       >
-        <FlagHK className="lang-switch__flag" />
+        <span className="lang-switch__flag" aria-hidden="true">🇭🇰</span>
         <span className="lang-switch__code">yue</span>
       </button>
       <button
@@ -38,7 +37,7 @@ export function LanguageSwitch({ compact = false }: { compact?: boolean }) {
         onClick={() => setLang('zh')}
         title="简体中文（普通话）"
       >
-        <FlagCN className="lang-switch__flag" />
+        <span className="lang-switch__flag" aria-hidden="true">🇨🇳</span>
         <span className="lang-switch__code">zh</span>
       </button>
     </div>

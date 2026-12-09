@@ -1,0 +1,11 @@
+Twemoji Country Flags
+=====================
+
+Flag artwork: Twemoji, Copyright 2020 Twitter, Inc and other contributors.
+Licensed under CC-BY 4.0: https://creativecommons.org/licenses/by/4.0/
+
+Font assembly: country-flag-emoji-polyfill (MIT)
+https://github.com/talkjs/country-flag-emoji-polyfill
+
+Used only for the language-switcher flag glyphs so that Windows shows
+real flag emoji instead of two-letter fallbacks.

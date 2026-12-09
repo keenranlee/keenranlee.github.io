@@ -87,7 +87,7 @@ export function Contact() {
                 </defs>
                 <text>
                   <textPath href="#contact-stamp-path" startOffset="0%">
-                    SAY HI · 打個招呼 · MAKE SOMETHING WEIRD ·{' '}
+                    {t.contact.stamp}
                   </textPath>
                 </text>
               </svg>
@@ -97,7 +97,7 @@ export function Contact() {
             <div className="contact__nameplate">
               <span className="eyebrow eyebrow--small">{t.contact.socialsTitle}</span>
               <div className="contact__name">
-                Keenran Lee <span>/ 李鍵宏</span>
+                Keenran Lee <span>/ {t.hero.name}</span>
               </div>
               <div className="contact__icon-row" aria-label="Social channels">
                 {socialLinks.map((link) => (

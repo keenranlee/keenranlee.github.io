@@ -2,6 +2,15 @@
    Keenran Lee -- foundation
    ========================================================= */
 
+/* Windows does not ship flag emoji. This small Twemoji flag font keeps the
+   language switcher showing real flag emoji instead of two-letter boxes. */
+@font-face {
+  font-family: 'Twemoji Country Flags';
+  unicode-range: U+1F1E6-1F1FF, U+1F3F4, U+E0062-E0063, U+E0065, U+E0067, U+E006C, U+E006E, U+E0073-E0074, U+E0077, U+E007F;
+  src: url('/fonts/TwemojiCountryFlags.woff2') format('woff2');
+  font-display: swap;
+}
+
 :root {
   --font-sans: 'Space Grotesk Variable', 'Space Grotesk', 'PingFang HK', 'PingFang SC',
     'Microsoft JhengHei', 'Noto Sans HK', system-ui, sans-serif;
@@ -1053,11 +1062,17 @@ html[data-theme='light'] .theme-toggle__icon--moon {
 }
 
 .lang-switch__flag {
-  width: 16px;
-  height: 11px;
-  border-radius: 2px;
-  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: auto;
   flex: none;
+  font-family: 'Twemoji Country Flags', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  font-size: 15px;
+  font-variant-emoji: emoji;
+  line-height: 1;
+  overflow: visible;
 }
 
 .lang-switch__code {
@@ -1907,8 +1922,9 @@ html[data-theme='light'] .theme-toggle__icon--moon {
   }
 
   .site-header__controls .lang-switch__flag {
-    width: 16px;
-    height: 11px;
+    width: auto;
+    height: auto;
+    font-size: 15px;
   }
 
   .theme-toggle,
@@ -1995,13 +2011,13 @@ html[data-theme='light'] .theme-toggle__icon--moon {
   }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 350px) {
   .site-header__controls .lang-switch__code {
     display: none;
   }
 
   .site-header__controls .lang-switch__btn {
-    padding: 0 6px;
+    padding: 0 5px;
   }
 }
 

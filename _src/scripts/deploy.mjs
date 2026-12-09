@@ -16,6 +16,16 @@ const rootAssets = path.join(repoRoot, 'assets');
 fs.rmSync(rootAssets, { recursive: true, force: true });
 fs.cpSync(path.join(dist, 'assets'), rootAssets, { recursive: true });
 
+// The flag-emoji font and any other public asset folders need to live at the
+// repository root too, otherwise GitHub Pages returns 404 for them.
+for (const dir of ['fonts']) {
+  const source = path.join(dist, dir);
+  if (!fs.existsSync(source)) continue;
+  const target = path.join(repoRoot, dir);
+  fs.rmSync(target, { recursive: true, force: true });
+  fs.cpSync(source, target, { recursive: true });
+}
+
 const rootFiles = [
   'index.html',
   'blog.html',

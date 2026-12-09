@@ -24,6 +24,7 @@ export function Hero({ ready }: HeroProps) {
 
   const lines = t.hero.title;
   const accent = t.hero.accent;
+  const accentLine = lines.findIndex((line) => line.includes(accent));
 
   const container = {
     hidden: {},
@@ -63,18 +64,25 @@ export function Hero({ ready }: HeroProps) {
             animate={ready ? 'show' : 'hidden'}
           >
             {lines.map((text, index) => {
-              const isAccent = index === lines.length - 1;
+              const accentAt = index === accentLine ? text.indexOf(accent) : -1;
+              const hasAccent = accentAt >= 0;
               return (
                 <span className="hero__title-line" key={`${lang}-${index}`}>
                   <motion.span
-                    className={cx('hero__title-inner', isAccent && 'hero__title-accent')}
+                    className="hero__title-inner"
                     variants={reduce ? undefined : line}
                   >
-                    {isAccent ? accent : text}
-                    {isAccent && (
-                      <span className="hero__title-spark" aria-hidden="true">
-                        <Sparkles size={22} strokeWidth={1.4} />
-                      </span>
+                    {hasAccent ? (
+                      <>
+                        {text.slice(0, accentAt)}
+                        <span className="hero__title-accent">{accent}</span>
+                        {text.slice(accentAt + accent.length)}
+                        <span className="hero__title-spark" aria-hidden="true">
+                          <Sparkles size={22} strokeWidth={1.4} />
+                        </span>
+                      </>
+                    ) : (
+                      text
                     )}
                   </motion.span>
                 </span>

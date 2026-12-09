@@ -8,7 +8,7 @@ interface PreloaderProps {
 }
 
 export function Preloader({ skip, onDone }: PreloaderProps) {
-  const { lang } = useI18n();
+  const { lang, t } = useI18n();
   const [visible, setVisible] = useState(!skip);
   const [progress, setProgress] = useState(0);
   const called = useRef(false);
@@ -66,7 +66,7 @@ export function Preloader({ skip, onDone }: PreloaderProps) {
         >
           <div className="preloader__grain" />
           <div className="preloader__top mono">
-            <span>KEENRAN LEE — 李鍵宏</span>
+            <span>KEENRAN LEE — {t.hero.name}</span>
             <span>V2.0 / {new Date().getFullYear()}</span>
           </div>
 
