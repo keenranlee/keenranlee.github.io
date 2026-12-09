@@ -2,14 +2,16 @@ import { useEffect, useRef } from 'react';
 import { ArrowUp, ArrowUpRight } from 'lucide-react';
 import { GithubIcon } from '@/components/icons';
 import { SocialIconLink } from '@/components/SocialIcons';
-import { EMAIL_LINK, SOCIAL_LINKS } from '@/data/socials';
+import { useSocialLinks } from '@/lib/site-config';
 import { useI18n } from '@/i18n';
 import { showToast } from '@/lib/toast';
 import { scrollToHash } from '@/lib/scroll';
 
 export function SiteFooter() {
   const { t, href } = useI18n();
+  const { links: socialLinks, email: emailLink } = useSocialLinks();
   const clicks = useRef<{ count: number; last: number }>({ count: 0, last: 0 });
+  const bilibili = socialLinks.find((link) => link.id === 'bilibili');
 
   useEffect(() => {
     let timer = 0;
@@ -54,10 +56,10 @@ export function SiteFooter() {
             KEENRAN<span className="serif">.</span>
           </a>
           <div className="site-footer__socials" aria-label="Social channels">
-            {SOCIAL_LINKS.map((link) => (
-              <SocialIconLink key={link.id} link={link} size={15} />
+            {socialLinks.map((link) => (
+              <SocialIconLink key={link.id} link={link} size={17} />
             ))}
-            <SocialIconLink link={EMAIL_LINK} size={15} />
+            <SocialIconLink link={emailLink} size={17} />
           </div>
         </div>
         <div className="site-footer__meta">
@@ -86,7 +88,9 @@ export function SiteFooter() {
           <div className="site-footer__links">
             <a href={href('/')}>{t.nav.home}</a>
             <a href={href('/#about')}>{t.nav.about}</a>
+            <a href={href('/#journey')}>{t.nav.journey}</a>
             <a href={href('/#work')}>{t.nav.work}</a>
+            <a href={href('/#toys')}>{t.nav.toys}</a>
             <a href={href('/blog.html')}>{t.nav.notes}</a>
             <a href={href('/#contact')}>{t.nav.contact}</a>
           </div>
@@ -98,7 +102,10 @@ export function SiteFooter() {
             <a href="https://github.com/keenranlee" target="_blank" rel="noreferrer">
               GitHub ↗
             </a>
-            <a href="mailto:keenranlee@yeah.net">Email ↗</a>
+            {bilibili?.href && (
+              <a href={bilibili.href} target="_blank" rel="noreferrer">Bilibili ↗</a>
+            )}
+            <a href={emailLink.href}>Email ↗</a>
             <a href={href('/blog.html')}>{t.nav.notes} ↗</a>
           </div>
         </div>

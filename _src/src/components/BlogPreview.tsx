@@ -17,7 +17,7 @@ interface BlogPreviewProps {
 }
 
 export function BlogPreview({ data, loading }: BlogPreviewProps) {
-  const { t, lang, href } = useI18n();
+  const { t, lang, href, langName } = useI18n();
   const posts = data?.posts ?? [];
   const featured = posts.find((post) => post.featured) ?? posts[0];
   const rest = posts.filter((post) => post.slug !== featured?.slug).slice(0, 2);
@@ -34,7 +34,7 @@ export function BlogPreview({ data, loading }: BlogPreviewProps) {
         {translation.fallback && (
           <>
             <span className="note-meta__sep" aria-hidden="true" />
-            <span>{lang === 'en' ? t.common.cantonese : t.common.english}</span>
+            <span>{langName(translation.lang)}</span>
           </>
         )}
       </div>

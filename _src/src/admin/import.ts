@@ -125,15 +125,18 @@ export function parseButterflyMarkdown(
   }
 
   const content = transformBody(body, warnings);
+  const metaLang = String(meta.lang ?? meta.language ?? '').toLowerCase();
   const detectedLang: Lang =
     languageOverride ??
-    (meta.lang === 'en' || meta.language === 'en'
+    (metaLang === 'en'
       ? 'en'
-      : meta.lang === 'yue' || meta.lang === 'zh' || meta.lang === 'zh-CN' || meta.language === 'zh'
+      : metaLang === 'yue' || metaLang === 'zh-hk'
         ? 'yue'
-        : hasCjk(`${title} ${content}`)
-          ? 'yue'
-          : 'en');
+        : metaLang === 'zh' || metaLang === 'zh-cn' || metaLang === 'zh-hans'
+          ? 'zh'
+          : hasCjk(`${title} ${content}`)
+            ? 'zh'
+            : 'en');
 
   const descriptionRaw = meta.description ?? meta.excerpt;
   const excerpt =

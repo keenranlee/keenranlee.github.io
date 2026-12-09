@@ -145,7 +145,9 @@ export function About({ posts }: { posts: Post[] }) {
           <Reveal className="about-card about-card--terminal" delay={0.16}>
             <div className="terminal-wrap">
               <div className="terminal-wrap__head">
-                <span className="eyebrow eyebrow--small">{lang === 'yue' ? '試下個終端' : 'Try the terminal'}</span>
+                <span className="eyebrow eyebrow--small">
+                  {lang === 'yue' ? '試下個終端' : lang === 'zh' ? '试试终端' : 'Try the terminal'}
+                </span>
                 <a href={href('/blog.html')} className="terminal-wrap__link mono">
                   {t.nav.notes} ↗
                 </a>

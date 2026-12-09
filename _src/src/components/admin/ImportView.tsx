@@ -15,6 +15,7 @@ import {
   parseButterflyMarkdown,
   type ImportResult,
 } from '@/admin/import';
+import { docxToMarkdown } from '@/admin/convert';
 import { newDraftKey } from '@/admin/drafts';
 import { formatDateForAdmin, uniqueSlug } from '@/admin/utils';
 import { AdminEmpty, AdminPageHead } from '@/components/admin/AdminUI';
@@ -88,14 +89,37 @@ export function ImportView({ existingSlugs, onImport }: ImportViewProps) {
     setErrors([]);
     const accepted: ParsedFile[] = [];
     for (const file of Array.from(incoming)) {
-      if (!/\.(md|markdown|txt)$/i.test(file.name)) {
-        setErrors((current) => [...current, `${file.name}: only .md / .markdown / .txt files are supported.`]);
+      const isDocx = /\.docx$/i.test(file.name);
+      if (!isDocx && !/\.(md|markdown|txt)$/i.test(file.name)) {
+        setErrors((current) => [...current, `${file.name}: use .md, .markdown, .txt or .docx.`]);
         continue;
       }
-      if (file.size > 2 * 1024 * 1024) {
-        setErrors((current) => [...current, `${file.name}: file is larger than 2 MB.`]);
+      if (isDocx && file.size > 15 * 1024 * 1024) {
+        setErrors((current) => [...current, `${file.name}: Word documents must be under 15 MB.`]);
         continue;
       }
+      if (!isDocx && file.size > 2 * 1024 * 1024) {
+        setErrors((current) => [...current, `${file.name}: Markdown files must be under 2 MB.`]);
+        continue;
+      }
+
+      if (isDocx) {
+        try {
+          const converted = await docxToMarkdown(file);
+          const parsed = parseText(file.name, converted.markdown, language);
+          if (parsed) {
+            parsed.result.warnings = [...converted.warnings, ...parsed.result.warnings];
+            accepted.push(parsed);
+          }
+        } catch (error) {
+          setErrors((current) => [
+            ...current,
+            `${file.name}: ${error instanceof Error ? error.message : 'Could not convert the Word document.'}`,
+          ]);
+        }
+        continue;
+      }
+
       const raw = await file.text();
       const parsed = parseText(file.name, raw, language);
       if (parsed) accepted.push(parsed);
@@ -140,7 +164,7 @@ export function ImportView({ existingSlugs, onImport }: ImportViewProps) {
       <AdminPageHead
         eyebrow="Import / Butterfly Markdown"
         title="Bring old notes home."
-        subtitle="Drop in Hexo / Butterfly Markdown, review the frontmatter, then turn it into a local draft. Nothing gets published until you say so."
+        subtitle="Drop in Hexo / Butterfly Markdown or a Word document, review what came through, then turn it into a local draft. Nothing gets published until you say so."
         actions={
           <button type="button" className="admin-btn admin-btn--primary" onClick={importAll} disabled={!files.length}>
             <Plus size={15} /> Add {files.length || ''} draft{files.length === 1 ? '' : 's'}
@@ -164,16 +188,16 @@ export function ImportView({ existingSlugs, onImport }: ImportViewProps) {
             }}
           >
             <div className="import-drop__icon"><UploadCloud size={28} /></div>
-            <span className="eyebrow">DROP .MD FILES HERE</span>
-            <h2>Butterfly → Studio</h2>
-            <p>Frontmatter is parsed automatically. You can fix language, title, cover and links before publishing.</p>
+            <span className="eyebrow">DROP .MD OR .DOCX FILES HERE</span>
+            <h2>Butterfly / Word → Studio</h2>
+            <p>Butterfly frontmatter is parsed automatically; Word documents are converted to Markdown. You can fix language, title, cover and links before publishing.</p>
             <button type="button" className="admin-btn admin-btn--ghost" onClick={() => inputRef.current?.click()}>
               <FileUp size={14} /> Choose files
             </button>
             <input
               ref={inputRef}
               type="file"
-              accept=".md,.markdown,.txt"
+              accept=".md,.markdown,.txt,.docx"
               multiple
               hidden
               onChange={(event) => {
@@ -181,7 +205,7 @@ export function ImportView({ existingSlugs, onImport }: ImportViewProps) {
                 event.target.value = '';
               }}
             />
-            <span className="import-drop__hint mono">multiple files ok · max 2 MB each</span>
+            <span className="import-drop__hint mono">MULTIPLE FILES · MD 2 MB / DOCX 15 MB · IMAGES ARE FLAGGED</span>
           </div>
 
           <div className="admin-card import-language">
@@ -192,6 +216,7 @@ export function ImportView({ existingSlugs, onImport }: ImportViewProps) {
                 [
                   ['auto', 'Auto-detect'],
                   ['yue', '粵語'],
+                  ['zh', '简体中文'],
                   ['en', 'English'],
                 ] as Array<[LanguageChoice, string]>
               ).map(([value, label]) => (
@@ -238,9 +263,9 @@ export function ImportView({ existingSlugs, onImport }: ImportViewProps) {
           <div className="import-info">
             <Sparkles size={15} />
             <div>
-              <strong>Supported frontmatter</strong>
-              <p>title · date · updated · tags · categories · cover / top_img · description / excerpt</p>
-              <span>Hexo shortcodes and relative image paths are flagged, not silently removed.</span>
+              <strong>Supported inputs</strong>
+              <p>Butterfly Markdown frontmatter + .docx converted through Word's document structure.</p>
+              <span>Hexo shortcodes, relative image paths and embedded Word images are flagged, not silently removed.</span>
             </div>
           </div>
 
@@ -280,7 +305,7 @@ export function ImportView({ existingSlugs, onImport }: ImportViewProps) {
                   <div className="import-item" key={file.id}>
                     <div className="import-item__top">
                       <span className={cx('admin-lang', `admin-lang--${file.result.detectedLang}`)}>
-                        {file.result.detectedLang === 'yue' ? '粵' : 'EN'}
+                        {file.result.detectedLang === 'yue' ? '粵' : file.result.detectedLang === 'zh' ? '简' : 'EN'}
                       </span>
                       <span className="mono import-item__file">{file.filename}</span>
                       <button

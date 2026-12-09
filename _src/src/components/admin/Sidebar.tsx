@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   LogOut,
   PenLine,
+  Radio,
   Settings,
   UploadCloud,
 } from 'lucide-react';
@@ -12,7 +13,7 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { GithubIcon } from '@/components/icons';
 import { cx } from '@/lib/utils';
 
-export type AdminView = 'dashboard' | 'posts' | 'import' | 'settings';
+export type AdminView = 'dashboard' | 'posts' | 'import' | 'site' | 'settings';
 
 interface SidebarProps {
   view: AdminView;
@@ -39,6 +40,7 @@ export function Sidebar({
     { key: 'dashboard' as const, label: 'Overview', icon: LayoutDashboard },
     { key: 'posts' as const, label: 'Notes', icon: FileText, count: postCount },
     { key: 'import' as const, label: 'Import', icon: UploadCloud },
+    { key: 'site' as const, label: 'Site & music', icon: Radio },
     { key: 'settings' as const, label: 'Settings', icon: Settings },
   ];
 

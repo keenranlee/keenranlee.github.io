@@ -1,4 +1,4 @@
-export type Lang = 'en' | 'yue';
+export type Lang = 'en' | 'yue' | 'zh';
 
 export interface PostTranslation {
   title: string;

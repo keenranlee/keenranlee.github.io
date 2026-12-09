@@ -9,9 +9,11 @@ import { Cursor } from '@/components/Cursor';
 import { Hero } from '@/components/Hero';
 import { Marquee } from '@/components/Marquee';
 import { About } from '@/components/About';
+import { Journey } from '@/components/Journey';
 import { Skills } from '@/components/Skills';
 import { Projects } from '@/components/Projects';
 import { Playground } from '@/components/Playground';
+import { Toys } from '@/components/Toys';
 import { BlogPreview } from '@/components/BlogPreview';
 import { Contact } from '@/components/Contact';
 import { CommandPalette } from '@/components/CommandPalette';
@@ -56,9 +58,11 @@ export function Home() {
         <Hero ready={introDone} />
         <Marquee />
         <About posts={data?.posts ?? []} />
+        <Journey />
         <Skills />
         <Projects />
         <Playground />
+        <Toys />
         <BlogPreview data={data} loading={loading} />
         <Contact />
       </main>

@@ -26,8 +26,8 @@ export const SOCIAL_LINKS: SocialLink[] = [
   {
     id: 'bilibili',
     label: 'Bilibili',
-    handle: '',
-    href: '',
+    handle: '541864556',
+    href: 'https://space.bilibili.com/541864556',
     color: '#FB7299',
   },
   {

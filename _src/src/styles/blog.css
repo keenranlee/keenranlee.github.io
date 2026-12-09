@@ -1131,7 +1131,7 @@ html[data-theme='light'] .blog-hero__grid {
   letter-spacing: -0.01em;
 }
 
-html[lang='zh-HK'] .prose blockquote {
+html:lang(zh) .prose blockquote {
   font-family: var(--font-cjk-serif);
   font-size: 16.5px;
 }
@@ -1260,6 +1260,21 @@ html[lang='zh-HK'] .prose blockquote {
   margin: 1.8em auto;
   border: 1px solid var(--line);
   border-radius: 14px;
+}
+
+.prose video,
+.prose audio {
+  display: block;
+  width: 100%;
+  max-height: 620px;
+  margin: 1.8em auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #05060a;
+}
+
+.prose audio {
+  height: 48px;
 }
 
 .prose hr {

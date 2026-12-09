@@ -7,10 +7,11 @@ import { showToast } from '@/lib/toast';
 import { Magnetic } from '@/components/Magnetic';
 import { Reveal } from '@/components/Reveal';
 import { SocialIconLink } from '@/components/SocialIcons';
-import { EMAIL_LINK, SOCIAL_LINKS } from '@/data/socials';
+import { useSocialLinks } from '@/lib/site-config';
 
 export function Contact() {
   const { t } = useI18n();
+  const { links: socialLinks, email: emailLink } = useSocialLinks();
   const { time, zone } = useLocalTime();
   const [copied, setCopied] = useState(false);
   const [emailCopied, setEmailCopied] = useState(false);
@@ -23,7 +24,7 @@ export function Contact() {
   };
 
   const copyEmail = async () => {
-    await copyText(EMAIL_LINK.handle);
+    await copyText(emailLink.handle);
     setEmailCopied(true);
     showToast(t.contact.emailCopied);
     window.setTimeout(() => setEmailCopied(false), 1800);
@@ -59,7 +60,7 @@ export function Contact() {
             </Reveal>
             <Reveal delay={0.12} className="contact__actions">
               <Magnetic>
-                <a className="btn btn--solid btn--large" href={EMAIL_LINK.href}>
+                <a className="btn btn--solid btn--large" href={emailLink.href}>
                   {t.contact.cta}
                   <span className="btn__icon">
                     <ArrowUpRight size={17} aria-hidden="true" />
@@ -99,21 +100,21 @@ export function Contact() {
                 Keenran Lee <span>/ 李鍵宏</span>
               </div>
               <div className="contact__icon-row" aria-label="Social channels">
-                {SOCIAL_LINKS.map((link) => (
-                  <SocialIconLink key={link.id} link={link} size={16} />
+                {socialLinks.map((link) => (
+                  <SocialIconLink key={link.id} link={link} size={18} />
                 ))}
-                <SocialIconLink link={EMAIL_LINK} size={16} />
+                <SocialIconLink link={emailLink} size={18} />
               </div>
             </div>
 
-            <div className="email-channel" style={{ '--social-color': EMAIL_LINK.color } as CSSProperties}>
-              <a className="email-channel__main" href={EMAIL_LINK.href}>
+            <div className="email-channel" style={{ '--social-color': emailLink.color } as CSSProperties}>
+              <a className="email-channel__main" href={emailLink.href}>
                 <span className="email-channel__icon">
                   <Mail size={16} aria-hidden="true" />
                 </span>
                 <span className="email-channel__meta">
                   <span className="mono">EMAIL / DIRECT</span>
-                  <strong>{EMAIL_LINK.handle}</strong>
+                  <strong>{emailLink.handle}</strong>
                 </span>
               </a>
               <button type="button" className="email-channel__copy" onClick={copyEmail} aria-label={t.contact.emailCopied}>

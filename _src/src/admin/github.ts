@@ -204,21 +204,59 @@ const IMAGE_TYPES: Record<string, string> = {
   'image/svg+xml': 'svg',
 };
 
+const ASSET_TYPES: Record<string, string> = {
+  ...IMAGE_TYPES,
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+  'video/quicktime': 'mov',
+  'audio/mpeg': 'mp3',
+  'audio/mp4': 'm4a',
+  'audio/wav': 'wav',
+  'audio/ogg': 'ogg',
+  'application/pdf': 'pdf',
+  'application/zip': 'zip',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+  'text/plain': 'txt',
+  'text/markdown': 'md',
+};
+
+export type AssetKind = 'image' | 'video' | 'attachment';
+
 export interface UploadResult {
   path: string;
   url: string;
   commitUrl?: string;
 }
 
-export async function uploadImage(file: File, slug: string): Promise<UploadResult> {
+function extensionFor(file: File) {
+  const fromMime = ASSET_TYPES[file.type];
+  if (fromMime) return fromMime;
+  const fromName = /\.([a-z0-9]{1,8})$/i.exec(file.name)?.[1]?.toLowerCase();
+  return fromName ?? '';
+}
+
+export async function uploadAsset(
+  file: File,
+  slug: string,
+  kind: AssetKind = 'attachment',
+): Promise<UploadResult> {
   const token = getToken();
   if (!token) throw new GitHubError('No GitHub token saved.', 401);
 
-  const ext = IMAGE_TYPES[file.type];
-  if (!ext) throw new GitHubError('Use PNG, JPEG, WebP, GIF, AVIF or SVG.', 415);
-  if (file.size > 5 * 1024 * 1024) throw new GitHubError('Keep images under 5 MB.', 413);
+  const ext = extensionFor(file);
+  if (!ext) throw new GitHubError('This file type is not supported yet.', 415);
+  if (kind === 'image' && !file.type.startsWith('image/')) {
+    throw new GitHubError('That file is not an image.', 415);
+  }
+  if (kind === 'video' && !file.type.startsWith('video/')) {
+    throw new GitHubError('That file is not a video.', 415);
+  }
+  const max = kind === 'video' ? 20 * 1024 * 1024 : kind === 'image' ? 5 * 1024 * 1024 : 15 * 1024 * 1024;
+  if (file.size > max) throw new GitHubError(`Keep this file under ${Math.round(max / 1024 / 1024)} MB.`, 413);
 
-  const base = (slugifyFile(slug) || 'image').slice(0, 48);
+  const base = (slugifyFile(slug) || 'asset').slice(0, 48);
   const stamp = Date.now().toString(36);
   const path = `uploads/${base}-${stamp}.${ext}`;
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -243,6 +281,10 @@ export async function uploadImage(file: File, slug: string): Promise<UploadResul
   };
 }
 
+export async function uploadImage(file: File, slug: string): Promise<UploadResult> {
+  return uploadAsset(file, slug, 'image');
+}
+
 function slugifyFile(input: string) {
   return input
     .toLowerCase()
@@ -250,20 +292,73 @@ function slugifyFile(input: string) {
     .replace(/^-+|-+$/g, '');
 }
 
+export async function loadRemoteTextFile(filePath: string): Promise<{ text: string; sha?: string; htmlUrl?: string }> {
+  try {
+    const data = await api<ContentsResponse>(
+      `/repos/${REPO_OWNER}/${REPO_NAME}/contents/${filePath}?ref=${REPO_BRANCH}`,
+    );
+    return { text: base64ToUtf8(data.content), sha: data.sha, htmlUrl: data.html_url };
+  } catch (error) {
+    if (error instanceof GitHubError && error.status === 404) {
+      return { text: '' };
+    }
+    throw error;
+  }
+}
+
+export async function publishTextFile(filePath: string, text: string, message: string): Promise<PublishResult> {
+  const token = getToken();
+  if (!token) throw new GitHubError('No GitHub token saved.', 401);
+  let lastError: unknown = null;
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const current = await loadRemoteTextFile(filePath);
+      const response = await api<PutResponse>(
+        `/repos/${REPO_OWNER}/${REPO_NAME}/contents/${filePath}`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message,
+            content: utf8ToBase64(text),
+            branch: REPO_BRANCH,
+            ...(current.sha ? { sha: current.sha } : {}),
+          }),
+        },
+        token,
+      );
+      return {
+        commitUrl: response.commit?.html_url,
+        contentUrl: response.content?.html_url,
+      };
+    } catch (error) {
+      lastError = error;
+      if (error instanceof GitHubError && error.status === 409 && attempt === 0) continue;
+      throw error;
+    }
+  }
+  throw lastError;
+}
+
 export async function loadRawPosts(): Promise<PostIndex> {
   const routes = [
     `/posts.json?v=${Date.now()}`,
-    `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${REPO_BRANCH}/posts.json?t=${Date.now()}`,
     `/seed-posts.json`,
+    `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${REPO_BRANCH}/posts.json?t=${Date.now()}`,
   ];
   for (const route of routes) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 4500);
     try {
-      const response = await fetch(route, { cache: 'no-store' });
+      const response = await fetch(route, { cache: 'no-store', signal: controller.signal });
       if (!response.ok) continue;
       const parsed = normalizePostsData(await response.json());
       if (parsed) return parsed;
     } catch {
       // try the next source
+    } finally {
+      window.clearTimeout(timer);
     }
   }
   throw new GitHubError('Could not load posts.json from GitHub Pages.');

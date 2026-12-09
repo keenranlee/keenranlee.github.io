@@ -4,8 +4,10 @@ import {
   ArrowUpRight,
   BookOpen,
   Briefcase,
+  Compass,
   Copy,
   FlaskConical,
+  Gamepad2,
   Home,
   Languages,
   Link2,
@@ -32,7 +34,7 @@ interface CommandItem {
 }
 
 export function CommandPalette() {
-  const { t, lang, setLang, href } = useI18n();
+  const { t, lang, setLang, href, langName } = useI18n();
   const { theme, toggleTheme } = useTheme();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -72,6 +74,13 @@ export function CommandPalette() {
         run: () => navigate('/', '#about'),
       },
       {
+        id: 'journey',
+        group: 'navigation',
+        label: t.nav.journey,
+        icon: Compass,
+        run: () => navigate('/', '#journey'),
+      },
+      {
         id: 'work',
         group: 'navigation',
         label: t.nav.work,
@@ -84,6 +93,13 @@ export function CommandPalette() {
         label: t.nav.playground,
         icon: FlaskConical,
         run: () => navigate('/', '#playground'),
+      },
+      {
+        id: 'toys',
+        group: 'navigation',
+        label: t.nav.toys,
+        icon: Gamepad2,
+        run: () => navigate('/', '#toys'),
       },
       {
         id: 'notes',
@@ -112,9 +128,9 @@ export function CommandPalette() {
       {
         id: 'language',
         group: 'actions',
-        label: `${t.command.language}: ${lang === 'en' ? t.common.cantonese : t.common.english}`,
+        label: `${t.command.language}: ${langName(lang === 'en' ? 'yue' : lang === 'yue' ? 'zh' : 'en')}`,
         icon: Languages,
-        run: () => setLang(lang === 'en' ? 'yue' : 'en'),
+        run: () => setLang(lang === 'en' ? 'yue' : lang === 'yue' ? 'zh' : 'en'),
       },
       {
         id: 'copy',

@@ -190,7 +190,9 @@ export function PostsView({
 
                 <span className="post-admin-row__langs">
                   {Object.keys(item.display.translations).map((code) => (
-                    <span className="admin-lang" key={code}>{code === 'yue' ? '粵' : 'EN'}</span>
+                    <span className="admin-lang" key={code}>
+                      {code === 'yue' ? '粵' : code === 'zh' ? '简' : 'EN'}
+                    </span>
                   ))}
                 </span>
 

@@ -1,0 +1,1302 @@
+/* =========================================================
+   Legibility pass — explicitly raises the small print
+   ========================================================= */
+
+.mono {
+  font-size: 11px;
+  letter-spacing: 0.07em;
+}
+
+.eyebrow {
+  font-size: 11px;
+}
+
+.eyebrow--small {
+  font-size: 10px;
+}
+
+.section-head__note {
+  font-size: 10.5px;
+}
+
+.section-head__aside p {
+  font-size: 15.5px;
+}
+
+.nav-link {
+  font-size: 13px;
+}
+
+.brand__name {
+  font-size: 12.5px;
+}
+
+.brand__name em {
+  font-size: 11px;
+}
+
+.brand__sub {
+  font-size: 8.5px;
+}
+
+.lang-switch__btn {
+  font-size: 10px;
+}
+
+.lang-switch__code {
+  font-size: 10.5px;
+}
+
+@media (max-width: 760px) {
+  .brand__text {
+    display: none;
+  }
+
+  .site-header__controls .lang-switch__code {
+    display: none;
+  }
+
+  .site-header__controls .lang-switch__btn {
+    width: 26px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .site-header__controls .lang-switch__flag {
+    width: 17px;
+    height: 12px;
+  }
+}
+
+.cmd-trigger kbd {
+  font-size: 9px;
+}
+
+.btn {
+  font-size: 14px;
+}
+
+.btn--small {
+  font-size: 12px;
+}
+
+.tag {
+  font-size: 10px;
+  padding: 6px 10px;
+}
+
+.tag--small {
+  font-size: 9px;
+  padding: 5px 8px;
+}
+
+.command-group-label {
+  font-size: 10px;
+}
+
+.command-item__label {
+  font-size: 14px;
+}
+
+.command-item__hint {
+  font-size: 10px;
+}
+
+.command-item__icon {
+  width: 34px;
+  height: 34px;
+}
+
+.command-footer {
+  font-size: 9.5px;
+}
+
+.command-footer__brand {
+  font-size: 9px;
+}
+
+.command-search input {
+  font-size: 16px;
+}
+
+.toast {
+  font-size: 11px;
+}
+
+.site-footer__meta {
+  font-size: 10px;
+}
+
+.site-footer__tagline {
+  font-size: 14px;
+}
+
+.site-footer__github {
+  font-size: 10.5px;
+}
+
+.site-footer__links {
+  font-size: 13px;
+}
+
+.site-footer__status .mono {
+  font-size: 8.5px;
+}
+
+.site-footer__status strong {
+  font-size: 10px;
+}
+
+.site-footer__time {
+  font-size: 8.5px;
+}
+
+.site-footer__bottom {
+  font-size: 10px;
+}
+
+.site-footer__built {
+  font-size: 9px;
+}
+
+.site-footer__back {
+  font-size: 9.5px;
+}
+
+/* ---------- home ---------- */
+
+.hero__kicker {
+  font-size: 10.5px;
+}
+
+.hero__intro {
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.hero__meta {
+  font-size: 10px;
+}
+
+.hero__meta-item {
+  font-size: 10px;
+}
+
+.portrait__label-role {
+  font-size: 8.5px;
+}
+
+.portrait-chip {
+  font-size: 9px;
+  padding: 7px 11px;
+}
+
+.portrait-stamp {
+  font-size: 8.5px;
+}
+
+.hero__scroll {
+  font-size: 9.5px;
+}
+
+.hero__corner {
+  font-size: 8.5px;
+}
+
+.marquee-band__item {
+  font-size: clamp(17px, 1.9vw, 25px);
+}
+
+.card-index {
+  font-size: 9.5px;
+}
+
+.about-card__body > p:not(.about-card__lead) {
+  font-size: 14.5px;
+}
+
+.now-list li {
+  font-size: 13.5px;
+}
+
+.now-list__index {
+  font-size: 9px;
+}
+
+.now-time {
+  font-size: clamp(22px, 2.3vw, 31px);
+}
+
+.now-zone {
+  font-size: 9px;
+}
+
+.now-status {
+  font-size: 12px;
+}
+
+.stat__label {
+  font-size: 10px;
+}
+
+.stat__value--stack {
+  font-size: clamp(24px, 2.2vw, 30px);
+}
+
+.stats-person strong {
+  font-size: 12px;
+}
+
+.stats-person .mono {
+  font-size: 8.5px;
+}
+
+.stats-link {
+  font-size: 9.5px;
+}
+
+.about-foot {
+  font-size: 9.5px;
+}
+
+.terminal__title {
+  font-size: 9.5px;
+}
+
+.terminal__subtitle {
+  font-size: 8.5px;
+}
+
+.terminal__live {
+  font-size: 8px;
+}
+
+.terminal__output {
+  font-size: 12px;
+}
+
+.terminal__form,
+.terminal__input {
+  font-size: 12px;
+}
+
+.terminal__quick-btn {
+  font-size: 8.5px;
+  padding: 4px 7px;
+}
+
+.terminal__github {
+  font-size: 8px;
+}
+
+.skill-row__number {
+  font-size: 10px;
+}
+
+.skill-row__title p {
+  font-size: 13.5px;
+}
+
+.skill-chip {
+  font-size: 9.5px;
+  padding: 6px 10px;
+}
+
+.skills-learning__label {
+  font-size: 9.5px;
+}
+
+.skills-learning__value {
+  font-size: clamp(24px, 2.5vw, 36px);
+}
+
+.journey-stop__meta {
+  font-size: 10px;
+}
+
+.journey-stop__year {
+  font-size: 9px;
+}
+
+.journey-stop__status {
+  font-size: 8.5px;
+}
+
+.journey-stop__alt {
+  font-size: 9.5px;
+}
+
+.journey-stop__card p {
+  font-size: 13px;
+}
+
+.journey-stop__blank {
+  font-size: 8.5px;
+}
+
+.journey-foot {
+  font-size: 9px;
+}
+
+.project-card__meta {
+  font-size: 9.5px;
+}
+
+.project-card__summary {
+  font-size: 14px;
+}
+
+.project-card__feature {
+  font-size: 9px;
+}
+
+.projects-more__note {
+  font-size: 9px;
+}
+
+.art-label {
+  font-size: 8.5px;
+}
+
+.playground-card__top {
+  font-size: 9px;
+}
+
+.playground-card__hint {
+  font-size: 9px;
+}
+
+.palette__label {
+  font-size: 9px;
+}
+
+.palette__btn {
+  font-size: 9px;
+  height: 30px;
+  padding: 0 10px;
+}
+
+.playground-card__note {
+  font-size: 8.5px;
+}
+
+.toy-card__head {
+  font-size: 9px;
+}
+
+.music-widget__copy > p {
+  font-size: 13.5px;
+}
+
+.music-channel {
+  font-size: 9px;
+  height: 29px;
+  padding: 0 10px;
+}
+
+.music-widget__account,
+.music-widget__ready {
+  font-size: 9px;
+}
+
+.music-widget__foot {
+  font-size: 8.5px;
+}
+
+.music-widget__empty {
+  font-size: 13px;
+}
+
+.beat-widget__head p {
+  font-size: 13px;
+}
+
+.beat-play,
+.beat-tool {
+  font-size: 9px;
+}
+
+.beat-play {
+  min-height: 40px;
+  padding: 0 15px;
+}
+
+.beat-tempo {
+  font-size: 8.5px;
+}
+
+.beat-row__label {
+  font-size: 8px;
+}
+
+.beat-widget__foot {
+  font-size: 8.5px;
+}
+
+.signal-widget__bottom .mono {
+  font-size: 8.5px;
+}
+
+.signal-widget__shuffle {
+  font-size: 9px;
+}
+
+.note-meta {
+  font-size: 9.5px;
+}
+
+.featured-note__body > p {
+  font-size: 13.5px;
+}
+
+.note-row__index {
+  font-size: 8.5px;
+}
+
+.note-row__content > p {
+  font-size: 12px;
+}
+
+.notes-side__footer {
+  font-size: 9px;
+}
+
+.notes-side__all {
+  font-size: 11px;
+}
+
+.contact__availability {
+  font-size: 9.5px;
+}
+
+.contact__intro {
+  font-size: 16px;
+}
+
+.contact__time {
+  font-size: 9.5px;
+}
+
+.contact__time > span:first-child {
+  font-size: 20px;
+}
+
+.email-channel__meta .mono {
+  font-size: 8px;
+}
+
+.email-channel__meta strong {
+  font-size: 12px;
+}
+
+.contact__note {
+  font-size: 8.5px;
+}
+
+/* ---------- blog / article ---------- */
+
+.blog-hero__intro {
+  font-size: 16px;
+}
+
+.blog-hero__stat-label {
+  font-size: 9px;
+}
+
+.blog-search input {
+  font-size: 14px;
+}
+
+.tag-filter {
+  font-size: 9px;
+  height: 30px;
+  padding: 0 11px;
+}
+
+.tag-filter span {
+  font-size: 8px;
+}
+
+.blog-results {
+  font-size: 9.5px;
+}
+
+.blog-results__clear {
+  font-size: 9px;
+}
+
+.blog-featured__label,
+.blog-featured__cover-note {
+  font-size: 8.5px;
+}
+
+.blog-featured__meta {
+  font-size: 9.5px;
+}
+
+.blog-featured__excerpt {
+  font-size: 14px;
+}
+
+.blog-featured__read {
+  font-size: 9.5px;
+}
+
+.post-card__index,
+.post-card__lang {
+  font-size: 8.5px;
+}
+
+.post-card__meta {
+  font-size: 9px;
+}
+
+.post-card__excerpt {
+  font-size: 12.5px;
+}
+
+.blog-foot {
+  font-size: 9.5px;
+}
+
+.article-excerpt {
+  font-size: 16.5px;
+}
+
+.article-author .mono {
+  font-size: 8.5px;
+}
+
+.article-meta__item {
+  font-size: 9.5px;
+}
+
+.article-lang-note {
+  font-size: 12.5px;
+}
+
+.article-lang-note__langs {
+  font-size: 8.5px;
+}
+
+.toc__title {
+  font-size: 9px;
+}
+
+.toc a {
+  font-size: 12px;
+}
+
+.toc__item--3 a {
+  font-size: 11px;
+}
+
+.article-aside__stamp {
+  font-size: 8px;
+}
+
+.article-aside__stamp strong {
+  font-size: 9.5px;
+}
+
+.prose {
+  font-size: 17px;
+}
+
+.prose > p:first-of-type {
+  font-size: 19px;
+}
+
+.prose code {
+  font-size: 0.84em;
+}
+
+.prose pre {
+  font-size: 13.5px;
+}
+
+.prose th {
+  font-size: 9.5px;
+}
+
+.prose td {
+  font-size: 14px;
+}
+
+.prose blockquote {
+  font-size: 20px;
+}
+
+html:lang(zh) .prose blockquote {
+  font-size: 17px;
+}
+
+.code-copy {
+  font-size: 8.5px;
+}
+
+.article-end {
+  font-size: 9px;
+}
+
+.article-share > span {
+  font-size: 8.5px;
+}
+
+.article-author-card__body h3 {
+  font-size: 20px;
+}
+
+.article-author-card__body p {
+  font-size: 12.5px;
+}
+
+.article-author-card__links a {
+  font-size: 9px;
+}
+
+.article-nav__item .mono {
+  font-size: 8.5px;
+}
+
+.article-nav__item strong {
+  font-size: 16px;
+}
+
+.toc-mobile summary {
+  font-size: 10px;
+}
+
+.toc-mobile a {
+  font-size: 12px;
+}
+
+/* ---------- admin ---------- */
+
+.admin-root {
+  font-size: 15px;
+}
+
+.admin-btn {
+  font-size: 13px;
+}
+
+.admin-btn--tiny {
+  font-size: 11.5px;
+}
+
+.admin-label {
+  font-size: 10px;
+}
+
+.admin-hint {
+  font-size: 11.5px;
+}
+
+.admin-input,
+.admin-textarea {
+  font-size: 14px;
+}
+
+.password-field input {
+  font-size: 13px;
+}
+
+.password-field__toggle {
+  font-size: 9px;
+}
+
+.admin-status {
+  font-size: 9px;
+}
+
+.admin-pill {
+  font-size: 8px;
+}
+
+.admin-lang {
+  font-size: 9px;
+  min-width: 27px;
+  height: 22px;
+}
+
+.admin-page-head h1 {
+  font-size: clamp(42px, 4.6vw, 66px);
+}
+
+.admin-page-head p {
+  font-size: 14px;
+}
+
+.login-panel__intro {
+  font-size: 14px;
+}
+
+.login-form input {
+  font-size: 15px;
+}
+
+.login-panel__note {
+  font-size: 9px;
+}
+
+.login-panel__footer {
+  font-size: 9px;
+}
+
+.login-visual__top,
+.login-visual__bottom {
+  font-size: 9px;
+}
+
+.login-visual__center > p {
+  font-size: 14px;
+}
+
+.login-back {
+  font-size: 12px;
+}
+
+.sidebar-brand strong {
+  font-size: 10px;
+}
+
+.sidebar-brand .mono {
+  font-size: 8px;
+}
+
+.sidebar-new {
+  font-size: 13px;
+}
+
+.sidebar-link {
+  font-size: 13px;
+}
+
+.sidebar-link em {
+  font-size: 9px;
+}
+
+.sidebar-links a {
+  font-size: 11.5px;
+}
+
+.sidebar-status strong {
+  font-size: 11px;
+}
+
+.sidebar-status .mono {
+  font-size: 8px;
+}
+
+.sidebar-account .mono {
+  font-size: 8px;
+}
+
+.sidebar-account strong {
+  font-size: 10px;
+}
+
+.dashboard-sync {
+  font-size: 9px;
+}
+
+.dash-stat__label {
+  font-size: 9px;
+}
+
+.dash-stat__foot {
+  font-size: 11px;
+}
+
+.recent-row__body strong {
+  font-size: 14px;
+}
+
+.recent-row__body .mono {
+  font-size: 8px;
+}
+
+.recent-row__lang {
+  font-size: 8px;
+}
+
+.connection-card > p {
+  font-size: 13px;
+}
+
+.connection-card__target .mono {
+  font-size: 8px;
+}
+
+.connection-card__target strong {
+  font-size: 10.5px;
+}
+
+.next-card li {
+  font-size: 12.5px;
+}
+
+.dashboard-foot {
+  font-size: 8.5px;
+}
+
+.posts-count {
+  font-size: 8.5px;
+}
+
+.posts-tab {
+  font-size: 9px;
+}
+
+.post-admin-row__copy strong {
+  font-size: 14px;
+}
+
+.post-admin-row__meta {
+  font-size: 8.5px;
+}
+
+.post-admin-row__date {
+  font-size: 9.5px;
+}
+
+.post-admin-row__date em {
+  font-size: 8px;
+}
+
+.posts-foot {
+  font-size: 8.5px;
+}
+
+.posts-table__head {
+  font-size: 8px;
+}
+
+.admin-search input {
+  font-size: 13px;
+}
+
+.import-drop__hint {
+  font-size: 8.5px;
+}
+
+.import-drop p,
+.import-language p {
+  font-size: 12.5px;
+}
+
+.import-info p {
+  font-size: 11.5px;
+}
+
+.import-info span {
+  font-size: 10.5px;
+}
+
+.import-item h3 {
+  font-size: 17px;
+}
+
+.import-item__meta,
+.import-item__file {
+  font-size: 8px;
+}
+
+.import-item__warnings p {
+  font-size: 10px;
+}
+
+.import-queue__warning {
+  font-size: 8px;
+}
+
+.token-current span {
+  font-size: 8px;
+}
+
+.token-current strong {
+  font-size: 12px;
+}
+
+.token-current em {
+  font-size: 8px;
+}
+
+.token-help p,
+.settings-backup p,
+.settings-danger p {
+  font-size: 11.5px;
+}
+
+.settings-repo__row {
+  font-size: 8px;
+}
+
+.settings-note p {
+  font-size: 10.5px;
+}
+
+.editor-top__title .mono {
+  font-size: 8px;
+}
+
+.editor-save-state {
+  font-size: 9px;
+}
+
+.editor-token-banner {
+  font-size: 12px;
+}
+
+.editor-token-banner button {
+  font-size: 11px;
+}
+
+.editor-errors p {
+  font-size: 11.5px;
+}
+
+.editor-lang-tab {
+  font-size: 12px;
+}
+
+.editor-lang-tab em {
+  font-size: 7.5px;
+}
+
+.editor-lang-tabs__hint {
+  font-size: 7.5px;
+}
+
+.editor-title-input {
+  font-size: clamp(36px, 4.2vw, 58px);
+}
+
+.editor-excerpt-input {
+  font-size: 14px;
+}
+
+.md-editor {
+  font-size: 13.5px;
+}
+
+.md-view-toggle {
+  font-size: 8.5px;
+}
+
+.editor-stats {
+  font-size: 8px;
+}
+
+.editor-preview__head {
+  font-size: 8px;
+}
+
+.editor-preview__body .prose {
+  font-size: 14.5px;
+}
+
+.editor-side__card .admin-label {
+  font-size: 9.5px;
+}
+
+.editor-side__meta .mono {
+  font-size: 8px;
+}
+
+.editor-side__meta strong {
+  font-size: 8.5px;
+}
+
+.editor-side-action {
+  font-size: 11.5px;
+}
+
+.editor-remove-lang {
+  font-size: 10.5px;
+}
+
+.editor-saved-mark {
+  font-size: 8px;
+}
+
+.admin-modal__eyebrow {
+  font-size: 9px;
+}
+
+.admin-modal p {
+  font-size: 13.5px;
+}
+
+/* Second pass: the tiny utility labels are still part of the reading experience. */
+.mono {
+  font-size: 11.5px;
+}
+
+.eyebrow {
+  font-size: 11.5px;
+}
+
+.eyebrow--small {
+  font-size: 10.5px;
+}
+
+.section-head__note {
+  font-size: 11px;
+}
+
+.hero__kicker {
+  font-size: 11px;
+}
+
+.hero__meta,
+.hero__meta-item {
+  font-size: 10.5px;
+}
+
+.portrait__label-role {
+  font-size: 9px;
+}
+
+.about-foot {
+  font-size: 10px;
+}
+
+.toy-card__head {
+  font-size: 10px;
+}
+
+.music-widget__account,
+.music-widget__ready {
+  font-size: 9.5px;
+}
+
+.music-widget__foot {
+  font-size: 9px;
+}
+
+.beat-widget__foot,
+.signal-widget__bottom .mono {
+  font-size: 9px;
+}
+
+.beat-row__label,
+.beat-temple,
+.beat-tool {
+  font-size: 9px;
+}
+
+.music-channel {
+  font-size: 9.5px;
+}
+
+.blog-hero__stat-label {
+  font-size: 9.5px;
+}
+
+.blog-featured__meta,
+.post-card__meta {
+  font-size: 10px;
+}
+
+.article-meta__item {
+  font-size: 10px;
+}
+
+.toc a {
+  font-size: 12.5px;
+}
+
+.admin-label {
+  font-size: 10.5px;
+}
+
+.admin-hint {
+  font-size: 12px;
+}
+
+.admin-page-head p {
+  font-size: 14.5px;
+}
+
+.sidebar-link {
+  font-size: 13.5px;
+}
+
+.dash-stat__label {
+  font-size: 10px;
+}
+
+.recent-row__body .mono,
+.post-admin-row__meta,
+.settings-repo__row,
+.import-item__meta {
+  font-size: 9px;
+}
+
+.article-author-card__body p,
+.connection-card > p,
+.site-music__help p {
+  font-size: 13px;
+}
+
+.editor-side-action {
+  font-size: 12px;
+}
+
+/* Keep the smallest screens breathable rather than microscopic. */
+@media (max-width: 760px) {
+  .mono {
+    font-size: 10.5px;
+  }
+
+  .eyebrow {
+    font-size: 10.5px;
+  }
+
+  .nav-link {
+    font-size: 13px;
+  }
+
+  .hero__meta,
+  .hero__meta-item {
+    font-size: 9.5px;
+  }
+
+  .about-card__body > p:not(.about-card__lead),
+  .now-list li,
+  .project-card__summary,
+  .contact__intro,
+  .blog-hero__intro,
+  .prose {
+    font-size: 15px;
+  }
+
+  .terminal__output,
+  .terminal__form,
+  .terminal__input {
+    font-size: 11.5px;
+  }
+
+  .beat-row__label {
+    font-size: 7.5px;
+  }
+
+  .post-card__meta,
+  .post-card__index,
+  .post-card__lang {
+    font-size: 8.5px;
+  }
+
+  .admin-root {
+    font-size: 14px;
+  }
+
+  .admin-input,
+  .admin-textarea {
+    font-size: 14px;
+  }
+
+  .md-editor {
+    font-size: 13px;
+  }
+}
+
+/* ---------- second pass: public microtype ---------- */
+
+.mono { font-size: 11.5px; }
+.eyebrow { font-size: 11.5px; }
+.eyebrow--small { font-size: 10.5px; }
+.tag { font-size: 10.5px; }
+.tag--small { font-size: 10px; }
+.hero__kicker { font-size: 11px; }
+.hero__meta, .hero__meta-item { font-size: 11px; }
+.portrait__label-role { font-size: 9.5px; }
+.portrait-chip { font-size: 10px; }
+.portrait-stamp { font-size: 9.5px; }
+.hero__scroll { font-size: 10.5px; }
+.card-index { font-size: 10.5px; }
+.stat__label { font-size: 10.5px; }
+.now-list__index { font-size: 10px; }
+.now-zone, .now-status { font-size: 10.5px; }
+.stats-person .mono { font-size: 9.5px; }
+.stats-link, .about-foot { font-size: 10.5px; }
+.skill-row__number { font-size: 10.5px; }
+.skill-chip { font-size: 10.5px; }
+.skills-learning__label { font-size: 10.5px; }
+.journey-stop__meta { font-size: 11px; }
+.journey-stop__year { font-size: 10px; }
+.journey-stop__alt { font-size: 10.5px; }
+.journey-stop__card p { font-size: 14px; }
+.journey-foot { font-size: 10px; }
+.project-card__meta { font-size: 10.5px; }
+.project-card__feature { font-size: 10px; }
+.projects-more__note { font-size: 10px; }
+.art-label { font-size: 9.5px; }
+.playground-card__top, .playground-card__hint, .palette__label, .palette__btn { font-size: 10px; }
+.playground-card__note { font-size: 9.5px; }
+.toy-card__head { font-size: 10px; }
+.music-widget__account, .music-widget__ready, .music-widget__foot { font-size: 10px; }
+.music-channel { font-size: 10px; }
+.beat-widget__foot, .beat-tempo, .beat-row__label { font-size: 9.5px; }
+.signal-widget__bottom .mono, .signal-widget__shuffle { font-size: 10px; }
+.note-meta { font-size: 10.5px; }
+.note-row__index, .notes-side__footer { font-size: 9.5px; }
+.notes-side__all { font-size: 12px; }
+.contact__availability, .contact__time, .contact__note { font-size: 10px; }
+.email-channel__meta .mono { font-size: 9px; }
+.email-channel__meta strong { font-size: 13px; }
+.blog-hero__stat-label, .blog-results, .blog-results__clear { font-size: 10px; }
+.tag-filter, .tag-filter span { font-size: 10px; }
+.blog-featured__label, .blog-featured__cover-note { font-size: 9.5px; }
+.blog-featured__meta, .post-card__meta { font-size: 10px; }
+.post-card__index, .post-card__lang { font-size: 9.5px; }
+.blog-foot { font-size: 10px; }
+.article-author .mono, .article-meta__item, .article-lang-note__langs { font-size: 10px; }
+.toc__title, .article-aside__stamp, .article-share > span, .article-nav__item .mono { font-size: 9.5px; }
+.toc a, .toc-mobile a { font-size: 13px; }
+.toc__item--3 a { font-size: 12px; }
+.prose th { font-size: 10.5px; }
+.code-copy { font-size: 9px; }
+.article-end, .article-author-card__links a { font-size: 10px; }
+.article-nav__item strong { font-size: 17px; }
+
+/* ---------- second pass: admin microtype ---------- */
+
+.admin-label { font-size: 11.5px; }
+.admin-hint { font-size: 12.5px; }
+.md-editor { font-size: 14px; line-height: 1.8; }
+.editor-preview__body .prose { font-size: 14px; }
+.editor-stats { font-size: 10px; }
+.editor-side__meta strong { font-size: 9px; }
+.editor-side__meta .mono { font-size: 9px; }
+.admin-status { font-size: 10px; }
+.admin-pill { font-size: 9.5px; }
+.admin-lang { font-size: 10px; }
+.sidebar-brand .mono { font-size: 9px; }
+.sidebar-link { font-size: 13.5px; }
+.sidebar-links a { font-size: 12px; }
+.sidebar-status .mono { font-size: 9px; }
+.dashboard-sync { font-size: 10px; }
+.dash-stat__label { font-size: 10px; }
+.recent-row__body .mono { font-size: 9.5px; }
+.recent-row__lang { font-size: 9px; }
+.connection-card__target .mono { font-size: 9px; }
+.dashboard-foot, .posts-foot { font-size: 9.5px; }
+.posts-count, .posts-tab { font-size: 10px; }
+.post-admin-row__meta { font-size: 9.5px; }
+.post-admin-row__date { font-size: 10px; }
+.post-admin-row__date em { font-size: 9px; }
+.posts-table__head { font-size: 9px; }
+.import-drop__hint, .import-queue__warning { font-size: 9.5px; }
+.import-item__meta, .import-item__file { font-size: 9px; }
+.token-current span, .token-current em, .settings-repo__row { font-size: 9px; }
+.editor-top__title .mono { font-size: 9px; }
+.editor-save-state { font-size: 10px; }
+.editor-stats, .editor-preview__head, .editor-direct-note { font-size: 9px; }
+.editor-direct-toggle { font-size: 9px; }
+.md-insert-btn { font-size: 9px; }
+.md-insert-menu strong { font-size: 12px; }
+.md-insert-menu em { font-size: 9px; }
+.email-channel__copy { font-size: 9px; }

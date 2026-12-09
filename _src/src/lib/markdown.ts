@@ -35,7 +35,21 @@ function sanitize(html: string) {
     USE_PROFILES: { html: true, mathMl: true },
     FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'link', 'meta'],
     FORBID_ATTR: ['srcdoc'],
-    ADD_ATTR: ['target', 'rel', 'loading', 'decoding', 'align'],
+    ADD_TAGS: ['video', 'source', 'audio'],
+    ADD_ATTR: [
+      'target',
+      'rel',
+      'loading',
+      'decoding',
+      'align',
+      'controls',
+      'preload',
+      'poster',
+      'playsinline',
+      'loop',
+      'muted',
+      'download',
+    ],
   });
 }
 

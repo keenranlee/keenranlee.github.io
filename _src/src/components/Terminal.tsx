@@ -85,11 +85,18 @@ export function Terminal({ posts }: { posts: Post[] }) {
       }
       case 'lang': {
         const next = args[0]?.toLowerCase();
-        if (next === 'en' || next === 'yue') {
+        if (next === 'en' || next === 'yue' || next === 'zh') {
           setLang(next);
-          add('accent', next === 'en' ? 'Language set to English.' : '語言切換咗去粵語。');
+          add(
+            'accent',
+            next === 'en'
+              ? 'Language set to English.'
+              : next === 'yue'
+                ? '語言切換咗去粵語。'
+                : '语言已切换为简体中文。',
+          );
         } else {
-          add('muted', 'usage: lang en | lang yue');
+          add('muted', 'usage: lang en | lang yue | lang zh');
         }
         break;
       }

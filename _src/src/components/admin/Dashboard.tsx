@@ -184,7 +184,7 @@ export function Dashboard({
           <section className="admin-card next-card">
             <span className="eyebrow eyebrow--small">NEXT / NOTES TO SELF</span>
             <ul>
-              <li><span className="next-card__dot" /> Fill in X / Bilibili / TikTok links</li>
+              <li><span className="next-card__dot" /> Fill in X / TikTok links</li>
               <li><span className="next-card__dot" /> Add an RSS feed</li>
               <li><span className="next-card__dot" /> Move old PMSS notes across</li>
               <li><span className="next-card__dot" /> Sleep before 3am. Maybe.</li>

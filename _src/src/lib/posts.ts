@@ -33,7 +33,9 @@ export function normalizePostsData(data: unknown): PostIndex | null {
   if (!data || typeof data !== 'object') return null;
   const raw = data as Partial<PostIndex> & { posts?: unknown[] };
   if (!Array.isArray(raw.posts)) return null;
-  const posts = raw.posts.filter(isPost).filter((post) => post.translations.en || post.translations.yue);
+  const posts = raw.posts
+    .filter(isPost)
+    .filter((post) => post.translations.en || post.translations.yue || post.translations.zh);
   return {
     version: typeof raw.version === 'number' ? raw.version : 1,
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date().toISOString(),
@@ -108,35 +110,35 @@ export async function loadPosts(options: { force?: boolean } = {}): Promise<Post
   return EMPTY;
 }
 
+const ALL_LANGS: Lang[] = ['en', 'yue', 'zh'];
+
+const FALLBACK_ORDER: Record<Lang, Lang[]> = {
+  en: ['en', 'yue', 'zh'],
+  yue: ['yue', 'zh', 'en'],
+  zh: ['zh', 'yue', 'en'],
+};
+
 export function availableLangs(post: Post): Lang[] {
-  return (['en', 'yue'] as Lang[]).filter((lang) => {
+  return ALL_LANGS.filter((lang) => {
     const translation = post.translations[lang];
     return Boolean(translation?.title?.trim() || translation?.content?.trim());
   });
 }
 
 export function getTranslation(post: Post, lang: Lang): ResolvedTranslation {
-  const primary = post.translations[lang];
-  if (primary?.content?.trim() || primary?.title?.trim()) {
-    return {
-      title: primary.title || 'Untitled',
-      excerpt: primary.excerpt || '',
-      content: primary.content || '',
-      lang,
-      fallback: false,
-      otherLang: availableLangs(post).find((item) => item !== lang),
-    };
-  }
-
-  const other: Lang = lang === 'en' ? 'yue' : 'en';
-  const fallback = post.translations[other];
+  const ordered = FALLBACK_ORDER[lang];
+  const chosen = ordered.find((code) => {
+    const translation = post.translations[code];
+    return Boolean(translation?.content?.trim() || translation?.title?.trim());
+  }) ?? 'en';
+  const translation = post.translations[chosen];
   return {
-    title: fallback?.title || 'Untitled',
-    excerpt: fallback?.excerpt || '',
-    content: fallback?.content || '',
-    lang: other,
-    fallback: true,
-    otherLang: availableLangs(post).includes(lang) ? lang : undefined,
+    title: translation?.title || 'Untitled',
+    excerpt: translation?.excerpt || '',
+    content: translation?.content || '',
+    lang: chosen,
+    fallback: chosen !== lang,
+    otherLang: availableLangs(post).find((item) => item !== chosen),
   };
 }
 

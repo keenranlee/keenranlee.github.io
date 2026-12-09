@@ -8,7 +8,8 @@
       "featured": true,
       "translations": {
         "en": "hello-internet.en.md",
-        "yue": "hello-internet.yue.md"
+        "yue": "hello-internet.yue.md",
+        "zh": "hello-internet.zh.md"
       }
     },
     {
@@ -18,27 +19,28 @@
       "cover": "iris",
       "translations": {
         "en": "making-of.en.md",
-        "yue": "making-of.yue.md"
+        "yue": "making-of.yue.md",
+        "zh": "making-of.zh.md"
       }
     },
     {
       "slug": "pmss-pro-case-study",
       "date": "2025-04-16T16:13:05+08:00",
       "updated": "2025-12-03T18:14:46+08:00",
-      "tags": ["PMSS-Pro", "物理模擬", "Pygame", "AI"],
+      "tags": ["PMSS-Pro", "物理模拟", "Pygame", "AI"],
       "cover": "sun",
       "translations": {
-        "yue": "pmss-case-study.yue.md"
+        "zh": "pmss-case-study.zh.md"
       }
     },
     {
       "slug": "pmss-pro-engineering-report",
       "date": "2025-04-16T16:13:06+08:00",
       "updated": "2025-12-03T18:14:46+08:00",
-      "tags": ["PMSS-Pro", "工程筆記", "物理引擎", "AI"],
+      "tags": ["PMSS-Pro", "工程笔记", "物理引擎", "AI"],
       "cover": "mint",
       "translations": {
-        "yue": "pmss-engineering-report.yue.md"
+        "zh": "pmss-engineering-report.zh.md"
       }
     }
   ]

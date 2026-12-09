@@ -4,6 +4,7 @@ import { Sidebar } from '@/components/admin/Sidebar';
 import { Dashboard } from '@/components/admin/Dashboard';
 import { PostsView } from '@/components/admin/PostsView';
 import { ImportView } from '@/components/admin/ImportView';
+import { SiteView } from '@/components/admin/SiteView';
 import { SettingsView } from '@/components/admin/SettingsView';
 import { Editor } from '@/components/admin/Editor';
 import { ConfirmDialog } from '@/components/admin/AdminUI';
@@ -253,7 +254,7 @@ export function Studio({ onLogout }: StudioProps) {
   };
 
   const navigate = (next: AdminView) => {
-    if (next === 'posts' || next === 'dashboard' || next === 'import' || next === 'settings') {
+    if (next === 'posts' || next === 'dashboard' || next === 'import' || next === 'site' || next === 'settings') {
       leaveEditor(next);
     }
   };
@@ -304,6 +305,16 @@ export function Studio({ onLogout }: StudioProps) {
         <ImportView
           existingSlugs={[...posts.map((post) => post.slug), ...drafts.filter((draft) => !draft.originalSlug).map((draft) => draft.slug)]}
           onImport={handleImport}
+        />
+      );
+    }
+
+    if (view === 'site') {
+      return (
+        <SiteView
+          tokenReady={tokenReady}
+          onOpenSettings={() => setView('settings')}
+          notify={notify}
         />
       );
     }

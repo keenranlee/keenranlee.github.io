@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-09T00:00:00.000Z",
+  "socials": {
+    "github": {
+      "url": "https://github.com/keenranlee",
+      "handle": "@keenranlee"
+    },
+    "x": {
+      "url": "",
+      "handle": ""
+    },
+    "bilibili": {
+      "url": "https://space.bilibili.com/541864556",
+      "handle": "541864556"
+    },
+    "tiktok": {
+      "url": "",
+      "handle": ""
+    },
+    "email": "keenranlee@yeah.net"
+  },
+  "music": {
+    "accountName": "",
+    "accountUrl": "",
+    "activePlaylistId": "13646500759",
+    "playlists": [
+      {
+        "id": "13646500759",
+        "name": "After Hours",
+        "note": "Low light, warm headphones."
+      },
+      {
+        "id": "5021640150",
+        "name": "Sleepy Cat",
+        "note": "Soft songs for a slow afternoon."
+      },
+      {
+        "id": "17551620926",
+        "name": "English",
+        "note": "Words that sound good at 2am."
+      }
+    ]
+  }
+}

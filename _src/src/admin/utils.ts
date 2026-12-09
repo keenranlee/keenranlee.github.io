@@ -5,12 +5,14 @@ export const EMPTY_TRANSLATION: PostTranslation = { title: '', excerpt: '', cont
 
 export function preferredLang(post: Post): Lang {
   if (post.translations.yue?.title || post.translations.yue?.content) return 'yue';
+  if (post.translations.zh?.title || post.translations.zh?.content) return 'zh';
   return 'en';
 }
 
 export function titleOf(post: Post) {
   return (
     post.translations.yue?.title?.trim() ||
+    post.translations.zh?.title?.trim() ||
     post.translations.en?.title?.trim() ||
     post.slug ||
     'Untitled note'
@@ -18,7 +20,12 @@ export function titleOf(post: Post) {
 }
 
 export function excerptOf(post: Post) {
-  return post.translations.yue?.excerpt || post.translations.en?.excerpt || '';
+  return (
+    post.translations.yue?.excerpt ||
+    post.translations.zh?.excerpt ||
+    post.translations.en?.excerpt ||
+    ''
+  );
 }
 
 export function clonePost<T>(value: T): T {
@@ -37,7 +44,7 @@ export function makeDraft(post: Post, options: { localKey?: string; originalSlug
 
 export function cleanDraft(draft: DraftPost): Post {
   const translations: Partial<Record<Lang, PostTranslation>> = {};
-  (['yue', 'en'] as Lang[]).forEach((lang) => {
+  (['yue', 'zh', 'en'] as Lang[]).forEach((lang) => {
     const translation = draft.translations[lang];
     if (!translation) return;
     const title = translation.title.trim();
@@ -79,15 +86,16 @@ export function validateDraft(draft: DraftPost, posts: Post[]): string[] {
     errors.push('Slugs can only contain letters, numbers and hyphens.');
   }
   if (Number.isNaN(new Date(draft.date).getTime())) errors.push('The date is not valid.');
-  const active = (['yue', 'en'] as Lang[]).filter((lang) => {
+  const active = (['yue', 'zh', 'en'] as Lang[]).filter((lang) => {
     const translation = draft.translations[lang];
     return Boolean(translation?.title.trim() || translation?.content.trim());
   });
   if (!active.length) errors.push('Write at least one language version.');
   active.forEach((lang) => {
     const translation = draft.translations[lang]!;
-    if (!translation.title.trim()) errors.push(`Add a title for ${lang === 'yue' ? '粵語' : 'English'}.`);
-    if (!translation.content.trim()) errors.push(`Add content for ${lang === 'yue' ? '粵語' : 'English'}.`);
+    const label = lang === 'yue' ? '粵語' : lang === 'zh' ? '简体中文' : 'English';
+    if (!translation.title.trim()) errors.push(`Add a title for ${label}.`);
+    if (!translation.content.trim()) errors.push(`Add content for ${label}.`);
   });
   if (
     draft.slug.trim() &&

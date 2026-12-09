@@ -1,5 +1,5 @@
 /* =========================================================
-   Keenran Lee — foundation
+   Keenran Lee -- foundation
    ========================================================= */
 
 :root {
@@ -14,12 +14,12 @@
   --ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --nav-h: 78px;
-  --gutter: clamp(20px, 4.4vw, 56px);
+  --gutter: clamp(16px, 2.2vw, 32px);
   --radius: 28px;
   --radius-md: 20px;
   --radius-sm: 14px;
   --radius-pill: 999px;
-  --max-width: 1280px;
+  --max-width: 1536px;
 
   --noise: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
 }
@@ -278,7 +278,7 @@ hr {
   letter-spacing: -0.02em;
 }
 
-html[lang='zh-HK'] .serif {
+html:lang(zh) .serif {
   font-family: var(--font-cjk-serif);
 }
 
@@ -765,8 +765,8 @@ html.theme-changing::view-transition-new(root) {
 }
 
 .site-header__inner {
-  max-width: 1340px;
-  height: 60px;
+  max-width: 1640px;
+  height: 64px;
   margin-inline: auto;
   padding: 0 10px 0 16px;
   display: flex;
@@ -797,37 +797,84 @@ html.theme-changing::view-transition-new(root) {
 .brand {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 13px;
   flex: none;
+  padding: 3px 10px 3px 3px;
+  border-radius: 999px;
+  transition: background 0.25s ease;
 }
 
-.brand__mark {
-  font-size: 27px;
-  font-weight: 500;
-  line-height: 0.8;
-  letter-spacing: -0.09em;
+.brand:hover {
+  background: var(--surface);
 }
 
-.brand__mark span {
-  color: var(--accent);
+.brand__avatar {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  flex: none;
+  border-radius: 50%;
+  padding: 2px;
+  background: conic-gradient(from 130deg, var(--accent), transparent 28%, var(--accent-2) 56%, transparent 74%, var(--accent-3));
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.brand__avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--bg);
+  background: var(--bg);
+  transition: transform 0.4s var(--ease);
+}
+
+.brand:hover .brand__avatar img {
+  transform: scale(1.06) rotate(-2deg);
+}
+
+.brand__status {
+  position: absolute;
+  right: -1px;
+  bottom: 1px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.55);
 }
 
 .brand__text {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
+  line-height: 1.2;
+}
+
+.brand__name {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 14px;
   font-weight: 500;
-  line-height: 1.3;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.brand__name em {
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-style: normal;
+  letter-spacing: 0.01em;
 }
 
 .brand__sub {
   color: var(--dim);
-  font-size: 7.5px;
-  letter-spacing: 0.1em;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .desktop-nav {
@@ -981,15 +1028,15 @@ html[data-theme='light'] .theme-toggle__icon--moon {
 .lang-switch__btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   height: 30px;
-  padding: 0 9px;
+  padding: 0 7px;
   border-radius: 999px;
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 500;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   transition:
     background 0.3s ease,
     color 0.3s ease,
@@ -1006,8 +1053,8 @@ html[data-theme='light'] .theme-toggle__icon--moon {
 }
 
 .lang-switch__flag {
-  width: 18px;
-  height: 12px;
+  width: 16px;
+  height: 11px;
   border-radius: 2px;
   overflow: hidden;
   flex: none;
@@ -1015,10 +1062,11 @@ html[data-theme='light'] .theme-toggle__icon--moon {
 
 .lang-switch__code {
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 500;
   line-height: 1;
   letter-spacing: 0.01em;
+  text-transform: lowercase;
 }
 
 .menu-toggle {
@@ -1187,51 +1235,51 @@ html[data-theme='light'] .theme-toggle__icon--moon {
 }
 
 .cursor__dot {
-  width: 6px;
-  height: 6px;
+  width: 4px;
+  height: 4px;
   border-radius: 50%;
   background: var(--accent);
-  transition: opacity 0.25s ease, width 0.25s ease, height 0.25s ease;
+  transition: opacity 0.2s ease, width 0.2s ease, height 0.2s ease;
 }
 
 .cursor__dot.is-down {
-  width: 4px;
-  height: 4px;
+  width: 2.5px;
+  height: 2.5px;
 }
 
 .cursor__ring {
-  width: 34px;
-  height: 34px;
+  width: 21px;
+  height: 21px;
   display: grid;
   place-items: center;
-  border: 1px solid color-mix(in srgb, var(--text) 42%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text) 38%, transparent);
   border-radius: 50%;
   background: transparent;
   transition:
-    width 0.34s var(--ease),
-    height 0.34s var(--ease),
-    background 0.3s ease,
-    border-color 0.3s ease,
-    opacity 0.25s ease;
+    width 0.22s var(--ease),
+    height 0.22s var(--ease),
+    background 0.22s ease,
+    border-color 0.22s ease,
+    opacity 0.2s ease;
 }
 
 .cursor__ring.is-hover {
-  width: 54px;
-  height: 54px;
+  width: 33px;
+  height: 33px;
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
 .cursor__ring.is-input {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border-color: var(--accent);
   background: transparent;
 }
 
 .cursor__ring.has-label {
-  width: 80px;
-  height: 80px;
+  width: 54px;
+  height: 54px;
   border-color: transparent;
   background: var(--accent);
   color: var(--accent-ink);
@@ -1239,15 +1287,15 @@ html[data-theme='light'] .theme-toggle__icon--moon {
 
 .cursor__label {
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: 7.5px;
   font-weight: 500;
-  letter-spacing: 0.08em;
-  line-height: 1.2;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
   text-align: center;
   text-transform: uppercase;
-  max-width: 70px;
+  max-width: 54px;
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.18s ease;
 }
 
 .cursor__ring.has-label .cursor__label {
@@ -1603,8 +1651,8 @@ html[data-theme='light'] .theme-toggle__icon--moon {
 }
 
 .site-footer__socials .social-icon-btn {
-  width: 30px;
-  height: 30px;
+  width: 35px;
+  height: 35px;
 }
 
 .site-footer__meta {
@@ -1817,12 +1865,31 @@ html[data-theme='light'] .theme-toggle__icon--moon {
     padding-left: 13px;
   }
 
+  .brand {
+    gap: 8px;
+    padding: 2px 7px 2px 2px;
+  }
+
+  .brand__avatar {
+    width: 34px;
+    height: 34px;
+  }
+
   .brand__text {
+    display: flex;
+  }
+
+  .brand__name {
+    font-size: 9.5px;
+    letter-spacing: 0.07em;
+  }
+
+  .brand__name em {
     display: none;
   }
 
-  .brand__mark {
-    font-size: 25px;
+  .brand__sub {
+    display: none;
   }
 
   .site-header__controls {
@@ -1925,6 +1992,16 @@ html[data-theme='light'] .theme-toggle__icon--moon {
 
   .preloader__status {
     margin-top: 34px;
+  }
+}
+
+@media (max-width: 380px) {
+  .site-header__controls .lang-switch__code {
+    display: none;
+  }
+
+  .site-header__controls .lang-switch__btn {
+    padding: 0 6px;
   }
 }
 

@@ -4,6 +4,7 @@ import './fonts';
 import './styles/base.css';
 import './styles/blog.css';
 import './styles/admin.css';
+import './styles/legibility.css';
 import { ThemeProvider } from '@/lib/theme';
 import { I18nProvider } from '@/i18n';
 import { AdminPage } from '@/pages/Admin';

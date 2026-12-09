@@ -69,20 +69,20 @@ export function readingTime(markdown: string) {
   return Math.max(1, minutes);
 }
 
-export function formatDate(value: string, lang: 'en' | 'yue') {
+export function formatDate(value: string, lang: 'en' | 'yue' | 'zh') {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(lang === 'yue' ? 'zh-HK' : 'en-GB', {
+  return new Intl.DateTimeFormat(lang === 'yue' ? 'zh-HK' : lang === 'zh' ? 'zh-CN' : 'en-GB', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
   }).format(date);
 }
 
-export function formatDateLong(value: string, lang: 'en' | 'yue') {
+export function formatDateLong(value: string, lang: 'en' | 'yue' | 'zh') {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(lang === 'yue' ? 'zh-HK' : 'en-GB', {
+  return new Intl.DateTimeFormat(lang === 'yue' ? 'zh-HK' : lang === 'zh' ? 'zh-CN' : 'en-GB', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',

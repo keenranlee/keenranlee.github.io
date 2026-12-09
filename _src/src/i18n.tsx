@@ -9,6 +9,7 @@ import {
 } from 'react';
 import type { Lang } from '@/types';
 import { withParams } from '@/lib/utils';
+import { zh } from '@/i18n.zh';
 
 const en = {
   meta: {
@@ -22,8 +23,10 @@ const en = {
   nav: {
     home: 'Home',
     about: 'About',
+    journey: 'Journey',
     work: 'Work',
     playground: 'Play',
+    toys: 'Toys',
     notes: 'Notes',
     contact: 'Contact',
     menu: 'Menu',
@@ -114,6 +117,44 @@ const en = {
       infinity: '∞',
     },
   },
+  journey: {
+    eyebrow: '02 — EDUCATION',
+    title: 'The road here.',
+    intro:
+      'A few classrooms, one very long curiosity, and a blank space still waiting for a name.',
+    yearLabel: 'YEAR / —',
+    footnote: 'Dates are intentionally left blank. The story is still being dated.',
+    stages: [
+      {
+        stage: 'Primary',
+        name: 'Shaping No.3 Primary School',
+        nameAlt: '沙坪三小',
+        note: 'Where the first questions started. Probably more than the teachers signed up for.',
+        status: '',
+      },
+      {
+        stage: 'Junior high',
+        name: 'Kunlun School',
+        nameAlt: '昆侖學校',
+        note: 'The middle chapter: more subjects, more rabbit holes, and a growing suspicion that I liked making things.',
+        status: '',
+      },
+      {
+        stage: 'Senior high',
+        name: 'Heshan No.1 High School',
+        nameAlt: '鶴山一中',
+        note: 'Where code, exams and curiosity learned to share a desk — usually with a deadline attached.',
+        status: '',
+      },
+      {
+        stage: 'University',
+        name: 'University',
+        nameAlt: 'Still choosing',
+        note: 'Still blank. The next chapter is out there somewhere, waiting for a name.',
+        status: 'NEXT / STILL WRITING',
+      },
+    ],
+  },
   terminal: {
     title: 'keenran@studio:~',
     subtitle: 'interactive shell',
@@ -124,7 +165,7 @@ const en = {
       'whoami      a short introduction',
       'skills      what I work with',
       'notes       latest notes',
-      'lang en|yue switch language',
+      'lang en|yue|zh switch language',
       'theme       flip the lights',
       'sudo ...    you wish',
       'clear       wipe the screen',
@@ -151,7 +192,7 @@ const en = {
     footer: 'type `help` and press enter',
   },
   skills: {
-    eyebrow: '02 — TOOLBOX',
+    eyebrow: '03 — TOOLBOX',
     title: 'Tools I bend to my will.',
     intro:
       'Not a wall of logos. A working set of instruments for turning ideas into things you can click, break and play with.',
@@ -182,7 +223,7 @@ const en = {
     footnote: 'You can call me full-stack. I prefer “tries everything”.',
   },
   projects: {
-    eyebrow: '03 — SELECTED WORK',
+    eyebrow: '04 — SELECTED WORK',
     title: 'Things I made on purpose.',
     intro:
       'A few projects that ate my weekends and taught me something. Some are useful. Some exist purely because they were fun.',
@@ -195,7 +236,7 @@ const en = {
     wip: 'IN PROGRESS',
   },
   playground: {
-    eyebrow: '04 — PLAYGROUND',
+    eyebrow: '05 — PLAYGROUND',
     title: 'Move. It moves back.',
     intro:
       'This canvas has no purpose other than being fun. Drag your cursor — or your finger — and leave a trail of light.',
@@ -206,8 +247,53 @@ const en = {
     liveLabel: 'PARTICLES',
     note: 'A tiny canvas experiment. No libraries — just maths and pointer events.',
   },
+  toys: {
+    eyebrow: '06 — TOY BOX',
+    title: 'Small widgets. Serious play.',
+    intro:
+      'A HarmonyOS-inspired shelf of live little machines: NetEase radio, a pocket drum machine and a daily signal. The smaller the widget, the more it wants to be touched.',
+    live: 'LIVE WIDGET',
+    music: {
+      eyebrow: 'WIDGET / NETEASE CLOUD MUSIC',
+      title: 'Sonic room',
+      intro: 'A small radio for whatever I am looping lately. Put on headphones and stay a while.',
+      choose: 'Choose a channel',
+      play: 'Load NetEase player',
+      ready: 'PLAYER READY',
+      open: 'Open playlist',
+      note: 'Player by NetEase Cloud Music. Playback and availability depend on the service.',
+      account: 'NetEase account',
+      configuredIn: 'Playlists and account can be configured in the studio.',
+      empty: 'No playlists configured yet. Add one in the studio.',
+    },
+    beat: {
+      eyebrow: 'WIDGET / POCKET BEAT',
+      title: 'Pocket rhythm.',
+      intro: 'A tiny drum machine. Tap the grid, hit play, make something slightly too repetitive.',
+      play: 'Play loop',
+      stop: 'Stop loop',
+      tempo: 'TEMPO',
+      random: 'Randomise',
+      clear: 'Clear',
+      hint: 'Sound starts after your first click. No samples — every hit is synthesised live in the browser.',
+    },
+    signal: {
+      eyebrow: 'WIDGET / DAILY SIGNAL',
+      title: 'A line for today.',
+      shuffle: 'Another signal',
+      note: 'Pulled from the personal archive at random.',
+      signals: [
+        'Make the small thing feel enormous.',
+        'Curiosity is a feature, not a bug.',
+        'If it feels too simple, add one interesting constraint.',
+        'The best interfaces leave a little room for wonder.',
+        'Sleep is also a performance optimisation.',
+        'Taste is just attention, repeated.',
+      ],
+    },
+  },
   notes: {
-    eyebrow: '05 — NOTES',
+    eyebrow: '07 — NOTES',
     title: 'A public notebook.',
     intro:
       'Longer thoughts on code, physics, security and curiosity. Written down when something is worth remembering.',
@@ -218,7 +304,7 @@ const en = {
     view: 'Read this note',
   },
   contact: {
-    eyebrow: '06 — CONTACT',
+    eyebrow: '08 — CONTACT',
     title: 'Got a strange idea?',
     accent: 'strange idea?',
     intro:
@@ -314,8 +400,10 @@ const yue: Dictionary = {
   nav: {
     home: '首頁',
     about: '關於',
+    journey: '足跡',
     work: '作品',
     playground: '實驗場',
+    toys: '玩物',
     notes: '筆記',
     contact: '聯絡',
     menu: '選單',
@@ -406,6 +494,43 @@ const yue: Dictionary = {
       infinity: '∞',
     },
   },
+  journey: {
+    eyebrow: '02 — 學習',
+    title: '行到嚟呢度嘅路。',
+    intro: '幾個課室、一份好長嘅好奇心，仲有一格留白等緊個名。',
+    yearLabel: '年份 / —',
+    footnote: '年份特登留空。個故事仲未寫完。',
+    stages: [
+      {
+        stage: '小學',
+        name: '沙坪三小',
+        nameAlt: 'Shaping No.3 Primary School',
+        note: '第一堆問題喺呢度開始。大概多過老師預期。',
+        status: '',
+      },
+      {
+        stage: '初中',
+        name: '昆侖學校',
+        nameAlt: 'Kunlun School',
+        note: '中間嗰章：多咗科目、多咗無底洞，亦都開始懷疑自己真係鍾意整嘢。',
+        status: '',
+      },
+      {
+        stage: '高中',
+        name: '鶴山一中',
+        nameAlt: 'Heshan No.1 High School',
+        note: '程式、考試同好奇心學識同一張枱——通常仲要趕 deadline。',
+        status: '',
+      },
+      {
+        stage: '大學',
+        name: '大學',
+        nameAlt: '未定 / Still choosing',
+        note: '仲係空白。下一章喺前面某處，等緊一個名。',
+        status: '下一章 / 仲未寫',
+      },
+    ],
+  },
   terminal: {
     title: 'keenran@studio:~',
     subtitle: '互動終端',
@@ -416,7 +541,7 @@ const yue: Dictionary = {
       'whoami      簡短介紹自己',
       'skills      我用開嘅工具',
       'notes       最新筆記',
-      'lang en|yue 切換語言',
+      'lang en|yue|zh 切換語言',
       'theme       開燈／熄燈',
       'sudo ...    你諗多咗',
       'clear       清空畫面',
@@ -443,7 +568,7 @@ const yue: Dictionary = {
     footer: '打 `help` 再㩒 enter',
   },
   skills: {
-    eyebrow: '02 — 工具箱',
+    eyebrow: '03 — 工具箱',
     title: '我會舞嘅工具。',
     intro:
       '唔係一堆 logo；係一組真係用嚟將念頭變成撳得、拆得、玩得嘅嘢嘅工具。',
@@ -474,7 +599,7 @@ const yue: Dictionary = {
     footnote: '你可以叫我全端，但我比較鍾意「乜都試」。',
   },
   projects: {
-    eyebrow: '03 — 精選作品',
+    eyebrow: '04 — 精選作品',
     title: '我特登砌出嚟嘅嘢。',
     intro:
       '幾個食咗我週末、又令我學到嘢嘅專案。有啲好實用，有啲純粹因為好玩。',
@@ -487,7 +612,7 @@ const yue: Dictionary = {
     wip: '進行中',
   },
   playground: {
-    eyebrow: '04 — 實驗場',
+    eyebrow: '05 — 實驗場',
     title: '動一動，佢會有反應。',
     intro:
       '呢個畫布冇目的，純粹好過癮。拖住滑鼠或者手指，留低一串光。',
@@ -498,8 +623,53 @@ const yue: Dictionary = {
     liveLabel: '粒子',
     note: '一個細細嘅 Canvas 實驗。冇 library，只有數學同 pointer events。',
   },
+  toys: {
+    eyebrow: '06 — 玩物',
+    title: '細細粒嘅玩具，大大嘅樂趣。',
+    intro:
+      '一排似 HarmonyOS 服務卡片嘅小工具：網易雲電台、口袋鼓機，同每日訊號。越細粒嘅 widget，越令人想㩒下佢。',
+    live: '即時小工具',
+    music: {
+      eyebrow: '小工具 / 網易雲音樂',
+      title: '聲音房間',
+      intro: '一個細細嘅電台，播住我最近循環緊嘅嘢。戴返耳機，坐多陣。',
+      choose: '揀個頻道',
+      play: '載入網易雲播放器',
+      ready: '播放器已準備',
+      open: '開歌單',
+      note: '播放器由網易雲音樂提供。播放同可用性取決於服務本身。',
+      account: '網易雲帳號',
+      configuredIn: '歌單同帳號可以喺工作室設定。',
+      empty: '仲未有歌單。去工作室加一個。',
+    },
+    beat: {
+      eyebrow: '小工具 / 口袋鼓機',
+      title: '口袋節奏。',
+      intro: '一部細細嘅鼓機。㩒下格仔、撳 play，整啲重複到有啲上癮嘅嘢。',
+      play: '播 loop',
+      stop: '停',
+      tempo: '速度',
+      random: '隨機',
+      clear: '清空',
+      hint: '第一次㩒之後先會出聲。冇預先錄音——每一下都係瀏覽器即時合成。',
+    },
+    signal: {
+      eyebrow: '小工具 / 每日訊號',
+      title: '今日嘅一句。',
+      shuffle: '再抽一個訊號',
+      note: '由私人檔案入面隨機抽出。',
+      signals: [
+        '將細嘢做到好似好大。',
+        '好奇係 feature，唔係 bug。',
+        '如果覺得太簡單，加一個有趣嘅限制。',
+        '最好嘅介面，會留返少少位畀人驚訝。',
+        '睡眠都係一種效能優化。',
+        '品味，其實係重複咗好多次嘅注意力。',
+      ],
+    },
+  },
   notes: {
-    eyebrow: '05 — 筆記',
+    eyebrow: '07 — 筆記',
     title: '一本公開嘅筆記本。',
     intro:
       '關於程式、物理、安全同好奇心嘅長短句。寫低啲值得記住嘅嘢。',
@@ -510,7 +680,7 @@ const yue: Dictionary = {
     view: '讀呢篇',
   },
   contact: {
-    eyebrow: '06 — 聯絡',
+    eyebrow: '08 — 聯絡',
     title: '有啲癲嘅念頭？',
     accent: '癲嘅念頭？',
     intro:
@@ -592,7 +762,15 @@ const yue: Dictionary = {
   },
 };
 
-const dictionaries: Record<Lang, Dictionary> = { en, yue };
+const dictionaries: Record<Lang, Dictionary> = { en, yue, zh };
+
+const languageNames: Record<Lang, Record<Lang, string>> = {
+  en: { en: 'English', yue: '粵語', zh: '简体中文' },
+  yue: { en: 'English', yue: '粵語', zh: '簡體中文' },
+  zh: { en: 'English', yue: '粤语', zh: '简体中文' },
+};
+
+const nextLang: Record<Lang, Lang> = { en: 'yue', yue: 'zh', zh: 'en' };
 
 interface I18nValue {
   lang: Lang;
@@ -608,14 +786,17 @@ const I18nContext = createContext<I18nValue | null>(null);
 function initialLang(): Lang {
   if (typeof window === 'undefined') return 'en';
   const query = new URLSearchParams(window.location.search).get('lang');
-  if (query === 'en' || query === 'yue') return query;
+  if (query === 'en' || query === 'yue' || query === 'zh') return query;
   try {
     const stored = localStorage.getItem('keenran-lang');
-    if (stored === 'en' || stored === 'yue') return stored;
+    if (stored === 'en' || stored === 'yue' || stored === 'zh') return stored;
   } catch {
     // localStorage can be unavailable in private modes
   }
-  return navigator.language.toLowerCase().startsWith('zh') ? 'yue' : 'en';
+  const browser = navigator.language.toLowerCase();
+  if (browser.startsWith('zh-hk') || browser.startsWith('zh-mo') || browser.includes('yue')) return 'yue';
+  if (browser.startsWith('zh')) return 'zh';
+  return 'en';
 }
 
 function replaceLangParam(lang: Lang) {
@@ -628,7 +809,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(initialLang);
 
   useEffect(() => {
-    document.documentElement.lang = lang === 'yue' ? 'zh-HK' : 'en';
+    document.documentElement.lang = lang === 'yue' ? 'zh-HK' : lang === 'zh' ? 'zh-CN' : 'en';
   }, [lang]);
 
   const setLang = useCallback((next: Lang) => {
@@ -655,8 +836,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       setLang,
       t: dictionaries[lang],
       href,
-      switchLang: () => setLang(lang === 'en' ? 'yue' : 'en'),
-      langName: (code) => (code === 'yue' ? dictionaries[lang].common.cantonese : dictionaries[lang].common.english),
+      switchLang: () => setLang(nextLang[lang]),
+      langName: (code) => languageNames[lang][code],
     }),
     [lang, setLang, href],
   );

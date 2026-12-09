@@ -14,12 +14,16 @@ import {
   Link2,
   List,
   LoaderCircle,
+  Paperclip,
+  Pencil,
+  Plus,
   Quote,
   Save,
   Send,
   Sigma,
   Trash2,
   UploadCloud,
+  Video,
 } from 'lucide-react';
 import {
   useDeferredValue,
@@ -43,7 +47,8 @@ import {
   validateDraft,
 } from '@/admin/utils';
 import { exportButterflyMarkdown, exportFilename } from '@/admin/import';
-import { uploadImage } from '@/admin/github';
+import { uploadAsset, type AssetKind } from '@/admin/github';
+import { htmlToMarkdown } from '@/admin/convert';
 import { ArticleHTML } from '@/components/ArticleHTML';
 import { ConfirmDialog } from '@/components/admin/AdminUI';
 import { cx } from '@/lib/utils';
@@ -51,6 +56,7 @@ import { cx } from '@/lib/utils';
 const EMPTY: PostTranslation = { title: '', excerpt: '', content: '' };
 const LANGS: Array<{ code: Lang; label: string; short: string }> = [
   { code: 'yue', label: '粵語', short: '粵' },
+  { code: 'zh', label: '简体中文', short: '简' },
   { code: 'en', label: 'English', short: 'EN' },
 ];
 
@@ -109,6 +115,7 @@ export function Editor({
   const [draft, setDraft] = useState<DraftPost>(initialDraft);
   const [activeLang, setActiveLang] = useState<Lang>(() => {
     if (initialDraft.translations.yue?.title || initialDraft.translations.yue?.content) return 'yue';
+    if (initialDraft.translations.zh?.title || initialDraft.translations.zh?.content) return 'zh';
     if (initialDraft.translations.en?.title || initialDraft.translations.en?.content) return 'en';
     return 'yue';
   });
@@ -121,9 +128,16 @@ export function Editor({
   const [mobilePane, setMobilePane] = useState<'write' | 'preview'>('write');
   const [discardOpen, setDiscardOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadKind, setUploadKind] = useState<AssetKind>('image');
+  const [insertOpen, setInsertOpen] = useState(false);
+  const [directEdit, setDirectEdit] = useState(false);
   const [showSlugHelp, setShowSlugHelp] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const imageInputRef = useRef<HTMLInputElement>(null);
+  const assetInputRef = useRef<HTMLInputElement>(null);
+  const editableRef = useRef<HTMLDivElement>(null);
+  const uploadKindRef = useRef<AssetKind>('image');
+  const insertRef = useRef<HTMLDivElement>(null);
+  const draftRef = useRef(draft);
   const saveRef = useRef(onSave);
   const changeRef = useRef(onDraftChange);
   const savedTimer = useRef<number>(0);
@@ -131,8 +145,18 @@ export function Editor({
   saveRef.current = onSave;
   changeRef.current = onDraftChange;
 
+  useEffect(() => {
+    if (!insertOpen) return;
+    const close = (event: PointerEvent) => {
+      if (!insertRef.current?.contains(event.target as Node)) setInsertOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [insertOpen]);
+
   const translation = draft.translations[activeLang] ?? EMPTY;
-  const otherLang: Lang = activeLang === 'yue' ? 'en' : 'yue';
+  const otherLang: Lang = LANGS.map((lang) => lang.code).find((code) => code !== activeLang) ?? 'en';
+  const activeLangLabel = LANGS.find((lang) => lang.code === activeLang)?.label ?? 'English';
   const otherTranslation = draft.translations[otherLang];
   const livePost = draft.originalSlug
     ? existingPosts.find((post) => post.slug === draft.originalSlug)
@@ -144,7 +168,9 @@ export function Editor({
   );
 
   const updateDraft = (next: DraftPost, markDirty = true) => {
+    draftRef.current = next;
     setDraft(next);
+    setDirectEdit(false);
     setErrors([]);
     if (markDirty) {
       setSavedState('unsaved');
@@ -152,11 +178,14 @@ export function Editor({
     }
   };
 
+  const latestDraft = () => draftRef.current;
+
   const ensureDraft = (): PostTranslation => draft.translations[activeLang] ?? EMPTY;
 
   const updateField = (field: keyof PostTranslation, value: string) => {
-    const current = ensureDraft();
-    let nextSlug = draft.slug;
+    const base = latestDraft();
+    const current = base.translations[activeLang] ?? EMPTY;
+    let nextSlug = base.slug;
     let nextSlugTouched = slugTouched;
     if (field === 'title' && !slugTouched) {
       nextSlug = slugify(value);
@@ -164,10 +193,10 @@ export function Editor({
       nextSlugTouched = false;
     }
     const next: DraftPost = {
-      ...draft,
+      ...base,
       slug: nextSlug,
       translations: {
-        ...draft.translations,
+        ...base.translations,
         [activeLang]: { ...current, [field]: value },
       },
     };
@@ -199,12 +228,15 @@ export function Editor({
   const setFeatured = (featured: boolean) => updateDraft({ ...draft, featured });
 
   const toggleTranslation = (lang: Lang) => {
+    if (directEdit) applyDirectEdit();
+    const base = latestDraft();
     setActiveLang(lang);
-    if (!draft.translations[lang]) {
+    if (!base.translations[lang]) {
       const next: DraftPost = {
-        ...draft,
-        translations: { ...draft.translations, [lang]: { ...EMPTY } },
+        ...base,
+        translations: { ...base.translations, [lang]: { ...EMPTY } },
       };
+      draftRef.current = next;
       setDraft(next);
       changeRef.current(next);
     }
@@ -240,22 +272,68 @@ export function Editor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft, savedState]);
 
+  const applyDirectEdit = (): DraftPost => {
+    if (!directEdit) return latestDraft();
+    const element = editableRef.current;
+    if (!element) {
+      setDirectEdit(false);
+      return latestDraft();
+    }
+    const markdown = htmlToMarkdown(element.innerHTML);
+    const base = latestDraft();
+    const current = base.translations[activeLang] ?? EMPTY;
+    if (markdown === current.content) {
+      setDirectEdit(false);
+      return base;
+    }
+    const next: DraftPost = {
+      ...base,
+      translations: {
+        ...base.translations,
+        [activeLang]: { ...current, content: markdown },
+      },
+    };
+    updateDraft(next);
+    notify('Preview edits converted back to Markdown.');
+    return next;
+  };
+
+  const toggleDirectEdit = () => {
+    if (directEdit) {
+      applyDirectEdit();
+      setDirectEdit(false);
+      return;
+    }
+    setPreview(true);
+    setMobilePane('preview');
+    setDirectEdit(true);
+  };
+
   const saveNow = (silent = false) => {
+    const latest = directEdit ? applyDirectEdit() : latestDraft();
     window.clearTimeout(savedTimer.current);
     setSavedState('saving');
-    saveRef.current(draft);
+    saveRef.current(latest);
     window.setTimeout(() => setSavedState('saved'), 260);
     if (!silent) notify('Draft saved locally.');
   };
 
   const insertText = (before: string, after = '', placeholder = '') => {
+    const base = directEdit ? applyDirectEdit() : latestDraft();
     const textarea = textareaRef.current;
-    const content = translation.content;
+    const baseTranslation = base.translations[activeLang] ?? EMPTY;
+    const content = baseTranslation.content;
     const start = textarea?.selectionStart ?? content.length;
     const end = textarea?.selectionEnd ?? content.length;
     const selected = content.slice(start, end) || placeholder;
     const nextContent = `${content.slice(0, start)}${before}${selected}${after}${content.slice(end)}`;
-    updateField('content', nextContent);
+    updateDraft({
+      ...base,
+      translations: {
+        ...base.translations,
+        [activeLang]: { ...baseTranslation, content: nextContent },
+      },
+    });
     requestAnimationFrame(() => {
       if (!textarea) return;
       textarea.focus();
@@ -265,12 +343,20 @@ export function Editor({
   };
 
   const prefixLine = (prefix: string) => {
+    const base = directEdit ? applyDirectEdit() : latestDraft();
     const textarea = textareaRef.current;
-    const content = translation.content;
+    const baseTranslation = base.translations[activeLang] ?? EMPTY;
+    const content = baseTranslation.content;
     const start = textarea?.selectionStart ?? content.length;
     const lineStart = content.lastIndexOf('\n', start - 1) + 1;
     const next = `${content.slice(0, lineStart)}${prefix}${content.slice(lineStart)}`;
-    updateField('content', next);
+    updateDraft({
+      ...base,
+      translations: {
+        ...base.translations,
+        [activeLang]: { ...baseTranslation, content: next },
+      },
+    });
     requestAnimationFrame(() => {
       textarea?.focus();
       textarea?.setSelectionRange(start + prefix.length, start + prefix.length);
@@ -292,30 +378,49 @@ export function Editor({
     }
   };
 
-  const insertImage = (url: string, alt = 'image') => {
-    insertText(`![${alt}](${url})`);
-    notify('Image inserted into the note.');
+  const chooseAsset = (kind: AssetKind) => {
+    setUploadKind(kind);
+    uploadKindRef.current = kind;
+    setInsertOpen(false);
+    requestAnimationFrame(() => assetInputRef.current?.click());
   };
 
-  const upload = async (file: File) => {
+  const upload = async (file: File, kind: AssetKind) => {
     if (!tokenReady) {
-      notify('Connect GitHub before uploading images.', 'error');
+      notify(`Connect GitHub before uploading ${kind === 'image' ? 'images' : kind === 'video' ? 'videos' : 'files'}.`, 'error');
       onNeedToken();
       return;
     }
     setUploading(true);
     try {
-      const result = await uploadImage(file, draft.slug || slugify(translation.title) || 'note-image');
-      insertImage(result.url, file.name.replace(/\.[^.]+$/, ''));
+      const base = directEdit ? applyDirectEdit() : latestDraft();
+      const translationForSlug = base.translations[activeLang] ?? EMPTY;
+      const result = await uploadAsset(
+        file,
+        base.slug || slugify(translationForSlug.title) || 'note-asset',
+        kind,
+      );
+      const cleanName = file.name.replace(/\.[^.]+$/, '');
+      if (kind === 'image') {
+        insertText(`![${cleanName}](${result.url})`);
+        notify('Image inserted at the cursor.');
+      } else if (kind === 'video') {
+        insertText(`<video controls preload="metadata" src="${result.url}"></video>`);
+        notify('Video inserted at the cursor.');
+      } else {
+        insertText(`[📎 ${file.name}](${result.url})`);
+        notify('Attachment linked at the cursor.');
+      }
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Image upload failed.', 'error');
+      notify(error instanceof Error ? error.message : 'Upload failed.', 'error');
     } finally {
       setUploading(false);
     }
   };
 
   const publish = async () => {
-    const validation = validateDraft(draft, existingPosts);
+    const latest = directEdit ? applyDirectEdit() : latestDraft();
+    const validation = validateDraft(latest, existingPosts);
     if (validation.length) {
       setErrors(validation);
       notify('Fix the highlighted fields before publishing.', 'error');
@@ -328,8 +433,9 @@ export function Editor({
       return;
     }
     setErrors([]);
-    saveNow(true);
-    const result = await onPublish(draft);
+    setSavedState('saving');
+    saveRef.current(latest);
+    const result = await onPublish(latest);
     if (!result.ok && result.error) {
       setErrors([result.error]);
       notify(result.error, 'error');
@@ -342,8 +448,9 @@ export function Editor({
   };
 
   const downloadMarkdown = () => {
-    const markdown = exportButterflyMarkdown(draft, activeLang);
-    downloadFile(exportFilename(draft), markdown, 'text/markdown');
+    const latest = directEdit ? applyDirectEdit() : latestDraft();
+    const markdown = exportButterflyMarkdown(latest, activeLang);
+    downloadFile(exportFilename(latest), markdown, 'text/markdown');
     notify('Butterfly Markdown exported.');
   };
 
@@ -417,7 +524,7 @@ export function Editor({
                 </button>
               );
             })}
-            <span className="editor-lang-tabs__hint mono">Write one or both. Publish publishes all.</span>
+            <span className="editor-lang-tabs__hint mono">Write one or more. Publishing keeps every version.</span>
           </div>
 
           <div className="editor-heading">
@@ -426,7 +533,7 @@ export function Editor({
               value={translation.title}
               onChange={(event) => updateField('title', event.target.value)}
               placeholder="A title worth clicking…"
-              aria-label={`Title in ${activeLang === 'yue' ? 'Cantonese' : 'English'}`}
+              aria-label={`Title in ${activeLangLabel}`}
             />
             <textarea
               className="editor-excerpt-input"
@@ -434,7 +541,7 @@ export function Editor({
               onChange={(event) => updateField('excerpt', event.target.value)}
               placeholder="One-sentence excerpt for cards, search and social previews…"
               rows={2}
-              aria-label={`Excerpt in ${activeLang === 'yue' ? 'Cantonese' : 'English'}`}
+              aria-label={`Excerpt in ${activeLangLabel}`}
             />
           </div>
 
@@ -452,20 +559,52 @@ export function Editor({
                   <ToolbarButton label="Link" onClick={() => insertText('[', '](https://)', 'link text')}><Link2 size={14} /></ToolbarButton>
                   <ToolbarButton label="Inline code" onClick={() => insertText('`', '`', 'code')}><Code2 size={14} /></ToolbarButton>
                   <ToolbarButton label="Math" onClick={() => insertText('$$\n', '\n$$', 'c = \\\\pm\\\\sqrt{a^2 + b^2}')}><Sigma size={14} /></ToolbarButton>
-                  <ToolbarButton label="Upload image" onClick={() => imageInputRef.current?.click()}>
-                    {uploading ? <LoaderCircle size={14} className="spin" /> : <ImagePlus size={14} />}
-                  </ToolbarButton>
-                  <input
-                    ref={imageInputRef}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/svg+xml"
-                    hidden
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      if (file) void upload(file);
-                      event.target.value = '';
-                    }}
-                  />
+                  <div className="md-insert-wrap" ref={insertRef}>
+                    <button
+                      type="button"
+                      className={cx('md-insert-btn', insertOpen && 'is-open')}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => setInsertOpen((value) => !value)}
+                      aria-expanded={insertOpen}
+                      aria-haspopup="menu"
+                    >
+                      {uploading ? <LoaderCircle size={14} className="spin" /> : <Plus size={14} />}
+                      <span>Insert</span>
+                    </button>
+                    {insertOpen && (
+                      <div className="md-insert-menu" role="menu">
+                        <button type="button" onClick={() => chooseAsset('image')} role="menuitem">
+                          <ImagePlus size={15} />
+                          <span><strong>Image</strong><em>PNG, JPG, WebP, GIF</em></span>
+                        </button>
+                        <button type="button" onClick={() => chooseAsset('video')} role="menuitem">
+                          <Video size={15} />
+                          <span><strong>Video</strong><em>MP4 or WebM, up to 20 MB</em></span>
+                        </button>
+                        <button type="button" onClick={() => chooseAsset('attachment')} role="menuitem">
+                          <Paperclip size={15} />
+                          <span><strong>Attachment</strong><em>PDF, DOCX, ZIP, audio…</em></span>
+                        </button>
+                      </div>
+                    )}
+                    <input
+                      ref={assetInputRef}
+                      type="file"
+                      accept={
+                        uploadKind === 'image'
+                          ? 'image/*'
+                          : uploadKind === 'video'
+                            ? 'video/*'
+                            : '.pdf,.zip,.docx,.pptx,.xlsx,.txt,.md,.mp3,.m4a,.wav,.ogg'
+                      }
+                      hidden
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (file) void upload(file, uploadKindRef.current);
+                        event.target.value = '';
+                      }}
+                    />
+                  </div>
                 </div>
                 <div className="md-toolbar__right">
                   <button
@@ -489,9 +628,14 @@ export function Editor({
                 }}
                 onDrop={(event) => {
                   const file = event.dataTransfer.files?.[0];
-                  if (file && file.type.startsWith('image/')) {
+                  if (file) {
                     event.preventDefault();
-                    void upload(file);
+                    const kind: AssetKind = file.type.startsWith('image/')
+                      ? 'image'
+                      : file.type.startsWith('video/')
+                        ? 'video'
+                        : 'attachment';
+                    void upload(file, kind);
                   }
                 }}
                 placeholder="Write in Markdown. Drag an image in. Type a half-finished thought…"
@@ -502,19 +646,44 @@ export function Editor({
                 <span>{translation.content.trim().split(/\s+/).filter(Boolean).length} words</span>
                 <span>{readingTime(translation.content)} min read</span>
                 <span>{translation.content.length} characters</span>
-                <span className="editor-stats__lang">{activeLang === 'yue' ? '粵語' : 'ENGLISH'}</span>
+                <span className="editor-stats__lang">{activeLangLabel.toUpperCase()}</span>
               </div>
             </div>
 
             {preview && (
               <aside className={cx('editor-preview', mobilePane !== 'preview' && 'is-hidden-mobile')}>
                 <div className="editor-preview__head mono">
-                  <span>PREVIEW / {activeLang === 'yue' ? '粵語' : 'ENGLISH'}</span>
-                  <span>LIVE RENDER</span>
+                  <span>PREVIEW / {activeLangLabel.toUpperCase()}</span>
+                  <button
+                    type="button"
+                    className={cx('editor-direct-toggle', directEdit && 'is-active')}
+                    onClick={toggleDirectEdit}
+                    title={directEdit ? 'Convert edits back into Markdown' : 'Edit the rendered article directly'}
+                  >
+                    {directEdit ? <Check size={12} /> : <Pencil size={12} />}
+                    {directEdit ? 'Apply & view' : 'Direct edit'}
+                  </button>
                 </div>
-                <div className="editor-preview__body">
-                  <ArticleHTML html={previewContent.html} />
+                <div className={cx('editor-preview__body', directEdit && 'is-direct')}>
+                  {directEdit ? (
+                    <div
+                      ref={editableRef}
+                      className="prose editor-preview__editable"
+                      contentEditable
+                      suppressContentEditableWarning
+                      dangerouslySetInnerHTML={{ __html: rendered.html }}
+                      onBlur={() => applyDirectEdit()}
+                    />
+                  ) : (
+                    <ArticleHTML html={previewContent.html} />
+                  )}
                 </div>
+                {directEdit && (
+                  <p className="editor-direct-note mono">
+                    EDITING THE RENDERED ARTICLE · CLICK OUTSIDE TO CONVERT BACK TO MARKDOWN
+                    {/(\$\$|```mermaid)/.test(translation.content) && ' · MATH / MERMAID BLOCKS ARE SAFER IN MARKDOWN MODE'}
+                  </p>
+                )}
               </aside>
             )}
           </div>
@@ -619,7 +788,7 @@ export function Editor({
                 disabled={activeLangs.length <= 1}
               >
                 <Trash2 size={12} />
-                Remove {activeLang === 'yue' ? '粵語' : 'English'} version
+                Remove {activeLangLabel} version
               </button>
             ) : null}
           </section>

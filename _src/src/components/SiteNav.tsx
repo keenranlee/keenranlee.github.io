@@ -15,6 +15,7 @@ export function SiteNav({ page = 'home' }: { page?: PageKind }) {
   const [scrolled, setScrolled] = useState(false);
   const [progress, setProgress] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
   useEffect(() => {
     let raf = 0;
@@ -52,10 +53,12 @@ export function SiteNav({ page = 'home' }: { page?: PageKind }) {
 
   const sections = [
     { key: 'about', label: t.nav.about, hash: '#about', index: '01' },
-    { key: 'work', label: t.nav.work, hash: '#work', index: '02' },
-    { key: 'play', label: t.nav.playground, hash: '#playground', index: '03' },
-    { key: 'notes', label: t.nav.notes, path: '/blog.html', index: '04' },
-    { key: 'contact', label: t.nav.contact, hash: '#contact', index: '05' },
+    { key: 'journey', label: t.nav.journey, hash: '#journey', index: '02' },
+    { key: 'work', label: t.nav.work, hash: '#work', index: '03' },
+    { key: 'play', label: t.nav.playground, hash: '#playground', index: '04' },
+    { key: 'toys', label: t.nav.toys, hash: '#toys', index: '05' },
+    { key: 'notes', label: t.nav.notes, path: '/blog.html', index: '06' },
+    { key: 'contact', label: t.nav.contact, hash: '#contact', index: '07' },
   ];
 
   const onAnchor = (event: React.MouseEvent<HTMLAnchorElement>, hash: string) => {
@@ -80,11 +83,22 @@ export function SiteNav({ page = 'home' }: { page?: PageKind }) {
             href={href('/')}
             aria-label={`${t.hero.name} — ${t.nav.home}`}
           >
-            <span className="brand__mark">
-              K<span>.</span>
+            <span className="brand__avatar">
+              <img
+                src={avatarFailed ? '/avatar.jpg' : 'https://github.com/keenranlee.png?size=128'}
+                alt={t.hero.avatarAlt}
+                width="44"
+                height="44"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onError={() => setAvatarFailed(true)}
+              />
+              <span className="brand__status" aria-hidden="true" />
             </span>
             <span className="brand__text">
-              <span>KEENRAN LEE</span>
+              <span className="brand__name">
+                KEENRAN LEE <em>/ 李鍵宏</em>
+              </span>
               <span className="brand__sub">{t.hero.role}</span>
             </span>
           </a>

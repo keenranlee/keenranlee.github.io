@@ -11,6 +11,23 @@ export function FlagUK({ className }: { className?: string }) {
   );
 }
 
+export function FlagCN({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 32 22" role="img" aria-label="简体中文">
+      <rect width="32" height="22" rx="3" fill="#DE2910" />
+      <g fill="#FFDE00" transform="translate(16 11)">
+        <path d="M-8-8 3.4-4.5 3.4 3.2-8-4.2Z" />
+        <circle cx="0.2" cy="-4.3" r="0.75" />
+        <circle cx="-4.5" cy="-5.4" r="0.55" />
+        <circle cx="-2.1" cy="-1.0" r="0.55" />
+        <circle cx="-3.8" cy="3.0" r="0.55" />
+        <circle cx="-7.2" cy="3.6" r="0.55" />
+      </g>
+      <rect width="32" height="22" rx="3" fill="none" stroke="rgba(0,0,0,.2)" />
+    </svg>
+  );
+}
+
 export function FlagHK({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 32 22" role="img" aria-label="粵語">

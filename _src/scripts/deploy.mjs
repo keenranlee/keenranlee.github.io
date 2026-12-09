@@ -51,12 +51,17 @@ if (fs.existsSync(path.join(dist, 'uploads'))) {
 // DNS record, so the site is intentionally served from keenranlee.github.io.
 fs.writeFileSync(path.join(repoRoot, '.nojekyll'), '');
 
-// If this is the very first deploy, seed the content file.
+// If this is the very first deploy, seed the content files.
 const posts = path.join(repoRoot, 'posts.json');
 if (!fs.existsSync(posts)) {
   fs.copyFileSync(path.join(srcRoot, 'seed', 'posts.json'), posts);
   console.log('seeded posts.json');
 }
+const siteConfig = path.join(repoRoot, 'site.json');
+if (!fs.existsSync(siteConfig)) {
+  fs.copyFileSync(path.join(dist, 'site.json'), siteConfig);
+  console.log('seeded site.json');
+}
 
 console.log('Deployed build to repository root.');
-console.log('Kept posts.json, uploads and _src intact.');
+console.log('Kept posts.json, site.json, uploads and _src intact.');

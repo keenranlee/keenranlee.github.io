@@ -80,7 +80,7 @@ export function Preloader({ skip, onDone }: PreloaderProps) {
               K<span>.</span>
             </motion.div>
             <div className="preloader__status mono">
-              <span>{lang === 'yue' ? '砌緊啲像素' : 'ASSEMBLING PIXELS'}</span>
+              <span>{lang === 'yue' ? '砌緊啲像素' : lang === 'zh' ? '正在组装像素' : 'ASSEMBLING PIXELS'}</span>
               <span className="preloader__count">{String(progress).padStart(3, '0')}</span>
             </div>
             <div className="preloader__track">
