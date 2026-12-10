@@ -66,10 +66,10 @@ void main() {
   float n3 = fbm(p * 0.55 + vec2(t * 0.22, -t * 0.3));
 
   vec3 base = mix(vec3(0.018, 0.022, 0.038), vec3(0.945, 0.925, 0.875), u_light);
-  vec3 lime = mix(vec3(0.76, 1.0, 0.30), vec3(0.52, 0.68, 0.05), u_light);
-  vec3 iris = mix(vec3(0.32, 0.38, 1.0), vec3(0.29, 0.35, 0.88), u_light);
-  vec3 coral = mix(vec3(1.0, 0.32, 0.17), vec3(0.86, 0.30, 0.16), u_light);
-  vec3 jade = mix(vec3(0.18, 0.85, 0.58), vec3(0.10, 0.55, 0.43), u_light);
+  vec3 sky = mix(vec3(0.72, 0.80, 0.94), vec3(0.31, 0.38, 0.51), u_light);
+  vec3 lilac = mix(vec3(0.83, 0.73, 0.88), vec3(0.52, 0.37, 0.48), u_light);
+  vec3 peach = mix(vec3(0.95, 0.75, 0.64), vec3(0.60, 0.42, 0.31), u_light);
+  vec3 rose = mix(vec3(0.86, 0.64, 0.70), vec3(0.53, 0.36, 0.42), u_light);
 
   float band1 = smoothstep(0.30, 0.80, n1 + 0.08 * sin(uv.x * 2.2 + t * 7.0));
   float band2 = smoothstep(0.47, 0.90, n2);
@@ -77,14 +77,14 @@ void main() {
   float band4 = smoothstep(0.62, 0.98, fbm(uv * 0.75 + vec2(t * 0.4, -u_scroll)));
 
   vec3 col = base;
-  col = mix(col, lime, band1 * 0.30 * (1.0 - u_light * 0.35));
-  col = mix(col, iris, band2 * 0.34 * (1.0 - u_light * 0.42));
-  col = mix(col, coral, band3 * 0.20 * (1.0 - u_light * 0.52));
-  col = mix(col, jade, band4 * 0.17 * (1.0 - u_light * 0.45));
+  col = mix(col, sky, band1 * 0.30 * (1.0 - u_light * 0.35));
+  col = mix(col, lilac, band2 * 0.34 * (1.0 - u_light * 0.42));
+  col = mix(col, peach, band3 * 0.20 * (1.0 - u_light * 0.52));
+  col = mix(col, rose, band4 * 0.17 * (1.0 - u_light * 0.45));
 
   float glow = exp(-d * 1.35);
-  col += mix(vec3(0.55, 0.65, 0.45), vec3(1.0, 0.94, 0.72), u_light) * glow * 0.055;
-  col += lime * smoothstep(0.45, 1.15, uv.y) * 0.025 * (1.0 - u_light * 0.5);
+  col += mix(vec3(0.55, 0.60, 0.74), vec3(1.0, 0.94, 0.78), u_light) * glow * 0.055;
+  col += sky * smoothstep(0.45, 1.15, uv.y) * 0.025 * (1.0 - u_light * 0.5);
 
   float vig = smoothstep(1.5, 0.32, length(uv * vec2(0.82, 1.0)));
   col *= mix(0.72, 1.0, vig);

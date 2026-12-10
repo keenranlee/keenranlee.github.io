@@ -18,7 +18,7 @@ export function Hero({ ready }: HeroProps) {
   const { t, lang, href } = useI18n();
   const { theme } = useTheme();
   const reduce = useReducedMotion();
-  const { links: socialLinks, email: emailLink } = useSocialLinks();
+  const { links: socialLinks } = useSocialLinks();
   const [avatarFailed, setAvatarFailed] = useState(false);
   const sceneRef = useRef<HTMLDivElement>(null);
 
@@ -205,9 +205,8 @@ export function Hero({ ready }: HeroProps) {
               <span className="portrait__label-role mono">KEENRAN LEE · {t.hero.role}</span>
               <div className="portrait__socials" aria-label="Social links">
                 {socialLinks.map((link) => (
-                  <SocialIconLink key={link.id} link={link} className="social-icon-btn--sm" size={15} />
+                  <SocialIconLink key={link.key} link={link} className="social-icon-btn--sm" size={15} />
                 ))}
-                <SocialIconLink link={emailLink} className="social-icon-btn--sm" size={15} />
               </div>
             </div>
           </div>

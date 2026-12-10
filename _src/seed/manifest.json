@@ -1,6 +1,15 @@
 {
   "posts": [
     {
+      "slug": "turing-complete-from-nand-to-cpu",
+      "date": "2026-12-10T10:00:00+08:00",
+      "tags": ["项目", "turing-complete", "计算机原理", "教育游戏"],
+      "cover": "/uploads/turing/fig-cpu.png",
+      "translations": {
+        "zh": "turing-complete.zh.md"
+      }
+    },
+    {
       "slug": "hello-internet-again",
       "date": "2026-12-04T09:30:00+08:00",
       "tags": ["meta", "life", "web"],

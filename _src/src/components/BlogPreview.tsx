@@ -1,4 +1,6 @@
-import { ArrowRight, ArrowUpRight, Clock3 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Clock3 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useI18n } from '@/i18n';
 import type { Post, PostIndex } from '@/types';
 import {
@@ -18,9 +20,30 @@ interface BlogPreviewProps {
 
 export function BlogPreview({ data, loading }: BlogPreviewProps) {
   const { t, lang, href, langName } = useI18n();
+  const reduce = useReducedMotion();
   const posts = data?.posts ?? [];
-  const featured = posts.find((post) => post.featured) ?? posts[0];
+  const pinned = useMemo(() => posts.filter((post) => post.featured), [posts]);
+  const carousel = pinned.length ? pinned : posts.slice(0, 1);
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const featured = carousel[active] ?? carousel[0];
   const rest = posts.filter((post) => post.slug !== featured?.slug).slice(0, 2);
+
+  useEffect(() => {
+    setActive(0);
+  }, [data, lang]);
+
+  useEffect(() => {
+    if (reduce || paused || carousel.length < 2) return;
+    const timer = window.setInterval(() => {
+      setActive((value) => (value + 1) % carousel.length);
+    }, 6500);
+    return () => window.clearInterval(timer);
+  }, [carousel.length, paused, reduce]);
+
+  const step = (direction: -1 | 1) => {
+    setActive((value) => (value + direction + carousel.length) % carousel.length);
+  };
 
   const renderMeta = (post: Post) => {
     const translation = getTranslation(post, lang);
@@ -77,33 +100,83 @@ export function BlogPreview({ data, loading }: BlogPreviewProps) {
         {!loading && featured && (
           <div className="notes-layout">
             <Reveal className="featured-note">
-              <a
-                className="featured-note__link"
-                href={href(postUrl(featured, lang))}
-                data-cursor-label={t.notes.view}
+              <div
+                className="featured-note__stage"
+                role="region"
+                aria-roledescription="carousel"
+                aria-label={t.notes.pinned}
+                onMouseEnter={() => setPaused(true)}
+                onMouseLeave={() => setPaused(false)}
+                onFocusCapture={() => setPaused(true)}
+                onBlurCapture={() => setPaused(false)}
               >
-                <div className="featured-note__cover" style={{ ...coverStyle(featured.cover), ...viewTransitionStyle(postViewNames(featured.slug).cover) }}>
-                  <span className="featured-note__tag mono">{t.notes.latest}</span>
-                  <span className="featured-note__stamp mono">KEENRAN / NOTES</span>
-                </div>
-                <div className="featured-note__body">
-                  {renderMeta(featured)}
-                  <h3 style={viewTransitionStyle(postViewNames(featured.slug).title)}>
-                    {getTranslation(featured, lang).title}
-                  </h3>
-                  <p>{getTranslation(featured, lang).excerpt}</p>
-                  <div className="featured-note__tags">
-                    {featured.tags.slice(0, 3).map((tag) => (
-                      <span className="tag" key={tag}>
-                        {tag}
-                      </span>
-                    ))}
+                <motion.a
+                  key={`${featured.slug}-${lang}`}
+                  className="featured-note__link"
+                  href={href(postUrl(featured, lang))}
+                  data-cursor-label={t.notes.view}
+                  initial={reduce ? false : { opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <div className="featured-note__cover" style={{ ...coverStyle(featured.cover), ...viewTransitionStyle(postViewNames(featured.slug).cover) }}>
+                    <span className="featured-note__tag mono">
+                      {pinned.length > 1 ? t.notes.pinned : t.notes.latest}
+                    </span>
+                    <span className="featured-note__stamp mono">KEENRAN / NOTES</span>
                   </div>
-                  <span className="featured-note__cta mono">
-                    {t.notes.view} <ArrowRight size={14} aria-hidden="true" />
-                  </span>
-                </div>
-              </a>
+                  <div className="featured-note__body">
+                    {renderMeta(featured)}
+                    <h3 style={viewTransitionStyle(postViewNames(featured.slug).title)}>
+                      {getTranslation(featured, lang).title}
+                    </h3>
+                    <p>{getTranslation(featured, lang).excerpt}</p>
+                    <div className="featured-note__tags">
+                      {featured.tags.slice(0, 3).map((tag) => (
+                        <span className="tag" key={tag}>
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                    <span className="featured-note__cta mono">
+                      {t.notes.view} <ArrowRight size={14} aria-hidden="true" />
+                    </span>
+                  </div>
+                </motion.a>
+
+                {carousel.length > 1 && (
+                  <div className="featured-note__nav">
+                    <button
+                      type="button"
+                      className="featured-note__arrow"
+                      onClick={() => step(-1)}
+                      aria-label="Previous pinned note"
+                    >
+                      <ArrowLeft size={13} />
+                    </button>
+                    <div className="featured-note__dots">
+                      {carousel.map((post, index) => (
+                        <button
+                          key={post.slug}
+                          type="button"
+                          className={index === active ? 'is-active' : ''}
+                          onClick={() => setActive(index)}
+                          aria-label={`Show ${getTranslation(post, lang).title}`}
+                          aria-current={index === active ? 'true' : undefined}
+                        />
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      className="featured-note__arrow"
+                      onClick={() => step(1)}
+                      aria-label="Next pinned note"
+                    >
+                      <ArrowRight size={13} />
+                    </button>
+                  </div>
+                )}
+              </div>
             </Reveal>
 
             <div className="notes-side">

@@ -29,32 +29,6 @@ export const projects: Project[] = [
     },
   },
   {
-    name: 'StarXSS',
-    year: '2025',
-    kind: 'Security playground',
-    href: 'https://github.com/STAR-0501/StarXSS',
-    art: 'starxss',
-    tags: ['Web security', 'XSS', 'JavaScript'],
-    summary: {
-      en: 'A security playground for understanding XSS from the inside. Break it, understand why it broke, then patch it and try again.',
-      yue: '一個由內到外理解 XSS 嘅安全實驗場。拆爛佢、搞清楚點解會爛，再修返好，然後再試。',
-      zh: '一个从内部理解 XSS 的安全实验场。拆开它、搞懂为什么会坏，再修好，然后继续尝试。',
-    },
-  },
-  {
-    name: 'OI Archive',
-    year: '2025',
-    kind: 'Algorithm archive',
-    href: 'https://github.com/keenranlee/OI',
-    art: 'oi',
-    tags: ['C++', 'Algorithms', 'Data structures', 'OI'],
-    summary: {
-      en: 'A growing archive of competitive-programming solutions and algorithm notes. C++ all the way down, with the occasional 2am breakthrough.',
-      yue: '一個不斷長大嘅競賽程式設計檔案庫：C++ 解題、演算法筆記，同埋偶爾喺凌晨兩點出現嘅靈光一閃。',
-      zh: '一个不断长大的竞赛编程档案库：C++ 题解、算法笔记，以及偶尔在凌晨两点出现的灵光一闪。',
-    },
-  },
-  {
     name: 'Keenran Space',
     year: '2026',
     kind: 'Personal website',

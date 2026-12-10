@@ -1,6 +1,27 @@
-import { useState } from 'react';
-import { AlertTriangle, ArrowLeft, Eye, EyeOff, LockKeyhole, Sparkles } from 'lucide-react';
-import { verifyCredentials } from '@/admin/auth';
+import { useEffect, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Check,
+  Copy,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  Sparkles,
+} from 'lucide-react';
+import { beginSession, verifyCredentials } from '@/admin/auth';
+import { saveToken } from '@/admin/github';
+import {
+  loadOAuthConfig,
+  oauthConfigured,
+  pollDeviceToken,
+  saveOAuthConfig,
+  startDeviceFlow,
+  type DeviceCode,
+  type OAuthConfig,
+} from '@/admin/oauth';
+import { GithubIcon } from '@/components/icons';
 import { ThemeToggle } from '@/components/ThemeToggle';
 
 export function Login({ onSuccess }: { onSuccess: () => void }) {
@@ -10,6 +31,22 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [oauth, setOauth] = useState<OAuthConfig | null>(null);
+  const [oauthBusy, setOauthBusy] = useState(false);
+  const [oauthError, setOauthError] = useState<string | null>(null);
+  const [device, setDevice] = useState<DeviceCode | null>(null);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [clientIdInput, setClientIdInput] = useState('');
+  const [proxyInput, setProxyInput] = useState('');
+
+  useEffect(() => {
+    void loadOAuthConfig().then((config) => {
+      setOauth(config);
+      setClientIdInput(config.clientId);
+      setProxyInput(config.proxyUrl);
+    });
+  }, []);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -29,6 +66,57 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
     } finally {
       setLoading(false);
     }
+  };
+
+  const saveOauthSetup = () => {
+    const next = {
+      clientId: clientIdInput.trim(),
+      proxyUrl: proxyInput.trim().replace(/\/+$/, ''),
+    };
+    if (!next.clientId || !next.proxyUrl) {
+      setOauthError('Both the OAuth Client ID and the Worker URL are required.');
+      return;
+    }
+    try {
+      saveOAuthConfig(next);
+      setOauth(next);
+      setOauthError(null);
+      setSetupOpen(false);
+    } catch (setupError) {
+      setOauthError(setupError instanceof Error ? setupError.message : 'Could not save OAuth settings.');
+    }
+  };
+
+  const startGithub = async () => {
+    if (!oauthConfigured(oauth)) {
+      setSetupOpen(true);
+      return;
+    }
+    if (oauthBusy) return;
+    setOauthBusy(true);
+    setOauthError(null);
+    setError(null);
+    try {
+      const nextDevice = await startDeviceFlow(oauth!);
+      setDevice(nextDevice);
+      const token = await pollDeviceToken(oauth!, nextDevice);
+      saveToken(token, true);
+      if (!beginSession()) throw new Error('Your browser blocked session storage.');
+      setSuccess(true);
+      window.setTimeout(onSuccess, 420);
+    } catch (oauthFailure) {
+      setOauthError(oauthFailure instanceof Error ? oauthFailure.message : 'GitHub sign-in failed.');
+      setDevice(null);
+    } finally {
+      setOauthBusy(false);
+    }
+  };
+
+  const copyDeviceCode = async () => {
+    if (!device) return;
+    await navigator.clipboard?.writeText(device.user_code);
+    setCopiedCode(true);
+    window.setTimeout(() => setCopiedCode(false), 1800);
   };
 
   return (
@@ -80,6 +168,86 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
           <p className="login-panel__intro">
             This is the private workshop. If you are not Keenran, the door is the other way.
           </p>
+
+          <div className="login-oauth">
+            <button
+              type="button"
+              className="admin-submit login-oauth__btn"
+              onClick={startGithub}
+              disabled={oauthBusy || success}
+            >
+              <GithubIcon size={15} />
+              {oauthBusy ? 'Waiting for GitHub…' : 'Continue with GitHub'}
+            </button>
+            <button
+              type="button"
+              className="login-setup-link"
+              onClick={() => setSetupOpen((value) => !value)}
+            >
+              {oauthConfigured(oauth) ? 'GitHub login settings' : 'Set up GitHub login'}
+            </button>
+
+            {device && (
+              <div className="login-device">
+                <p>
+                  Open{' '}
+                  <a href={device.verification_uri} target="_blank" rel="noreferrer">
+                    {device.verification_uri} <ExternalLink size={11} />
+                  </a>{' '}
+                  and enter:
+                </p>
+                <strong className="login-device__code">{device.user_code}</strong>
+                <button type="button" className="admin-btn admin-btn--tiny admin-btn--ghost" onClick={copyDeviceCode}>
+                  {copiedCode ? <Check size={12} /> : <Copy size={12} />}
+                  {copiedCode ? 'Copied' : 'Copy code'}
+                </button>
+                <span className="login-device__wait mono">
+                  <span className="status-dot" /> Waiting for GitHub authorization…
+                </span>
+              </div>
+            )}
+
+            {oauthError && (
+              <p className="admin-error" role="alert">
+                <AlertTriangle size={14} aria-hidden="true" />
+                {oauthError}
+              </p>
+            )}
+
+            {setupOpen && (
+              <div className="login-oauth-setup">
+                <p>
+                  Create a GitHub OAuth App with Device Flow enabled, deploy the included Worker,
+                  then paste both values. They are public configuration, not secrets.
+                </p>
+                <label className="admin-field">
+                  <span className="admin-label">OAuth Client ID</span>
+                  <input
+                    type="text"
+                    value={clientIdInput}
+                    onChange={(event) => setClientIdInput(event.target.value)}
+                    placeholder="Iv1.…"
+                    spellCheck={false}
+                  />
+                </label>
+                <label className="admin-field">
+                  <span className="admin-label">OAuth Worker URL</span>
+                  <input
+                    type="text"
+                    value={proxyInput}
+                    onChange={(event) => setProxyInput(event.target.value)}
+                    placeholder="https://keenran-oauth.workers.dev"
+                    spellCheck={false}
+                  />
+                </label>
+                <button type="button" className="admin-btn admin-btn--tiny admin-btn--primary" onClick={saveOauthSetup}>
+                  Save on this device
+                </button>
+              </div>
+            )}
+
+            <div className="login-divider"><span>or use the studio password</span></div>
+          </div>
 
           <form className="login-form" onSubmit={submit}>
             <label className="admin-field">

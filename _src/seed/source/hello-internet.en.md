@@ -25,7 +25,7 @@ That meant a few rules.
 
 ## A website as a sketchbook
 
-A personal site is a rare thing: the only place on the internet where the only target audience is yourself, five years from now. I want to open this page in 2030 and remember what I was obsessed with in 2026 — physics engines, shaders, OI problems, Minecraft servers, the endless rabbit holes that start with “what if I just try this?”.
+A personal site is a rare thing: the only place on the internet where the only target audience is yourself, five years from now. I want to open this page in 2030 and remember what I was obsessed with in 2026 — physics engines, shaders, algorithm problems, Minecraft servers, the endless rabbit holes that start with “what if I just try this?”.
 
 This is also why the blog lives here now. One place for the projects, the notes, the experiments and the mistakes. No algorithmic timeline. No login wall. Just a URL you can bookmark.
 

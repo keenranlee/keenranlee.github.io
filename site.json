@@ -1,24 +1,49 @@
 {
-  "version": 1,
-  "updatedAt": "2026-12-09T00:00:00.000Z",
+  "version": 2,
+  "updatedAt": "2026-12-10T00:00:00.000Z",
   "socials": {
-    "github": {
-      "url": "https://github.com/keenranlee",
-      "handle": "@keenranlee"
-    },
-    "x": {
-      "url": "",
-      "handle": ""
-    },
-    "bilibili": {
-      "url": "https://space.bilibili.com/541864556",
-      "handle": "541864556"
-    },
-    "tiktok": {
-      "url": "",
-      "handle": ""
-    },
-    "email": "keenranlee@yeah.net"
+    "links": [
+      {
+        "key": "github",
+        "icon": "github",
+        "label": "GitHub",
+        "url": "https://github.com/keenranlee",
+        "handle": "@keenranlee",
+        "color": "#f4f1e7"
+      },
+      {
+        "key": "x",
+        "icon": "x",
+        "label": "X / Twitter",
+        "url": "",
+        "handle": "",
+        "color": "#f4f1e7"
+      },
+      {
+        "key": "bilibili",
+        "icon": "bilibili",
+        "label": "Bilibili",
+        "url": "https://space.bilibili.com/541864556",
+        "handle": "541864556",
+        "color": "#FB7299"
+      },
+      {
+        "key": "tiktok",
+        "icon": "tiktok",
+        "label": "TikTok",
+        "url": "",
+        "handle": "",
+        "color": "#25F4EE"
+      },
+      {
+        "key": "email",
+        "icon": "email",
+        "label": "Email",
+        "url": "mailto:keenranlee@yeah.net",
+        "handle": "keenranlee@yeah.net",
+        "color": "#b8c7e6"
+      }
+    ]
   },
   "music": {
     "accountName": "",

@@ -28,8 +28,8 @@
   overflow: hidden;
   background:
     linear-gradient(180deg, transparent 60%, var(--bg) 100%),
-    radial-gradient(ellipse at 74% 12%, rgba(127, 140, 255, 0.13), transparent 66%),
-    radial-gradient(ellipse at 20% 36%, rgba(216, 255, 99, 0.09), transparent 68%),
+    radial-gradient(ellipse at 74% 12%, rgba(211, 185, 217, 0.13), transparent 66%),
+    radial-gradient(ellipse at 20% 36%, rgba(184, 199, 230, 0.09), transparent 68%),
     var(--bg-2);
 }
 
@@ -44,7 +44,7 @@
   height: 30vw;
   right: -8vw;
   top: -10vw;
-  background: rgba(127, 140, 255, 0.16);
+  background: rgba(211, 185, 217, 0.16);
 }
 
 .blog-hero__orb--two {
@@ -52,7 +52,7 @@
   height: 26vw;
   left: -6vw;
   bottom: -12vw;
-  background: rgba(216, 255, 99, 0.1);
+  background: rgba(184, 199, 230, 0.1);
 }
 
 .blog-hero__grid {
@@ -1204,12 +1204,12 @@ html:lang(zh) .prose blockquote {
 }
 
 .code-copy:hover {
-  color: #d8ff63;
+  color: #b8c7e6;
   background: rgba(255, 255, 255, 0.1);
 }
 
 .code-copy.is-copied {
-  color: #d8ff63;
+  color: #b8c7e6;
   opacity: 1;
 }
 
@@ -1334,7 +1334,7 @@ html:lang(zh) .prose blockquote {
 .hljs-attr,
 .hljs-template-tag,
 .hljs-addition {
-  color: #d8ff63;
+  color: #b8c7e6;
 }
 
 .hljs-title,

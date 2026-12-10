@@ -159,9 +159,9 @@ export async function enhanceArticle(element: HTMLElement, options: EnhanceOptio
         theme: document.documentElement.dataset.theme === 'light' ? 'neutral' : 'dark',
         fontFamily: 'Space Grotesk Variable, sans-serif',
         themeVariables: {
-          primaryColor: '#d8ff63',
+          primaryColor: '#b8c7e6',
           primaryTextColor: '#0a0b0e',
-          lineColor: '#7f8cff',
+          lineColor: '#d3b9d9',
           tertiaryColor: '#141722',
         },
       });

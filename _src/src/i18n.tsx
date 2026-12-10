@@ -99,7 +99,6 @@ const en = {
     nowTitle: 'RIGHT NOW',
     now: [
       'Building this corner of the internet',
-      'Grinding OI problems',
       'Breaking (and fixing) web security things',
       'Writing Minecraft plugins',
       'Learning whatever looks fun',
@@ -204,8 +203,8 @@ const en = {
       },
       {
         name: 'Algorithms',
-        blurb: 'From C++ to complexity analysis — my OI survival kit.',
-        tools: ['C++', 'Python', 'Data structures', 'OI', 'Problem solving', 'Math'],
+        blurb: 'From C++ to complexity analysis — the toolkit I reach for.',
+        tools: ['C++', 'Python', 'Data structures', 'Problem solving', 'Math'],
       },
       {
         name: 'Back-end & security',
@@ -243,7 +242,7 @@ const en = {
     interactionHint: 'Drag anywhere in the dark',
     reset: 'Reset canvas',
     paletteLabel: 'Mood',
-    palettes: ['Lime', 'Ember', 'Iris'],
+    palettes: ['Sky', 'Dusk', 'Iris'],
     liveLabel: 'PARTICLES',
     note: 'A tiny canvas experiment. No libraries — just maths and pointer events.',
   },
@@ -299,6 +298,7 @@ const en = {
       'Longer thoughts on code, physics, security and curiosity. Written down when something is worth remembering.',
     cta: 'Read all notes',
     latest: 'LATEST',
+    pinned: 'PINNED',
     empty: 'The notebook is empty for now. Something is coming.',
     readTime: 'min read',
     view: 'Read this note',
@@ -315,7 +315,7 @@ const en = {
     emailCopied: 'Email copied',
     socialsTitle: 'Find me elsewhere',
     stamp: 'SAY HI · 打個招呼 · MAKE SOMETHING WEIRD · ',
-    response: 'Usually replies faster than my OI solutions.',
+    response: 'Usually replies faster than my side projects compile.',
     availability: 'Available for good trouble',
   },
   blog: {
@@ -477,7 +477,6 @@ const yue: Dictionary = {
     nowTitle: '而家做緊',
     now: [
       '砌緊呢個網絡角落',
-      '同 OI 題目搏鬥',
       '拆開（再整返好）網絡安全嘅嘢',
       '寫 Minecraft 插件',
       '學緊啲睇落好玩嘅新嘢',
@@ -581,8 +580,8 @@ const yue: Dictionary = {
       },
       {
         name: '演算法',
-        blurb: '由 C++ 到複雜度分析，同 OI 題目搏鬥嘅工具箱。',
-        tools: ['C++', 'Python', 'Data structures', 'OI', 'Problem solving', 'Math'],
+        blurb: '由 C++ 到複雜度分析，我平時真係會用嘅工具箱。',
+        tools: ['C++', 'Python', 'Data structures', 'Problem solving', 'Math'],
       },
       {
         name: '後端與安全',
@@ -620,7 +619,7 @@ const yue: Dictionary = {
     interactionHint: '喺黑暗入面隨意拖',
     reset: '重設畫布',
     paletteLabel: '心情',
-    palettes: ['青檸', '餘燼', '鳶尾'],
+    palettes: ['天空', '黃昏', '鳶尾'],
     liveLabel: '粒子',
     note: '一個細細嘅 Canvas 實驗。冇現成 library，只有數學同 pointer events。',
   },
@@ -676,6 +675,7 @@ const yue: Dictionary = {
       '關於程式、物理、安全同好奇心嘅長短句。寫低啲值得記住嘅嘢。',
     cta: '睇晒所有筆記',
     latest: '最新',
+    pinned: '置頂',
     empty: '筆記本仲係空白，好快就會有新嘢。',
     readTime: '分鐘閱讀',
     view: '讀呢篇',
@@ -692,7 +692,7 @@ const yue: Dictionary = {
     emailCopied: 'Email 已複製',
     socialsTitle: '喺其他地方搵我',
     stamp: 'SAY HI · 打個招呼 · MAKE SOMETHING WEIRD · ',
-    response: '覆信通常快過我 AC 一道 OI 題。',
+    response: '覆信通常快過我啲 side project compile。',
     availability: '歡迎搵我搞啲好玩嘅麻煩',
   },
   blog: {

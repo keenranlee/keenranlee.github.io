@@ -87,7 +87,6 @@ export const zh: Dictionary = {
     nowTitle: '现在在做',
     now: [
       '搭建这个网络角落',
-      '和 OI 题目死磕',
       '折腾网络安全，拆完再修好',
       '写 Minecraft 插件',
       '学点看起来好玩的东西',
@@ -190,8 +189,8 @@ export const zh: Dictionary = {
       },
       {
         name: '算法',
-        blurb: '从 C++ 到复杂度分析，和 OI 题目搏斗的工具箱。',
-        tools: ['C++', 'Python', 'Data structures', 'OI', 'Problem solving', 'Math'],
+        blurb: '从 C++ 到复杂度分析，我平时真的会用的工具箱。',
+        tools: ['C++', 'Python', 'Data structures', 'Problem solving', 'Math'],
       },
       {
         name: '后端与安全',
@@ -227,7 +226,7 @@ export const zh: Dictionary = {
     interactionHint: '在暗处随意拖动',
     reset: '重置画布',
     paletteLabel: '心情',
-    palettes: ['青柠', '余烬', '鸢尾'],
+    palettes: ['天空', '黄昏', '鸢尾'],
     liveLabel: '粒子',
     note: '一个小小的 Canvas 实验。没有现成库，只有数学和 pointer events。',
   },
@@ -282,6 +281,7 @@ export const zh: Dictionary = {
     intro: '关于代码、物理、安全和好奇心的长短句。写下来，因为有些东西值得记住。',
     cta: '查看所有笔记',
     latest: '最新',
+    pinned: '置顶',
     empty: '笔记本还空着，很快就会有新内容。',
     readTime: '分钟阅读',
     view: '读这一篇',
@@ -297,7 +297,7 @@ export const zh: Dictionary = {
     emailCopied: 'Email 已复制',
     socialsTitle: '在其他地方找到我',
     stamp: 'SAY HI · 打个招呼 · MAKE SOMETHING WEIRD · ',
-    response: '回信通常比我 AC 一道 OI 题还快。',
+    response: '回信通常比我的项目编译还快。',
     availability: '欢迎来找点好玩的麻烦',
   },
   blog: {

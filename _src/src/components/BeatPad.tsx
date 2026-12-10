@@ -8,10 +8,10 @@ const BPM_MIN = 80;
 const BPM_MAX = 160;
 
 const ROWS = [
-  { key: 'kick', label: 'KICK', color: '#d8ff63', chance: 0.28 },
-  { key: 'snare', label: 'SNARE', color: '#7f8cff', chance: 0.18 },
-  { key: 'hat', label: 'HAT', color: '#5ae4ff', chance: 0.42 },
-  { key: 'clap', label: 'CLAP', color: '#ff724c', chance: 0.12 },
+  { key: 'kick', label: 'KICK', color: '#b8c7e6', chance: 0.28 },
+  { key: 'snare', label: 'SNARE', color: '#d3b9d9', chance: 0.18 },
+  { key: 'hat', label: 'HAT', color: '#b9d8e8', chance: 0.42 },
+  { key: 'clap', label: 'CLAP', color: '#e6b8a4', chance: 0.12 },
 ] as const;
 
 function initialPattern() {

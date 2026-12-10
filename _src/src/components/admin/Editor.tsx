@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
   Bold,
   Check,
@@ -8,9 +9,11 @@ import {
   Download,
   Eye,
   EyeOff,
+  FileUp,
   Heading2,
   ImagePlus,
   Italic,
+  Languages,
   Link2,
   List,
   LoaderCircle,
@@ -46,9 +49,10 @@ import {
   toDateTimeLocal,
   validateDraft,
 } from '@/admin/utils';
-import { exportButterflyMarkdown, exportFilename } from '@/admin/import';
+import { exportButterflyMarkdown, exportFilename, parseButterflyMarkdown } from '@/admin/import';
 import { uploadAsset, type AssetKind } from '@/admin/github';
-import { htmlToMarkdown } from '@/admin/convert';
+import { docxToMarkdown, htmlToMarkdown } from '@/admin/convert';
+import { hasTranslateKey, translateText } from '@/admin/translate';
 import { ArticleHTML } from '@/components/ArticleHTML';
 import { ConfirmDialog } from '@/components/admin/AdminUI';
 import { cx } from '@/lib/utils';
@@ -129,11 +133,17 @@ export function Editor({
   const [discardOpen, setDiscardOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadKind, setUploadKind] = useState<AssetKind>('image');
+  const [coverUploading, setCoverUploading] = useState(false);
+  const [docxImporting, setDocxImporting] = useState(false);
+  const [translating, setTranslating] = useState<Lang | null>(null);
+  const [translateTarget, setTranslateTarget] = useState<Lang | null>(null);
   const [insertOpen, setInsertOpen] = useState(false);
   const [directEdit, setDirectEdit] = useState(false);
   const [showSlugHelp, setShowSlugHelp] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const assetInputRef = useRef<HTMLInputElement>(null);
+  const coverInputRef = useRef<HTMLInputElement>(null);
+  const docxInputRef = useRef<HTMLInputElement>(null);
   const editableRef = useRef<HTMLDivElement>(null);
   const uploadKindRef = useRef<AssetKind>('image');
   const insertRef = useRef<HTMLDivElement>(null);
@@ -223,7 +233,7 @@ export function Editor({
     updateDraft({ ...draft, tags });
   };
 
-  const setCover = (cover: string) => updateDraft({ ...draft, cover });
+  const setCover = (cover: string) => updateDraft({ ...latestDraft(), cover });
 
   const setFeatured = (featured: boolean) => updateDraft({ ...draft, featured });
 
@@ -418,6 +428,116 @@ export function Editor({
     }
   };
 
+  const uploadCover = async (file: File) => {
+    if (!tokenReady) {
+      notify('Connect GitHub before uploading a cover image.', 'error');
+      onNeedToken();
+      return;
+    }
+    if (!file.type.startsWith('image/')) {
+      notify('Choose an image file for the cover.', 'error');
+      return;
+    }
+    setCoverUploading(true);
+    try {
+      const base = directEdit ? applyDirectEdit() : latestDraft();
+      const current = base.translations[activeLang] ?? EMPTY;
+      const result = await uploadAsset(
+        file,
+        base.slug || slugify(current.title) || 'note-cover',
+        'image',
+      );
+      setCover(result.url);
+      notify('Cover image uploaded and applied.');
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Cover upload failed.', 'error');
+    } finally {
+      setCoverUploading(false);
+    }
+  };
+
+  const importDocx = async (file: File) => {
+    if (!/\.docx$/i.test(file.name)) {
+      notify('Drop a .docx Word document to import it.', 'error');
+      return;
+    }
+    setDocxImporting(true);
+    try {
+      const converted = await docxToMarkdown(file);
+      const parsed = parseButterflyMarkdown(file.name, converted.markdown, activeLang);
+      const imported =
+        parsed.post.translations[parsed.detectedLang] ??
+        parsed.post.translations[activeLang];
+      const base = directEdit ? applyDirectEdit() : latestDraft();
+      const current = base.translations[activeLang] ?? EMPTY;
+      const next: DraftPost = {
+        ...base,
+        translations: {
+          ...base.translations,
+          [activeLang]: {
+            title: current.title.trim() ? current.title : imported?.title || converted.title,
+            excerpt: current.excerpt.trim() ? current.excerpt : imported?.excerpt || '',
+            content: imported?.content || converted.markdown,
+          },
+        },
+      };
+      updateDraft(next);
+      notify(
+        converted.warnings.length
+          ? `Word document imported into ${activeLangLabel}. ${converted.warnings[0]}`
+          : `Word document imported into ${activeLangLabel}.`,
+      );
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Could not import the Word document.', 'error');
+    } finally {
+      setDocxImporting(false);
+    }
+  };
+
+  const doTranslate = async (target: Lang) => {
+    const sourceLang = activeLang;
+    const baseForSource = directEdit ? applyDirectEdit() : latestDraft();
+    const source = baseForSource.translations[sourceLang] ?? EMPTY;
+    if (!source.title.trim() && !source.content.trim()) {
+      notify('Write a title or some content before translating.', 'error');
+      return;
+    }
+    setTranslating(target);
+    try {
+      const [title, excerpt, content] = await Promise.all([
+        source.title.trim() ? translateText(source.title, sourceLang, target) : Promise.resolve(''),
+        source.excerpt.trim() ? translateText(source.excerpt, sourceLang, target) : Promise.resolve(''),
+        source.content.trim() ? translateText(source.content, sourceLang, target) : Promise.resolve(''),
+      ]);
+      const base = latestDraft();
+      const next: DraftPost = {
+        ...base,
+        translations: {
+          ...base.translations,
+          [target]: { title, excerpt, content },
+        },
+      };
+      updateDraft(next);
+      setActiveLang(target);
+      const label = LANGS.find((item) => item.code === target)?.label ?? target;
+      notify(`Translated into ${label}. Review it before publishing.`);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Translation failed.', 'error');
+    } finally {
+      setTranslating(null);
+    }
+  };
+
+  const requestTranslate = (target: Lang) => {
+    if (target === activeLang) return;
+    const value = latestDraft().translations[target];
+    if (value?.title.trim() || value?.content.trim()) {
+      setTranslateTarget(target);
+      return;
+    }
+    void doTranslate(target);
+  };
+
   const publish = async () => {
     const latest = directEdit ? applyDirectEdit() : latestDraft();
     const validation = validateDraft(latest, existingPosts);
@@ -527,6 +647,35 @@ export function Editor({
             <span className="editor-lang-tabs__hint mono">Write one or more. Publishing keeps every version.</span>
           </div>
 
+          <div className="editor-translate">
+            <span className="editor-translate__label mono">
+              <Languages size={12} /> TRANSLATE FROM {activeLangLabel.toUpperCase()}
+            </span>
+            <div className="editor-translate__targets">
+              {LANGS.filter((item) => item.code !== activeLang).map((item) => (
+                <button
+                  key={item.code}
+                  type="button"
+                  className="editor-translate__btn"
+                  onClick={() => requestTranslate(item.code)}
+                  disabled={Boolean(translating) || (!translation.title.trim() && !translation.content.trim())}
+                  title={item.code === 'yue' && !hasTranslateKey() ? 'Add an AI key in Settings for Cantonese' : undefined}
+                >
+                  {translating === item.code ? (
+                    <LoaderCircle size={12} className="spin" />
+                  ) : (
+                    <ArrowRight size={12} />
+                  )}
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <span className="editor-translate__note">
+              AI / machine translation · review before publishing
+              {!hasTranslateKey() && ' · free EN ↔ 简中, add a key for 粵語'}
+            </span>
+          </div>
+
           <div className="editor-heading">
             <input
               className="editor-title-input"
@@ -630,6 +779,10 @@ export function Editor({
                   const file = event.dataTransfer.files?.[0];
                   if (file) {
                     event.preventDefault();
+                    if (/\.docx$/i.test(file.name)) {
+                      void importDocx(file);
+                      return;
+                    }
                     const kind: AssetKind = file.type.startsWith('image/')
                       ? 'image'
                       : file.type.startsWith('video/')
@@ -638,7 +791,7 @@ export function Editor({
                     void upload(file, kind);
                   }
                 }}
-                placeholder="Write in Markdown. Drag an image in. Type a half-finished thought…"
+                placeholder="Write in Markdown. Drop an image or .docx in. Type a half-finished thought…"
                 spellCheck={false}
               />
 
@@ -769,12 +922,37 @@ export function Editor({
                 placeholder="…or paste an image URL"
                 spellCheck={false}
               />
+              <div className="cover-upload">
+                <button
+                  type="button"
+                  className="admin-btn admin-btn--tiny admin-btn--ghost"
+                  onClick={() => coverInputRef.current?.click()}
+                  disabled={coverUploading}
+                >
+                  {coverUploading ? <LoaderCircle size={12} className="spin" /> : <UploadCloud size={12} />}
+                  {coverUploading ? 'Uploading…' : 'Upload local image'}
+                </button>
+                <input
+                  ref={coverInputRef}
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) void uploadCover(file);
+                    event.target.value = '';
+                  }}
+                />
+                {isImageCover(draft.cover) && (
+                  <span className="cover-upload__preview" style={{ backgroundImage: `url("${draft.cover}")` }} aria-hidden="true" />
+                )}
+              </div>
             </div>
 
             <label className="admin-toggle">
               <span>
-                <strong>Featured note</strong>
-                <span className="admin-hint">Pin this note as the featured card in the listing.</span>
+                <strong>Pin to homepage carousel</strong>
+                <span className="admin-hint">Pinned notes rotate in the large Notes card. You can pin more than one.</span>
               </span>
               <input type="checkbox" checked={Boolean(draft.featured)} onChange={(event) => setFeatured(event.target.checked)} />
               <span className="admin-toggle__track" aria-hidden="true"><span /></span>
@@ -795,6 +973,27 @@ export function Editor({
 
           <section className="editor-side__card editor-side__card--actions">
             <span className="eyebrow eyebrow--small">EXCHANGE</span>
+            <button
+              type="button"
+              className="editor-side-action"
+              onClick={() => docxInputRef.current?.click()}
+              disabled={docxImporting}
+            >
+              {docxImporting ? <LoaderCircle size={15} className="spin" /> : <FileUp size={15} />}
+              <span>{docxImporting ? 'Importing Word…' : 'Import Word .docx'}</span>
+              <ArrowUpRight size={13} />
+            </button>
+            <input
+              ref={docxInputRef}
+              type="file"
+              accept=".docx"
+              hidden
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) void importDocx(file);
+                event.target.value = '';
+              }}
+            />
             <button type="button" className="editor-side-action" onClick={downloadMarkdown}>
               <Download size={15} /><span>Export Butterfly .md</span><ArrowUpRight size={13} />
             </button>
@@ -834,6 +1033,19 @@ export function Editor({
           onDiscard(draft);
         }}
         onCancel={() => setDiscardOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(translateTarget)}
+        title={`Replace the ${LANGS.find((item) => item.code === translateTarget)?.label ?? ''} version?`}
+        body="That language already has a title or body. Translating will replace it with a fresh machine translation."
+        confirmLabel="Translate & replace"
+        onConfirm={() => {
+          const target = translateTarget;
+          setTranslateTarget(null);
+          if (target) void doTranslate(target);
+        }}
+        onCancel={() => setTranslateTarget(null)}
       />
 
       <div className="editor-saved-mark mono" aria-hidden="true">

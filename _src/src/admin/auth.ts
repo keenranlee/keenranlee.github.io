@@ -87,6 +87,19 @@ export interface AuthResult {
   retryAfter?: number;
 }
 
+export function beginSession(): boolean {
+  const session: Session = {
+    expiresAt: Date.now() + SESSION_MS,
+    nonce: crypto.randomUUID(),
+  };
+  try {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function verifyCredentials(username: string, password: string): Promise<AuthResult> {
   const attempts = readAttempts();
   const now = Date.now();
@@ -113,13 +126,7 @@ export async function verifyCredentials(username: string, password: string): Pro
 
   if (usernameOk && passwordOk) {
     writeAttempts({ count: 0, lockUntil: 0 });
-    const session: Session = {
-      expiresAt: Date.now() + SESSION_MS,
-      nonce: crypto.randomUUID(),
-    };
-    try {
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    } catch {
+    if (!beginSession()) {
       return { ok: false, message: 'Your browser blocked session storage.' };
     }
     return { ok: true };

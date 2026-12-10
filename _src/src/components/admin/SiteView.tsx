@@ -1,9 +1,12 @@
 import {
   ArrowUpRight,
   Check,
+  ChevronDown,
+  ChevronUp,
   Download,
   ExternalLink,
   Link2,
+  LogIn,
   Plus,
   Radio,
   RefreshCw,
@@ -11,25 +14,33 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { ChannelKey, MusicPlaylistConfig, SiteConfig } from '@/lib/site-config';
+import type { MusicPlaylistConfig, SiteConfig, SocialConfigItem } from '@/lib/site-config';
 import {
   DEFAULT_SITE_CONFIG,
-  emailLinkFromConfig,
   normalizeSiteConfig,
   socialLinksFromConfig,
 } from '@/lib/site-config';
+import { SOCIAL_ICON_OPTIONS, type SocialId, type SocialLink } from '@/data/socials';
 import { loadAdminSiteConfig, publishAdminSiteConfig } from '@/admin/site';
 import { downloadFile, utcDate } from '@/lib/utils';
 import { AdminPageHead } from '@/components/admin/AdminUI';
 import { SocialIconLink } from '@/components/SocialIcons';
 import { cx } from '@/lib/utils';
 
-const CHANNELS: Array<{ key: ChannelKey; label: string }> = [
-  { key: 'github', label: 'GitHub' },
-  { key: 'x', label: 'X / Twitter' },
-  { key: 'bilibili', label: 'Bilibili' },
-  { key: 'tiktok', label: 'TikTok' },
-];
+function iconColor(icon: SocialId) {
+  return SOCIAL_ICON_OPTIONS.find((option) => option.id === icon)?.color ?? '#b8c7e6';
+}
+
+function previewLink(item: SocialConfigItem): SocialLink {
+  return {
+    key: item.key,
+    id: item.icon,
+    label: item.label || 'Untitled',
+    handle: item.handle,
+    href: item.url,
+    color: item.color || iconColor(item.icon),
+  };
+}
 
 interface SiteViewProps {
   tokenReady: boolean;
@@ -61,18 +72,66 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const updateSocial = (key: ChannelKey, field: 'url' | 'handle', value: string) => {
+  const updateContact = (index: number, field: 'label' | 'url' | 'handle', value: string) => {
     setConfig((current) => ({
       ...current,
       socials: {
-        ...current.socials,
-        [key]: { ...current.socials[key], [field]: value },
+        links: current.socials.links.map((item, itemIndex) =>
+          itemIndex === index ? { ...item, [field]: value } : item,
+        ),
       },
     }));
   };
 
-  const updateEmail = (value: string) => {
-    setConfig((current) => ({ ...current, socials: { ...current.socials, email: value } }));
+  const updateContactIcon = (index: number, icon: SocialId) => {
+    setConfig((current) => ({
+      ...current,
+      socials: {
+        links: current.socials.links.map((item, itemIndex) =>
+          itemIndex === index
+            ? { ...item, icon, color: iconColor(icon) }
+            : item,
+        ),
+      },
+    }));
+  };
+
+  const addContact = () => {
+    setConfig((current) => ({
+      ...current,
+      socials: {
+        links: [
+          ...current.socials.links,
+          {
+            key: `contact-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+            icon: 'link',
+            label: 'Website',
+            url: '',
+            handle: '',
+            color: iconColor('link'),
+          },
+        ],
+      },
+    }));
+  };
+
+  const removeContact = (index: number) => {
+    setConfig((current) => ({
+      ...current,
+      socials: {
+        links: current.socials.links.filter((_item, itemIndex) => itemIndex !== index),
+      },
+    }));
+  };
+
+  const moveContact = (index: number, direction: -1 | 1) => {
+    setConfig((current) => {
+      const links = [...current.socials.links];
+      const target = index + direction;
+      if (target < 0 || target >= links.length) return current;
+      [links[index], links[target]] = [links[target], links[index]];
+      return { ...current, socials: { links } };
+    });
   };
 
   const updateMusic = (field: 'accountName' | 'accountUrl', value: string) => {
@@ -134,8 +193,11 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
       notify('Add at least one NetEase playlist before saving.', 'error');
       return;
     }
-    if (!sanitized.socials.email.includes('@')) {
-      notify('Add a valid contact email.', 'error');
+    const brokenEmail = sanitized.socials.links.some(
+      (link) => link.icon === 'email' && !link.url && !link.handle,
+    );
+    if (brokenEmail) {
+      notify('Add an address for every Email contact, or remove it.', 'error');
       return;
     }
     if (!tokenReady) {
@@ -157,7 +219,6 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
   };
 
   const previewLinks = socialLinksFromConfig(config);
-  const previewEmail = emailLinkFromConfig(config);
 
   if (loading) {
     return (
@@ -218,30 +279,71 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
           </div>
 
           <div className="site-social__rows">
-            {CHANNELS.map((channel) => (
-              <div className="site-social__row" key={channel.key}>
-                <div className="site-social__identity">
-                  <SocialIconLink
-                    link={{
-                      id: channel.key,
-                      label: channel.label,
-                      handle: config.socials[channel.key].handle,
-                      href: config.socials[channel.key].url,
-                      color:
-                        channel.key === 'bilibili' ? '#FB7299' : channel.key === 'tiktok' ? '#25F4EE' : '#f4f1e7',
-                    }}
-                    size={16}
-                  />
-                  <strong>{channel.label}</strong>
-                </div>
-                <div className="site-social__inputs">
-                  <label className="admin-field">
-                    <span className="admin-label">URL</span>
+            {config.socials.links.map((link, index) => (
+              <div className="site-contact" key={link.key}>
+                <div className="site-contact__head">
+                  <SocialIconLink link={previewLink(link)} size={16} />
+                  <label className="admin-field site-contact__label">
+                    <span className="admin-label">Label</span>
                     <input
                       className="admin-input"
-                      value={config.socials[channel.key].url}
-                      onChange={(event) => updateSocial(channel.key, 'url', event.target.value)}
-                      placeholder="https://…"
+                      value={link.label}
+                      onChange={(event) => updateContact(index, 'label', event.target.value)}
+                      placeholder="GitHub"
+                    />
+                  </label>
+                  <label className="admin-field site-contact__icon">
+                    <span className="admin-label">Icon</span>
+                    <select
+                      className="admin-input"
+                      value={link.icon}
+                      onChange={(event) => updateContactIcon(index, event.target.value as SocialId)}
+                    >
+                      {SOCIAL_ICON_OPTIONS.map((option) => (
+                        <option key={option.id} value={option.id}>{option.label}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <div className="site-contact__actions">
+                    <button
+                      type="button"
+                      className="admin-icon-btn"
+                      onClick={() => moveContact(index, -1)}
+                      disabled={index === 0}
+                      aria-label="Move contact up"
+                      title="Move up"
+                    >
+                      <ChevronUp size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-icon-btn"
+                      onClick={() => moveContact(index, 1)}
+                      disabled={index === config.socials.links.length - 1}
+                      aria-label="Move contact down"
+                      title="Move down"
+                    >
+                      <ChevronDown size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-icon-btn admin-icon-btn--danger"
+                      onClick={() => removeContact(index)}
+                      aria-label="Remove contact"
+                      title="Remove"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </div>
+                <div className="site-contact__fields">
+                  <label className="admin-field">
+                    <span className="admin-label">URL / email</span>
+                    <input
+                      className="admin-input"
+                      value={link.url}
+                      onChange={(event) => updateContact(index, 'url', event.target.value)}
+                      placeholder={link.icon === 'email' ? 'you@example.com' : 'https://…'}
                       spellCheck={false}
                     />
                   </label>
@@ -249,43 +351,31 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
                     <span className="admin-label">Handle</span>
                     <input
                       className="admin-input"
-                      value={config.socials[channel.key].handle}
-                      onChange={(event) => updateSocial(channel.key, 'handle', event.target.value)}
-                      placeholder="@handle"
+                      value={link.handle}
+                      onChange={(event) => updateContact(index, 'handle', event.target.value)}
+                      placeholder={link.icon === 'email' ? 'you@example.com' : '@handle'}
                       spellCheck={false}
                     />
                   </label>
                 </div>
               </div>
             ))}
+          </div>
 
-            <div className="site-social__row site-social__row--email">
-              <div className="site-social__identity">
-                <SocialIconLink
-                  link={previewEmail}
-                  size={16}
-                />
-                <strong>Email</strong>
-              </div>
-              <label className="admin-field">
-                <span className="admin-label">Public email</span>
-                <input
-                  className="admin-input"
-                  value={config.socials.email}
-                  onChange={(event) => updateEmail(event.target.value)}
-                  placeholder="you@example.com"
-                  spellCheck={false}
-                />
-              </label>
-            </div>
+          <div className="site-social__add">
+            <button type="button" className="admin-btn admin-btn--ghost" onClick={addContact}>
+              <Plus size={13} /> Add contact
+            </button>
+            <span className="admin-hint">
+              Top to bottom is the order on the site. The first Email contact powers the big contact button.
+            </span>
           </div>
 
           <div className="site-preview">
             <span className="eyebrow eyebrow--small">LIVE PREVIEW</span>
             <div className="site-preview__row">
               <div className="site-preview__links">
-                {previewLinks.map((link) => <SocialIconLink key={link.id} link={link} size={16} />)}
-                <SocialIconLink link={previewEmail} size={16} />
+                {previewLinks.map((link) => <SocialIconLink key={link.key} link={link} size={16} />)}
               </div>
               <span className="mono">UNDER THE NAME / HERO + CONTACT + FOOTER</span>
             </div>
@@ -299,6 +389,24 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
               <h2>Radio & playlists.</h2>
             </div>
             <Radio size={18} color="var(--muted)" />
+          </div>
+
+          <div className="site-music__login">
+            <div className="site-music__login-copy">
+              <span className="eyebrow eyebrow--small">NETEASE / ACCOUNT</span>
+              <p>
+                Log in on NetEase, then paste a public playlist ID below. This studio never stores your
+                NetEase password or cookies.
+              </p>
+            </div>
+            <a
+              className="admin-btn admin-btn--ghost"
+              href="https://music.163.com/#/login"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <LogIn size={14} /> Log in / open NetEase <ExternalLink size={12} />
+            </a>
           </div>
 
           <div className="site-music__account">

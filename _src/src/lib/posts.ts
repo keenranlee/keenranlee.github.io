@@ -189,19 +189,19 @@ export function postViewNames(slug: string) {
 
 const PRESET_GRADIENTS: Record<string, string> = {
   aurora:
-    'radial-gradient(ellipse at 12% 16%, #d8ff63 0%, transparent 45%), radial-gradient(ellipse at 88% 20%, #6f7dff 0%, transparent 50%), radial-gradient(ellipse at 55% 100%, #ff724c 0%, transparent 58%), #0a0c12',
+    'radial-gradient(ellipse at 12% 16%, #b8c7e6 0%, transparent 45%), radial-gradient(ellipse at 88% 20%, #6f7dff 0%, transparent 50%), radial-gradient(ellipse at 55% 100%, #e6b8a4 0%, transparent 58%), #0a0c12',
   ember:
     'radial-gradient(ellipse at 18% 20%, #ff8a5b 0%, transparent 55%), radial-gradient(ellipse at 82% 70%, #ff3355 0%, transparent 52%), radial-gradient(ellipse at 50% 0%, #ffd36e 0%, transparent 45%), #120809',
   iris:
-    'radial-gradient(ellipse at 15% 25%, #9d8cff 0%, transparent 52%), radial-gradient(ellipse at 80% 25%, #5ae4ff 0%, transparent 55%), radial-gradient(ellipse at 60% 100%, #ff5ac8 0%, transparent 50%), #090a16',
+    'radial-gradient(ellipse at 15% 25%, #9d8cff 0%, transparent 52%), radial-gradient(ellipse at 80% 25%, #b9d8e8 0%, transparent 55%), radial-gradient(ellipse at 60% 100%, #ff5ac8 0%, transparent 50%), #090a16',
   mint:
-    'radial-gradient(ellipse at 15% 15%, #b6ffe1 0%, transparent 52%), radial-gradient(ellipse at 85% 70%, #1fd6a0 0%, transparent 48%), radial-gradient(ellipse at 50% 100%, #2b8cff 0%, transparent 45%), #04110e',
+    'radial-gradient(ellipse at 15% 15%, #cfe0f2 0%, transparent 52%), radial-gradient(ellipse at 85% 70%, #8fa9d6 0%, transparent 48%), radial-gradient(ellipse at 50% 100%, #d3b9d9 0%, transparent 45%), #0b1018',
   ink:
-    'radial-gradient(ellipse at 12% 20%, #3d4b66 0%, transparent 55%), radial-gradient(ellipse at 85% 20%, #9aa9c7 0%, transparent 42%), radial-gradient(ellipse at 60% 100%, #d8ff63 0%, transparent 40%), #07090f',
+    'radial-gradient(ellipse at 12% 20%, #3d4b66 0%, transparent 55%), radial-gradient(ellipse at 85% 20%, #9aa9c7 0%, transparent 42%), radial-gradient(ellipse at 60% 100%, #b8c7e6 0%, transparent 40%), #07090f',
   sun:
     'radial-gradient(ellipse at 20% 20%, #ffe66d 0%, transparent 52%), radial-gradient(ellipse at 85% 20%, #ff9e5c 0%, transparent 50%), radial-gradient(ellipse at 50% 100%, #ff5964 0%, transparent 50%), #140c06',
   grid:
-    'linear-gradient(rgba(216,255,99,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(216,255,99,.12) 1px, transparent 1px), radial-gradient(ellipse at 20% 20%, rgba(216,255,99,.38), transparent 55%), radial-gradient(ellipse at 90% 80%, rgba(111,125,255,.5), transparent 55%), #080a0e',
+    'linear-gradient(rgba(184,199,230,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(184,199,230,.12) 1px, transparent 1px), radial-gradient(ellipse at 20% 20%, rgba(184,199,230,.38), transparent 55%), radial-gradient(ellipse at 90% 80%, rgba(111,125,255,.5), transparent 55%), #080a0e',
 };
 
 export function isImageCover(cover: string | undefined) {

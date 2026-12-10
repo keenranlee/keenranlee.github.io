@@ -6,14 +6,12 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { EMAIL_LINK, SOCIAL_LINKS, type SocialLink, type SocialId } from '@/data/socials';
-
-export type ChannelKey = 'github' | 'x' | 'bilibili' | 'tiktok';
-
-export interface ChannelConfig {
-  url: string;
-  handle: string;
-}
+import {
+  EMAIL_LINK,
+  SOCIAL_ICON_OPTIONS,
+  type SocialId,
+  type SocialLink,
+} from '@/data/socials';
 
 export interface MusicPlaylistConfig {
   id: string;
@@ -28,22 +26,38 @@ export interface MusicConfig {
   playlists: MusicPlaylistConfig[];
 }
 
+export interface SocialConfigItem {
+  /** Stable identity. The icon type can repeat, this cannot. */
+  key: string;
+  icon: SocialId;
+  label: string;
+  url: string;
+  handle: string;
+  color: string;
+}
+
 export interface SiteConfig {
   version: number;
   updatedAt: string;
-  socials: Record<ChannelKey, ChannelConfig> & { email: string };
+  socials: {
+    links: SocialConfigItem[];
+  };
   music: MusicConfig;
 }
+
+const DEFAULT_LINKS: SocialConfigItem[] = [
+  { key: 'github', icon: 'github', label: 'GitHub', url: 'https://github.com/keenranlee', handle: '@keenranlee', color: '#f4f1e7' },
+  { key: 'x', icon: 'x', label: 'X / Twitter', url: '', handle: '', color: '#f4f1e7' },
+  { key: 'bilibili', icon: 'bilibili', label: 'Bilibili', url: 'https://space.bilibili.com/541864556', handle: '541864556', color: '#FB7299' },
+  { key: 'tiktok', icon: 'tiktok', label: 'TikTok', url: '', handle: '', color: '#25F4EE' },
+  { key: 'email', icon: 'email', label: 'Email', url: 'mailto:keenranlee@yeah.net', handle: 'keenranlee@yeah.net', color: '#b8c7e6' },
+];
 
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   version: 1,
   updatedAt: new Date(0).toISOString(),
   socials: {
-    github: { url: 'https://github.com/keenranlee', handle: '@keenranlee' },
-    x: { url: '', handle: '' },
-    bilibili: { url: 'https://space.bilibili.com/541864556', handle: '541864556' },
-    tiktok: { url: '', handle: '' },
-    email: 'keenranlee@yeah.net',
+    links: DEFAULT_LINKS,
   },
   music: {
     accountName: '',
@@ -57,17 +71,100 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   },
 };
 
+const ICON_IDS = new Set(SOCIAL_ICON_OPTIONS.map((option) => option.id));
+
+function defaultColor(icon: SocialId) {
+  return SOCIAL_ICON_OPTIONS.find((option) => option.id === icon)?.color ?? '#b8c7e6';
+}
+
+function defaultLabel(icon: SocialId) {
+  return SOCIAL_ICON_OPTIONS.find((option) => option.id === icon)?.label ?? 'Website';
+}
+
+function normalizeEmail(item: SocialConfigItem): SocialConfigItem {
+  if (item.icon !== 'email') return item;
+  let url = item.url.trim();
+  let handle = item.handle.trim();
+  if (url && !url.startsWith('mailto:') && url.includes('@')) url = `mailto:${url}`;
+  if (!handle && url.startsWith('mailto:')) handle = url.slice('mailto:'.length);
+  if (!url && handle) url = `mailto:${handle}`;
+  return { ...item, url, handle, label: item.label || 'Email' };
+}
+
+function normalizeLink(input: unknown, index: number, usedKeys: Set<string>): SocialConfigItem | null {
+  if (!input || typeof input !== 'object') return null;
+  const raw = input as Partial<SocialConfigItem>;
+  const icon = ICON_IDS.has(raw.icon as SocialId) ? (raw.icon as SocialId) : 'link';
+  const baseKey =
+    typeof raw.key === 'string' && raw.key.trim()
+      ? raw.key.trim()
+      : `${icon}-${index + 1}`;
+  let key = baseKey;
+  let suffix = 2;
+  while (usedKeys.has(key)) key = `${baseKey}-${suffix++}`;
+  usedKeys.add(key);
+
+  const item: SocialConfigItem = {
+    key,
+    icon,
+    label: typeof raw.label === 'string' && raw.label.trim() ? raw.label.trim() : defaultLabel(icon),
+    url: typeof raw.url === 'string' ? raw.url.trim() : '',
+    handle: typeof raw.handle === 'string' ? raw.handle.trim() : '',
+    color:
+      typeof raw.color === 'string' && raw.color.trim() ? raw.color.trim() : defaultColor(icon),
+  };
+  return normalizeEmail(item);
+}
+
+function legacyLinks(raw: Record<string, unknown>): SocialConfigItem[] {
+  const links: SocialConfigItem[] = [];
+  const legacyOrder: SocialId[] = ['github', 'x', 'bilibili', 'tiktok'];
+  for (const icon of legacyOrder) {
+    const entry = raw[icon];
+    if (!entry || typeof entry !== 'object') continue;
+    const channel = entry as { url?: unknown; handle?: unknown };
+    links.push({
+      key: icon,
+      icon,
+      label: defaultLabel(icon),
+      url: typeof channel.url === 'string' ? channel.url.trim() : '',
+      handle: typeof channel.handle === 'string' ? channel.handle.trim() : '',
+      color: defaultColor(icon),
+    });
+  }
+  const email =
+    typeof raw.email === 'string' && raw.email.trim()
+      ? raw.email.trim()
+      : EMAIL_LINK.handle;
+  links.push({
+    key: 'email',
+    icon: 'email',
+    label: 'Email',
+    url: `mailto:${email}`,
+    handle: email,
+    color: defaultColor('email'),
+  });
+  return links;
+}
+
 export function normalizeSiteConfig(input: unknown): SiteConfig {
-  const raw = (input ?? {}) as Partial<SiteConfig>;
-  const socials = (raw.socials ?? {}) as Partial<SiteConfig['socials']>;
+  const raw = (input ?? {}) as Partial<SiteConfig> & {
+    socials?: Record<string, unknown>;
+  };
   const music = (raw.music ?? {}) as Partial<MusicConfig>;
   const defaults = DEFAULT_SITE_CONFIG;
 
-  const channel = (key: ChannelKey): ChannelConfig => ({
-    url: typeof socials[key]?.url === 'string' ? socials[key]!.url.trim() : defaults.socials[key].url,
-    handle:
-      typeof socials[key]?.handle === 'string' ? socials[key]!.handle.trim() : defaults.socials[key].handle,
-  });
+  const socialsRaw = (raw.socials ?? {}) as Record<string, unknown>;
+  const used = new Set<string>();
+  let links: SocialConfigItem[];
+
+  if (Array.isArray(socialsRaw.links)) {
+    links = socialsRaw.links
+      .map((item, index) => normalizeLink(item, index, used))
+      .filter((item): item is SocialConfigItem => Boolean(item));
+  } else {
+    links = legacyLinks(socialsRaw).map((item, index) => normalizeLink(item, index, used)!);
+  }
 
   const playlists = Array.isArray(music.playlists)
     ? music.playlists
@@ -83,16 +180,7 @@ export function normalizeSiteConfig(input: unknown): SiteConfig {
   return {
     version: typeof raw.version === 'number' ? raw.version : defaults.version,
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : defaults.updatedAt,
-    socials: {
-      github: channel('github'),
-      x: channel('x'),
-      bilibili: channel('bilibili'),
-      tiktok: channel('tiktok'),
-      email:
-        typeof socials.email === 'string' && socials.email.trim()
-          ? socials.email.trim()
-          : defaults.socials.email,
-    },
+    socials: { links },
     music: {
       accountName:
         typeof music.accountName === 'string' ? music.accountName.trim() : defaults.music.accountName,
@@ -157,23 +245,28 @@ export function useSiteConfig() {
 }
 
 export function socialLinksFromConfig(config: SiteConfig): SocialLink[] {
-  return SOCIAL_LINKS.map((base) => {
-    if (base.id === 'email') return base;
-    const channel = config.socials[base.id as ChannelKey];
-    return {
-      ...base,
-      href: channel?.url ?? '',
-      handle: channel?.handle ?? '',
-    };
-  });
+  return config.socials.links.map((item) => ({
+    key: item.key,
+    id: item.icon,
+    label: item.label,
+    handle: item.handle,
+    href: item.url,
+    color: item.color,
+  }));
 }
 
-export function emailLinkFromConfig(config: SiteConfig): SocialLink {
-  const address = config.socials.email || EMAIL_LINK.handle;
+export function emailLinkFromConfig(config: SiteConfig): SocialLink | undefined {
+  const item = config.socials.links.find((link) => link.icon === 'email');
+  if (!item) return undefined;
+  const address = item.handle || item.url.replace(/^mailto:/i, '');
+  if (!address && !item.url) return undefined;
   return {
-    ...EMAIL_LINK,
+    key: item.key,
+    id: 'email',
+    label: item.label || 'Email',
     handle: address,
-    href: `mailto:${address}`,
+    href: item.url || `mailto:${address}`,
+    color: item.color,
   };
 }
 
@@ -184,4 +277,4 @@ export function useSocialLinks() {
   return { links, email };
 }
 
-export type { SocialId };
+export type { SocialId, SocialLink };

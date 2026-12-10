@@ -17,9 +17,9 @@ interface Particle {
 }
 
 const PALETTES = [
-  ['#d8ff63', '#b7ffb0', '#7cf6e0', '#ffffff'],
-  ['#ff724c', '#ffb36b', '#ff3d84', '#ffd6a0'],
-  ['#8a8cff', '#5ae4ff', '#ff7ae0', '#e7e2ff'],
+  ['#b8c7e6', '#cfe0f2', '#c4d7ea', '#ffffff'],
+  ['#e6b8a4', '#e8c9a8', '#d9a6b8', '#f0dcc4'],
+  ['#b8b0e0', '#b9d8e8', '#d9b9d0', '#e7e2ff'],
 ];
 
 export function Playground() {

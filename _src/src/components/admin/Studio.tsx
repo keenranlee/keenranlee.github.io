@@ -33,6 +33,8 @@ import {
   validateDraft,
 } from '@/admin/utils';
 import { endSession, hasSession } from '@/admin/auth';
+import { loadStudioPrivateData } from '@/admin/private-data';
+import { setTranslateRuntime } from '@/admin/translate';
 import { postUrl } from '@/lib/posts';
 import { preferredLang } from '@/admin/utils';
 import type { DraftPost, Post } from '@/types';
@@ -103,6 +105,21 @@ export function Studio({ onLogout }: StudioProps) {
     }, 60_000);
     return () => window.clearInterval(interval);
   }, [onLogout]);
+
+  useEffect(() => {
+    if (!tokenReady) return;
+    let cancelled = false;
+    void loadStudioPrivateData()
+      .then((data) => {
+        if (!cancelled && data?.translation) setTranslateRuntime(data.translation);
+      })
+      .catch(() => {
+        // Private data is optional; the editor still works with local settings.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tokenReady]);
 
   const saveMeaningful = useCallback((draft: DraftPost | null) => {
     if (!draft) return;

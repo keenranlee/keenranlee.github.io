@@ -24,6 +24,7 @@ export function Contact() {
   };
 
   const copyEmail = async () => {
+    if (!emailLink) return;
     await copyText(emailLink.handle);
     setEmailCopied(true);
     showToast(t.contact.emailCopied);
@@ -59,14 +60,16 @@ export function Contact() {
               <p className="contact__intro">{t.contact.intro}</p>
             </Reveal>
             <Reveal delay={0.12} className="contact__actions">
-              <Magnetic>
-                <a className="btn btn--solid btn--large" href={emailLink.href}>
-                  {t.contact.cta}
-                  <span className="btn__icon">
-                    <ArrowUpRight size={17} aria-hidden="true" />
-                  </span>
-                </a>
-              </Magnetic>
+              {emailLink && (
+                <Magnetic>
+                  <a className="btn btn--solid btn--large" href={emailLink.href}>
+                    {t.contact.cta}
+                    <span className="btn__icon">
+                      <ArrowUpRight size={17} aria-hidden="true" />
+                    </span>
+                  </a>
+                </Magnetic>
+              )}
               <button type="button" className="btn btn--ghost" onClick={handleCopy}>
                 {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
                 {copied ? t.contact.copied : t.contact.handle}
@@ -101,26 +104,27 @@ export function Contact() {
               </div>
               <div className="contact__icon-row" aria-label="Social channels">
                 {socialLinks.map((link) => (
-                  <SocialIconLink key={link.id} link={link} size={18} />
+                  <SocialIconLink key={link.key} link={link} size={18} />
                 ))}
-                <SocialIconLink link={emailLink} size={18} />
               </div>
             </div>
 
-            <div className="email-channel" style={{ '--social-color': emailLink.color } as CSSProperties}>
-              <a className="email-channel__main" href={emailLink.href}>
-                <span className="email-channel__icon">
-                  <Mail size={16} aria-hidden="true" />
-                </span>
-                <span className="email-channel__meta">
-                  <span className="mono">EMAIL / DIRECT</span>
-                  <strong>{emailLink.handle}</strong>
-                </span>
-              </a>
-              <button type="button" className="email-channel__copy" onClick={copyEmail} aria-label={t.contact.emailCopied}>
-                {emailCopied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-              </button>
-            </div>
+            {emailLink && (
+              <div className="email-channel" style={{ '--social-color': emailLink.color } as CSSProperties}>
+                <a className="email-channel__main" href={emailLink.href}>
+                  <span className="email-channel__icon">
+                    <Mail size={16} aria-hidden="true" />
+                  </span>
+                  <span className="email-channel__meta">
+                    <span className="mono">EMAIL / DIRECT</span>
+                    <strong>{emailLink.handle}</strong>
+                  </span>
+                </a>
+                <button type="button" className="email-channel__copy" onClick={copyEmail} aria-label={t.contact.emailCopied}>
+                  {emailCopied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                </button>
+              </div>
+            )}
             <p className="contact__note mono">{t.contact.response}</p>
           </Reveal>
         </div>

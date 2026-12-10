@@ -1,5 +1,12 @@
 import type { CSSProperties, SVGProps } from 'react';
-import { Mail } from 'lucide-react';
+import {
+  Camera,
+  Link2,
+  Mail,
+  MessageCircle,
+  Send,
+  Video,
+} from 'lucide-react';
 import { GithubIcon } from '@/components/icons';
 import type { SocialId, SocialLink } from '@/data/socials';
 import { cx } from '@/lib/utils';
@@ -37,6 +44,11 @@ export function SocialIcon({ id, size = 17 }: { id: SocialId; size?: number }) {
   if (id === 'x') return <XIcon size={size} />;
   if (id === 'bilibili') return <BilibiliIcon size={size} />;
   if (id === 'tiktok') return <TikTokIcon size={size} />;
+  if (id === 'youtube') return <Video size={size} aria-hidden="true" />;
+  if (id === 'instagram') return <Camera size={size} aria-hidden="true" />;
+  if (id === 'telegram') return <Send size={size} aria-hidden="true" />;
+  if (id === 'discord' || id === 'wechat') return <MessageCircle size={size} aria-hidden="true" />;
+  if (id === 'link') return <Link2 size={size} aria-hidden="true" />;
   return <Mail size={size} aria-hidden="true" />;
 }
 
@@ -50,6 +62,7 @@ export function SocialIconLink({
   size?: number;
 }) {
   const style = { '--social-color': link.color } as CSSProperties;
+  const isEmail = link.href.toLowerCase().startsWith('mailto:');
   if (!link.href) {
     return (
       <span
@@ -69,8 +82,8 @@ export function SocialIconLink({
       style={style}
       data-social={link.id}
       href={link.href}
-      target={link.id === 'email' ? undefined : '_blank'}
-      rel={link.id === 'email' ? undefined : 'noreferrer'}
+      target={isEmail ? undefined : '_blank'}
+      rel={isEmail ? undefined : 'noreferrer'}
       title={`${link.label}${link.handle ? ` · ${link.handle}` : ''}`}
       aria-label={`${link.label}${link.handle ? `, ${link.handle}` : ''}`}
     >

@@ -38,6 +38,7 @@ const rootFiles = [
   'avatar.jpg',
   'og.png',
   'seed-posts.json',
+  'oauth.json',
 ];
 
 for (const file of rootFiles) {

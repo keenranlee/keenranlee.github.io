@@ -5,11 +5,12 @@ import {
   Download,
   ExternalLink,
   KeyRound,
+  Languages,
   RefreshCw,
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { DraftPost, Post } from '@/types';
 import {
   clearToken,
@@ -22,6 +23,17 @@ import {
   verifyToken,
 } from '@/admin/github';
 import { downloadFile, utcDate } from '@/lib/utils';
+import {
+  clearTranslateKey,
+  getTranslateConfig,
+  saveTranslateConfig,
+  setTranslateRuntime,
+} from '@/admin/translate';
+import {
+  loadStudioPrivateData,
+  privateRepoName,
+  saveStudioPrivateData,
+} from '@/admin/private-data';
 import { AdminPageHead, ConfirmDialog } from '@/components/admin/AdminUI';
 import { GithubIcon } from '@/components/icons';
 
@@ -51,7 +63,35 @@ export function SettingsView({
   const [busy, setBusy] = useState(false);
   const [showToken, setShowToken] = useState(false);
   const [confirmClearDrafts, setConfirmClearDrafts] = useState(false);
+  const [translateKey, setTranslateKey] = useState('');
+  const [showTranslateKey, setShowTranslateKey] = useState(false);
+  const [translateSaved, setTranslateSaved] = useState(() => getTranslateConfig().hasKey);
+  const [translateEndpoint, setTranslateEndpoint] = useState(() => getTranslateConfig().endpoint);
+  const [translateModel, setTranslateModel] = useState(() => getTranslateConfig().model);
+  const [privateBusy, setPrivateBusy] = useState(false);
   const current = getToken();
+
+  useEffect(() => {
+    if (!current) return;
+    let cancelled = false;
+    void loadStudioPrivateData(current)
+      .then((data) => {
+        if (cancelled || !data?.translation) return;
+        const translation = data.translation;
+        if (translation.endpoint) setTranslateEndpoint(translation.endpoint);
+        if (translation.model) setTranslateModel(translation.model);
+        if (translation.key) {
+          setTranslateRuntime(translation);
+          setTranslateSaved(true);
+        }
+      })
+      .catch(() => {
+        // The private repo is optional; local settings still work.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [current]);
 
   const save = async () => {
     if (!tokenInput.trim()) {
@@ -76,6 +116,67 @@ export function SettingsView({
     clearToken();
     onTokenChange();
     notify('GitHub token removed from this browser.');
+  };
+
+  const saveTranslation = async () => {
+    if (!translateKey.trim() && !translateSaved) {
+      notify('Paste an API key first.', 'error');
+      return;
+    }
+    setPrivateBusy(true);
+    let storedPrivately = false;
+    try {
+      if (current) {
+        try {
+          const existing = (await loadStudioPrivateData(current)) ?? {};
+          await saveStudioPrivateData(
+            {
+              ...existing,
+              translation: {
+                endpoint: translateEndpoint.trim(),
+                model: translateModel.trim(),
+                key: translateKey.trim() || existing.translation?.key || '',
+              },
+            },
+            current,
+          );
+          storedPrivately = true;
+        } catch (privateError) {
+          notify(
+            privateError instanceof Error
+              ? `Private repo: ${privateError.message} Falling back to this browser.`
+              : 'Private repo unavailable. Falling back to this browser.',
+            'error',
+          );
+        }
+      }
+      saveTranslateConfig(
+        {
+          endpoint: translateEndpoint,
+          model: translateModel,
+          key: translateKey,
+        },
+        { persistKey: !storedPrivately },
+      );
+      setTranslateKey('');
+      setTranslateSaved(true);
+      notify(
+        storedPrivately
+          ? `Translation settings saved to ${privateRepoName()}.`
+          : 'Translation API settings saved in this browser.',
+      );
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Could not save translation settings.', 'error');
+    } finally {
+      setPrivateBusy(false);
+    }
+  };
+
+  const removeTranslation = () => {
+    clearTranslateKey();
+    setTranslateKey('');
+    setTranslateSaved(false);
+    notify('Translation API key removed from this browser.');
   };
 
   return (
@@ -204,6 +305,81 @@ export function SettingsView({
             >
               <Download size={14} /> Export drafts
             </button>
+          </section>
+
+          <section className="admin-card settings-translate">
+            <div className="admin-card__head">
+              <div>
+                <span className="eyebrow eyebrow--small">TRANSLATION / AI</span>
+                <h2>One-click translate.</h2>
+              </div>
+              <Languages size={18} color="var(--muted)" />
+            </div>
+            <p>
+              Used only when you press Translate in the editor. Any OpenAI-compatible endpoint works;
+              DeepSeek is the default. The key stays in this browser and is never committed.
+            </p>
+            <label className="admin-field">
+              <span className="admin-label">API endpoint</span>
+              <input
+                className="admin-input"
+                value={translateEndpoint}
+                onChange={(event) => setTranslateEndpoint(event.target.value)}
+                placeholder="https://api.deepseek.com/chat/completions"
+                spellCheck={false}
+              />
+            </label>
+            <label className="admin-field">
+              <span className="admin-label">Model</span>
+              <input
+                className="admin-input"
+                value={translateModel}
+                onChange={(event) => setTranslateModel(event.target.value)}
+                placeholder="deepseek-chat"
+                spellCheck={false}
+              />
+            </label>
+            <label className="admin-field">
+              <span className="admin-label">API key</span>
+              <span className="password-field">
+                <input
+                  type={showTranslateKey ? 'text' : 'password'}
+                  value={translateKey}
+                  onChange={(event) => setTranslateKey(event.target.value)}
+                  placeholder={translateSaved ? 'Saved — paste a new key to replace it' : 'sk-…'}
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                <button
+                  type="button"
+                  className="password-field__toggle"
+                  onClick={() => setShowTranslateKey((value) => !value)}
+                  aria-label={showTranslateKey ? 'Hide API key' : 'Show API key'}
+                >
+                  {showTranslateKey ? 'HIDE' : 'SHOW'}
+                </button>
+              </span>
+            </label>
+            <div className="settings-translate__actions">
+              <button type="button" className="admin-btn admin-btn--primary" onClick={saveTranslation} disabled={privateBusy}>
+                {privateBusy ? <RefreshCw size={14} className="spin" /> : <KeyRound size={14} />}
+                {privateBusy ? 'Saving…' : 'Save translation settings'}
+              </button>
+              {translateSaved && (
+                <button type="button" className="admin-btn admin-btn--ghost" onClick={removeTranslation}>
+                  Remove key
+                </button>
+              )}
+            </div>
+            <span className={`admin-status ${translateSaved ? 'is-online' : 'is-offline'}`}>
+              <span className="status-dot" /> {translateSaved ? 'AI translation ready' : 'Free EN ↔ 简中 fallback'}
+            </span>
+            <p className="admin-hint">
+              Without a key, English ↔ Simplified Chinese uses a free public translation service.
+              Cantonese translation needs an AI key. With a GitHub token, the key is stored in the
+              private <code>{privateRepoName()}</code> repo and read into memory on demand — not
+              written to localStorage.
+            </p>
           </section>
 
           <section className="admin-card settings-danger">

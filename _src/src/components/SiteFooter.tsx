@@ -9,9 +9,8 @@ import { scrollToHash } from '@/lib/scroll';
 
 export function SiteFooter() {
   const { t, href } = useI18n();
-  const { links: socialLinks, email: emailLink } = useSocialLinks();
+  const { links: socialLinks } = useSocialLinks();
   const clicks = useRef<{ count: number; last: number }>({ count: 0, last: 0 });
-  const bilibili = socialLinks.find((link) => link.id === 'bilibili');
 
   useEffect(() => {
     let timer = 0;
@@ -57,9 +56,8 @@ export function SiteFooter() {
           </a>
           <div className="site-footer__socials" aria-label="Social channels">
             {socialLinks.map((link) => (
-              <SocialIconLink key={link.id} link={link} size={17} />
+              <SocialIconLink key={link.key} link={link} size={17} />
             ))}
-            <SocialIconLink link={emailLink} size={17} />
           </div>
         </div>
         <div className="site-footer__meta">
@@ -99,13 +97,21 @@ export function SiteFooter() {
         <div className="site-footer__nav">
           <span className="eyebrow eyebrow--small">{t.footer.elsewhere}</span>
           <div className="site-footer__links">
-            <a href="https://github.com/keenranlee" target="_blank" rel="noreferrer">
-              GitHub ↗
-            </a>
-            {bilibili?.href && (
-              <a href={bilibili.href} target="_blank" rel="noreferrer">Bilibili ↗</a>
-            )}
-            <a href={emailLink.href}>Email ↗</a>
+            {socialLinks
+              .filter((link) => link.href)
+              .map((link) => {
+                const mail = link.href.toLowerCase().startsWith('mailto:');
+                return (
+                  <a
+                    key={link.key}
+                    href={link.href}
+                    target={mail ? undefined : '_blank'}
+                    rel={mail ? undefined : 'noreferrer'}
+                  >
+                    {link.label} ↗
+                  </a>
+                );
+              })}
             <a href={href('/blog.html')}>{t.nav.notes} ↗</a>
           </div>
         </div>
