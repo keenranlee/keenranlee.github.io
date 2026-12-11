@@ -39,29 +39,21 @@
   font-size: 8.5px;
 }
 
-.lang-switch__btn {
-  font-size: 10px;
-}
-
-.lang-switch__code {
-  font-size: 10.5px;
-}
-
 @media (max-width: 760px) {
   .brand__text {
     display: none;
   }
 
   .site-header__controls .lang-switch__btn {
-    width: auto;
-    padding: 0 6px;
+    width: 24px;
+    height: 24px;
+    padding: 0;
     justify-content: center;
   }
 
   .site-header__controls .lang-switch__flag {
-    font-size: 16px;
-    width: auto;
-    height: auto;
+    width: 18px;
+    height: 18px;
   }
 }
 

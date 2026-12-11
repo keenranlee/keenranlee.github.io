@@ -15,7 +15,7 @@ const en = {
   meta: {
     homeTitle: 'Keenran Lee — 李鍵宏 · Creative Developer',
     homeDescription:
-      'Keenran Lee (李鍵宏) — student, developer and professional rabbit-hole diver. I build playful web experiences, algorithms, Minecraft worlds and things that feel alive.',
+      'Keenran Lee (李鍵宏) — student and developer into Minecraft, web security, badminton, creative development and quantitative finance.',
     blogTitle: 'Notes — Keenran Lee',
     blogDescription:
       'Longer thoughts on code, physics, security, curiosity and the occasional beautiful mistake.',
@@ -64,7 +64,7 @@ const en = {
     title: ['I build digital', 'things that', 'feel alive.'],
     accent: 'feel alive.',
     intro:
-      "I'm Keenran — a student and developer from Guangdong. I turn caffeine, curiosity and code into playful web experiences, algorithms, and worlds that shouldn't fit in a browser.",
+      "I'm Keenran — a student and developer from Guangdong into Minecraft, web security, badminton, creative development and quantitative finance. I turn caffeine, curiosity and code into playful web experiences, algorithms, and worlds that shouldn't fit in a browser.",
     primaryCta: 'Explore my work',
     secondaryCta: 'Read the notes',
     scroll: 'Scroll to explore',
@@ -84,23 +84,25 @@ const en = {
       'WEB SECURITY',
       'MINECRAFT',
       'PHYSICS SIMULATION',
-      'CURIOSITY',
-      'PIXEL PERFECTION',
+      'BADMINTON',
+      'QUANT FINANCE',
     ],
   },
   about: {
     eyebrow: '01 — ABOUT',
     title: 'A human-shaped collection of side quests.',
     intro:
-      "I'm Keenran — a student and developer from Guangdong who likes making useful things that don't feel boring. My happy place is the overlap between code, design and play: web apps with too much motion, algorithms that finally pass, Minecraft plugins, and security rabbit holes.",
+      "I'm Keenran — a student and developer from Guangdong who likes making useful things that don't feel boring. My interests are Minecraft, web security, badminton, creative development and quantitative finance. My happy place is the overlap between code, design and play: web apps with too much motion, algorithms that finally pass, Minecraft plugins, and security rabbit holes.",
     p2:
-      "I care about craft: the tiny easing curve on a button, the sentence that makes a README readable, the commit that fixes the bug at 2am. I'm currently exploring creative coding, physics simulations and the strange edges of the web.",
+      "I care about craft: the tiny easing curve on a button, the sentence that makes a README readable, the commit that fixes the bug at 2am. I'm currently exploring creative coding, physics simulations, the strange edges of the web — and lately, a little quantitative finance.",
     signature: '— Keenran',
     nowTitle: 'RIGHT NOW',
     now: [
       'Building this corner of the internet',
       'Breaking (and fixing) web security things',
       'Writing Minecraft plugins',
+      'Playing badminton',
+      'Reading about quantitative finance',
       'Learning whatever looks fun',
     ],
     localTime: 'MY LOCAL TIME',
@@ -125,23 +127,16 @@ const en = {
     footnote: 'Dates are intentionally left blank. The story is still being dated.',
     stages: [
       {
-        stage: 'Primary',
-        name: 'Shaping No.3 Primary School',
-        nameAlt: '沙坪三小',
-        note: 'Where the first questions started. Probably more than the teachers signed up for.',
-        status: '',
-      },
-      {
         stage: 'Junior high',
-        name: 'Kunlun School',
-        nameAlt: '昆侖學校',
-        note: 'The middle chapter: more subjects, more rabbit holes, and a growing suspicion that I liked making things.',
+        name: 'Heshan Kunlun School',
+        nameAlt: '鶴山市昆侖學校',
+        note: 'The first chapter I am keeping here: more subjects, more rabbit holes, and the first real suspicion that I liked making things.',
         status: '',
       },
       {
         stage: 'Senior high',
         name: 'Heshan No.1 High School',
-        nameAlt: '鶴山一中',
+        nameAlt: '鶴山市第一中學',
         note: 'Where code, exams and curiosity learned to share a desk — usually with a deadline attached.',
         status: '',
       },
@@ -394,7 +389,7 @@ const yue: Dictionary = {
   meta: {
     homeTitle: 'Keenran Lee — 李鍵宏 · 創意開發者',
     homeDescription:
-      '李鍵宏（Keenran Lee）——學生、開發者，一個成日跌入好奇心窿嘅人。用程式、設計同好奇心，砌出會呼吸嘅數碼體驗。',
+      '李鍵宏（Keenran Lee）——學生、開發者，鍾意 Minecraft、網絡安全、羽毛球、創意開發同量化金融。',
     blogTitle: '筆記 — Keenran Lee',
     blogDescription: '關於程式、物理、安全同好奇心嘅長短句。',
   },
@@ -442,7 +437,7 @@ const yue: Dictionary = {
     title: ['我將好奇心', '砌成會呼吸嘅', '數碼世界'],
     accent: '會呼吸',
     intro:
-      '我係 Keenran，一個來自廣東嘅學生同開發者。咖啡因、好奇心同程式碼，喺我手度會變成好玩嘅網站、演算法，同埋一啲本來唔應該塞得入瀏覽器嘅世界。',
+      '我係 Keenran，一個來自廣東嘅學生同開發者。平時鍾意 Minecraft、網絡安全、羽毛球、創意開發同量化金融。咖啡因、好奇心同程式碼，喺我手度會變成好玩嘅網站、演算法，同埋一啲本來唔應該塞得入瀏覽器嘅世界。',
     primaryCta: '睇我嘅作品',
     secondaryCta: '讀我嘅筆記',
     scroll: '向下探索',
@@ -462,23 +457,25 @@ const yue: Dictionary = {
       '網絡安全',
       'MINECRAFT',
       '物理模擬',
-      '好奇心',
-      '像素級執著',
+      '羽毛球',
+      '量化金融',
     ],
   },
   about: {
     eyebrow: '01 — 關於',
     title: '一個由支線任務砌成嘅人。',
     intro:
-      '我係 Keenran——一個來自廣東嘅學生同開發者，鍾意整啲實用但又唔會悶嘅嘢。我最開心嘅時候，係喺程式、設計同玩樂交界處亂咁探索：動畫多到浮誇嘅網站、終於 AC 嘅演算法、Minecraft 插件，仲有網絡安全嘅無底洞。',
+      '我係 Keenran——一個來自廣東嘅學生同開發者，鍾意整啲實用但又唔會悶嘅嘢。我嘅興趣係 Minecraft、網絡安全、羽毛球、創意開發同量化金融。我最開心嘅時候，係喺程式、設計同玩樂交界處亂咁探索：動畫多到浮誇嘅網站、終於 AC 嘅演算法、Minecraft 插件，仲有網絡安全嘅無底洞。',
     p2:
-      '我幾執著於細節：按鈕上面嗰條冇人留意嘅 easing curve、令 README 有人睇得落去嘅一句話、凌晨兩點終於修好嗰個 bug 嘅 commit。而家探索緊 creative coding、物理模擬，同埋網絡世界啲奇奇怪怪嘅邊界。',
+      '我幾執著於細節：按鈕上面嗰條冇人留意嘅 easing curve、令 README 有人睇得落去嘅一句話、凌晨兩點終於修好嗰個 bug 嘅 commit。而家探索緊 creative coding、物理模擬、網絡世界啲奇奇怪怪嘅邊界，仲有最近開始睇少少量化金融。',
     signature: '— 鍵宏',
     nowTitle: '而家做緊',
     now: [
       '砌緊呢個網絡角落',
       '拆開（再整返好）網絡安全嘅嘢',
       '寫 Minecraft 插件',
+      '打羽毛球',
+      '睇緊量化金融嘅嘢',
       '學緊啲睇落好玩嘅新嘢',
     ],
     localTime: '我嘅本地時間',
@@ -502,22 +499,15 @@ const yue: Dictionary = {
     footnote: '年份特登留空。個故事仲未寫完。',
     stages: [
       {
-        stage: '小學',
-        name: '沙坪三小',
-        nameAlt: 'Shaping No.3 Primary School',
-        note: '第一堆問題喺呢度開始。大概多過老師預期。',
-        status: '',
-      },
-      {
         stage: '初中',
-        name: '昆侖學校',
-        nameAlt: 'Kunlun School',
-        note: '中間嗰章：多咗科目、多咗無底洞，亦都開始發現自己真係鍾意整嘢。',
+        name: '鶴山市昆侖學校',
+        nameAlt: 'Heshan Kunlun School',
+        note: '第一個想留喺度嘅章節：多咗科目、多咗無底洞，亦都開始發現自己真係鍾意整嘢。',
         status: '',
       },
       {
         stage: '高中',
-        name: '鶴山一中',
+        name: '鶴山市第一中學',
         nameAlt: 'Heshan No.1 High School',
         note: '程式、考試同好奇心逼住共用一張枱——通常仲要趕 deadline。',
         status: '',

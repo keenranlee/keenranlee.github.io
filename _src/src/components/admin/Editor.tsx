@@ -13,6 +13,7 @@ import {
   Heading2,
   ImagePlus,
   Italic,
+  KeyRound,
   Languages,
   Link2,
   List,
@@ -672,8 +673,13 @@ export function Editor({
             </div>
             <span className="editor-translate__note">
               AI / machine translation · review before publishing
-              {!hasTranslateKey() && ' · free EN ↔ 简中, add a key for 粵語'}
+              {!hasTranslateKey() && ' · free EN ↔ 简中'}
             </span>
+            {!hasTranslateKey() && (
+              <button type="button" className="editor-translate__key" onClick={onNeedToken}>
+                <KeyRound size={11} /> Add AI key
+              </button>
+            )}
           </div>
 
           <div className="editor-heading">

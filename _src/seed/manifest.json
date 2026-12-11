@@ -10,6 +10,15 @@
       }
     },
     {
+      "slug": "guangdong-award-2024",
+      "date": "2024-06-07T19:54:00+08:00",
+      "tags": ["转载", "获奖", "鹤山市昆仑学校", "Python"],
+      "cover": "/uploads/awards/guangdong-2024.png",
+      "translations": {
+        "zh": "award-2024-guangdong.zh.md"
+      }
+    },
+    {
       "slug": "hello-internet-again",
       "date": "2026-12-04T09:30:00+08:00",
       "tags": ["meta", "life", "web"],

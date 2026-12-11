@@ -55,8 +55,8 @@ export const SOCIAL_LINKS: SocialLink[] = [
     key: 'x',
     id: 'x',
     label: 'X / Twitter',
-    handle: '',
-    href: '',
+    handle: '@keenranlee',
+    href: 'https://x.com/keenranlee',
     color: '#f4f1e7',
   },
   {
@@ -71,8 +71,8 @@ export const SOCIAL_LINKS: SocialLink[] = [
     key: 'tiktok',
     id: 'tiktok',
     label: 'TikTok',
-    handle: '',
-    href: '',
+    handle: '@keenranlee',
+    href: 'https://www.tiktok.com/@keenranlee',
     color: '#25F4EE',
   },
 ];

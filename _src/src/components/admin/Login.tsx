@@ -11,7 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { beginSession, verifyCredentials } from '@/admin/auth';
-import { saveToken } from '@/admin/github';
+import { clearToken, saveToken, verifyToken } from '@/admin/github';
 import {
   loadOAuthConfig,
   oauthConfigured,
@@ -22,6 +22,7 @@ import {
   type OAuthConfig,
 } from '@/admin/oauth';
 import { GithubIcon } from '@/components/icons';
+import { BrandMark } from '@/components/BrandMark';
 import { ThemeToggle } from '@/components/ThemeToggle';
 
 export function Login({ onSuccess }: { onSuccess: () => void }) {
@@ -39,12 +40,14 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
   const [setupOpen, setSetupOpen] = useState(false);
   const [clientIdInput, setClientIdInput] = useState('');
   const [proxyInput, setProxyInput] = useState('');
+  const showPassword = new URLSearchParams(window.location.search).get('password') === '1';
 
   useEffect(() => {
     void loadOAuthConfig().then((config) => {
       setOauth(config);
       setClientIdInput(config.clientId);
       setProxyInput(config.proxyUrl);
+      if (!oauthConfigured(config)) setSetupOpen(true);
     });
   }, []);
 
@@ -100,12 +103,33 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
       const nextDevice = await startDeviceFlow(oauth!);
       setDevice(nextDevice);
       const token = await pollDeviceToken(oauth!, nextDevice);
+      const info = await verifyToken(token);
+      if (info.login !== 'keenranlee') {
+        clearToken();
+        setOauthError('This GitHub account is not @keenranlee. Redirecting to the public site…');
+        window.setTimeout(() => {
+          window.location.href = '/';
+        }, 1600);
+        return;
+      }
+      if (!info.scopes.includes('repo')) {
+        throw new Error('GitHub did not grant repository access. Re-authorize and allow the repo scope.');
+      }
       saveToken(token, true);
       if (!beginSession()) throw new Error('Your browser blocked session storage.');
       setSuccess(true);
       window.setTimeout(onSuccess, 420);
     } catch (oauthFailure) {
-      setOauthError(oauthFailure instanceof Error ? oauthFailure.message : 'GitHub sign-in failed.');
+      const message = oauthFailure instanceof Error ? oauthFailure.message : 'GitHub sign-in failed.';
+      if (/belongs to|not keenranlee/i.test(message)) {
+        clearToken();
+        setOauthError('This GitHub account is not @keenranlee. Redirecting to the public site…');
+        window.setTimeout(() => {
+          window.location.href = '/';
+        }, 1600);
+      } else {
+        setOauthError(message);
+      }
       setDevice(null);
     } finally {
       setOauthBusy(false);
@@ -133,7 +157,7 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
             <span className="login-orbit__ring login-orbit__ring--one" />
             <span className="login-orbit__ring login-orbit__ring--two" />
             <span className="login-orbit__dot" />
-            <span className="login-orbit__mark">K.</span>
+            <BrandMark className="login-orbit__mark" />
           </div>
           <h1>
             Welcome
@@ -246,61 +270,71 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
               </div>
             )}
 
-            <div className="login-divider"><span>or use the studio password</span></div>
+            {showPassword && <div className="login-divider"><span>emergency password</span></div>}
           </div>
 
-          <form className="login-form" onSubmit={submit}>
-            <label className="admin-field">
-              <span className="admin-label">Username</span>
-              <input
-                type="text"
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-                autoComplete="username"
-                autoCapitalize="none"
-                spellCheck={false}
-                autoFocus
-                required
-              />
-            </label>
-
-            <label className="admin-field">
-              <span className="admin-label">Password</span>
-              <span className="password-field">
+          {showPassword ? (
+            <form className="login-form" onSubmit={submit}>
+              <label className="admin-field">
+                <span className="admin-label">Username</span>
                 <input
-                  type={show ? 'text' : 'password'}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  autoComplete="current-password"
+                  type="text"
+                  value={username}
+                  onChange={(event) => setUsername(event.target.value)}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  autoFocus
                   required
                 />
-                <button
-                  type="button"
-                  className="password-field__toggle"
-                  onClick={() => setShow((value) => !value)}
-                  aria-label={show ? 'Hide password' : 'Show password'}
-                >
-                  {show ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
-                </button>
+              </label>
+
+              <label className="admin-field">
+                <span className="admin-label">Password</span>
+                <span className="password-field">
+                  <input
+                    type={show ? 'text' : 'password'}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    autoComplete="current-password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="password-field__toggle"
+                    onClick={() => setShow((value) => !value)}
+                    aria-label={show ? 'Hide password' : 'Show password'}
+                  >
+                    {show ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+                  </button>
+                </span>
+              </label>
+
+              {error && (
+                <p className="admin-error" role="alert">
+                  <AlertTriangle size={14} aria-hidden="true" />
+                  {error}
+                </p>
+              )}
+
+              <button type="submit" className="admin-submit" disabled={loading || success}>
+                <LockKeyhole size={15} aria-hidden="true" />
+                {success ? 'Unlocked. Welcome.' : loading ? 'Checking…' : 'Enter the studio'}
+              </button>
+            </form>
+          ) : (
+            <p className="login-owner-note">
+              <GithubIcon size={14} aria-hidden="true" />
+              <span>
+                Only the <strong>@keenranlee</strong> GitHub account can open this studio. After
+                authorization, every studio feature is available — no PAT to copy.
               </span>
-            </label>
-
-            {error && (
-              <p className="admin-error" role="alert">
-                <AlertTriangle size={14} aria-hidden="true" />
-                {error}
-              </p>
-            )}
-
-            <button type="submit" className="admin-submit" disabled={loading || success}>
-              <LockKeyhole size={15} aria-hidden="true" />
-              {success ? 'Unlocked. Welcome.' : loading ? 'Checking…' : 'Enter the studio'}
-            </button>
-          </form>
+            </p>
+          )}
 
           <p className="login-panel__note">
             <span className="status-dot" aria-hidden="true" />
-            Client-side gate + a GitHub token for publishing. Keys stay in this browser.
+            GitHub authorisation is the only door. The token stays in this browser.
           </p>
         </div>
 

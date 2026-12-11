@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ArrowUp, ArrowUpRight } from 'lucide-react';
 import { GithubIcon } from '@/components/icons';
+import { BrandMark } from '@/components/BrandMark';
 import { SocialIconLink } from '@/components/SocialIcons';
 import { useSocialLinks } from '@/lib/site-config';
 import { useI18n } from '@/i18n';
@@ -52,7 +53,7 @@ export function SiteFooter() {
       <div className="site-footer__top container">
         <div className="site-footer__title">
           <a className="site-footer__wordmark" href={href('/')} aria-label="Keenran Lee — home">
-            KEENRAN<span className="serif">.</span>
+            <BrandMark />
           </a>
           <div className="site-footer__socials" aria-label="Social channels">
             {socialLinks.map((link) => (

@@ -4,7 +4,7 @@ export const zh: Dictionary = {
   meta: {
     homeTitle: 'Keenran Lee — 李键宏 · 创意开发者',
     homeDescription:
-      '李键宏（Keenran Lee）——学生、开发者，一个经常掉进好奇心兔子洞的人。用代码、设计和好奇心，做出会呼吸的数字体验。',
+      '李键宏（Keenran Lee）——学生、开发者，喜欢 Minecraft、网络安全、羽毛球、创意开发和量化金融。',
     blogTitle: '笔记 — Keenran Lee',
     blogDescription: '关于代码、物理、安全和好奇心的长短句。',
   },
@@ -52,7 +52,7 @@ export const zh: Dictionary = {
     title: ['我把好奇心', '做成会呼吸的', '数字世界'],
     accent: '会呼吸',
     intro:
-      '我是 Keenran，一个来自广东的学生和开发者。咖啡因、好奇心和代码，在我手里会变成好玩的网站、算法，还有一些本不该塞进浏览器的世界。',
+      '我是 Keenran，一个来自广东的学生和开发者。平时喜欢 Minecraft、网络安全、羽毛球、创意开发和量化金融。咖啡因、好奇心和代码，在我手里会变成好玩的网站、算法，还有一些本不该塞进浏览器的世界。',
     primaryCta: '看我的作品',
     secondaryCta: '读我的笔记',
     scroll: '向下探索',
@@ -72,23 +72,25 @@ export const zh: Dictionary = {
       '网络安全',
       'MINECRAFT',
       '物理模拟',
-      '好奇心',
-      '像素级执着',
+      '羽毛球',
+      '量化金融',
     ],
   },
   about: {
     eyebrow: '01 — 关于',
     title: '一个由支线任务拼成的人。',
     intro:
-      '我是 Keenran，一个来自广东的学生和开发者，喜欢做实用又有趣的东西。最开心的时候，是在代码、设计和玩乐的交界处乱逛：动画多到夸张的网站、终于 AC 的算法、Minecraft 插件，还有网络安全的无底洞。',
+      '我是 Keenran，一个来自广东的学生和开发者，喜欢做实用又有趣的东西。我的兴趣是 Minecraft、网络安全、羽毛球、创意开发和量化金融。最开心的时候，是在代码、设计和玩乐的交界处乱逛：动画多到夸张的网站、终于 AC 的算法、Minecraft 插件，还有网络安全的无底洞。',
     p2:
-      '我有点在意细节：按钮上那条没人注意的缓动曲线、让 README 有人愿意读下去的一句话、凌晨两点终于修好 bug 的那次提交。现在我在折腾创意编程、物理模拟，以及网络世界里那些奇奇怪怪的边界。',
+      '我有点在意细节：按钮上那条没人注意的缓动曲线、让 README 有人愿意读下去的一句话、凌晨两点终于修好 bug 的那次提交。现在我在折腾创意编程、物理模拟、网络世界里那些奇奇怪怪的边界，最近也开始看点量化金融。',
     signature: '— 键宏',
     nowTitle: '现在在做',
     now: [
       '搭建这个网络角落',
       '折腾网络安全，拆完再修好',
       '写 Minecraft 插件',
+      '打羽毛球',
+      '看点量化金融的东西',
       '学点看起来好玩的东西',
     ],
     localTime: '我的本地时间',
@@ -112,22 +114,15 @@ export const zh: Dictionary = {
     footnote: '年份先空着，故事还在继续。',
     stages: [
       {
-        stage: '小学',
-        name: '沙坪三小',
-        nameAlt: 'Shaping No.3 Primary School',
-        note: '很多问题都是在这里开始的，大概比老师预想的还要多。',
-        status: '',
-      },
-      {
         stage: '初中',
-        name: '昆仑学校',
-        nameAlt: 'Kunlun School',
-        note: '中间的一章：科目变多了，好奇心也变多了，也开始发现自己是真的喜欢做东西。',
+        name: '鹤山市昆仑学校',
+        nameAlt: 'Heshan Kunlun School',
+        note: '第一个留在这段旅程里的章节：科目变多了，好奇心也变多了，也开始发现自己是真的喜欢做东西。',
         status: '',
       },
       {
         stage: '高中',
-        name: '鹤山一中',
+        name: '鹤山市第一中学',
         nameAlt: 'Heshan No.1 High School',
         note: '代码、考试和好奇心挤在同一张书桌上——通常还带着截止日期。',
         status: '',

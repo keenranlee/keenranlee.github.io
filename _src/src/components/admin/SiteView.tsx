@@ -22,6 +22,8 @@ import {
 } from '@/lib/site-config';
 import { SOCIAL_ICON_OPTIONS, type SocialId, type SocialLink } from '@/data/socials';
 import { loadAdminSiteConfig, publishAdminSiteConfig } from '@/admin/site';
+import { getToken } from '@/admin/github';
+import { loadStudioPrivateData, saveStudioPrivateData } from '@/admin/private-data';
 import { downloadFile, utcDate } from '@/lib/utils';
 import { AdminPageHead } from '@/components/admin/AdminUI';
 import { SocialIconLink } from '@/components/SocialIcons';
@@ -53,6 +55,9 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [neteaseCookie, setNeteaseCookie] = useState('');
+  const [neteasePrivateSaved, setNeteasePrivateSaved] = useState(false);
+  const [neteasePrivateBusy, setNeteasePrivateBusy] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -71,6 +76,25 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!tokenReady) return;
+    let cancelled = false;
+    void loadStudioPrivateData()
+      .then((data) => {
+        if (cancelled) return;
+        if (data?.netease?.cookie) {
+          setNeteaseCookie(data.netease.cookie);
+          setNeteasePrivateSaved(true);
+        }
+      })
+      .catch(() => {
+        // Private session storage is optional.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tokenReady]);
 
   const updateContact = (index: number, field: 'label' | 'url' | 'handle', value: string) => {
     setConfig((current) => ({
@@ -215,6 +239,41 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
       setError(saveError instanceof Error ? saveError.message : 'Could not publish site settings.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const saveNeteasePrivate = async () => {
+    const token = getToken();
+    if (!token) {
+      notify('Connect GitHub before saving the private NetEase session.', 'error');
+      onOpenSettings();
+      return;
+    }
+    setNeteasePrivateBusy(true);
+    try {
+      const existing = (await loadStudioPrivateData(token)) ?? {};
+      await saveStudioPrivateData(
+        {
+          ...existing,
+          netease: {
+            ...(existing.netease ?? {}),
+            accountName: config.music.accountName,
+            accountUrl: config.music.accountUrl,
+            cookie: neteaseCookie.trim(),
+            updatedAt: new Date().toISOString(),
+          },
+        },
+        token,
+      );
+      setNeteasePrivateSaved(Boolean(neteaseCookie.trim()));
+      notify('NetEase session saved to keenranlee/studio-private.');
+    } catch (privateError) {
+      notify(
+        privateError instanceof Error ? privateError.message : 'Could not save the private session.',
+        'error',
+      );
+    } finally {
+      setNeteasePrivateBusy(false);
     }
   };
 
@@ -429,6 +488,40 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
                 spellCheck={false}
               />
             </label>
+          </div>
+
+          <div className="site-music__private">
+            <span className="eyebrow eyebrow--small">PRIVATE / NETEASE SESSION</span>
+            <p>
+              The public player uses public playlists, so visitors can listen without an account.
+              This cookie is stored only in <code>keenranlee/studio-private</code> for a future
+              backend proxy; the static player does not read it yet.
+            </p>
+            <label className="admin-field">
+              <span className="admin-label">Session cookie (optional)</span>
+              <textarea
+                className="admin-textarea"
+                value={neteaseCookie}
+                onChange={(event) => setNeteaseCookie(event.target.value)}
+                placeholder="MUSIC_U=…; __csrf=…"
+                rows={3}
+                spellCheck={false}
+              />
+            </label>
+            <div className="site-music__private-actions">
+              <button
+                type="button"
+                className="admin-btn admin-btn--tiny admin-btn--ghost"
+                onClick={saveNeteasePrivate}
+                disabled={neteasePrivateBusy}
+              >
+                {neteasePrivateBusy ? <RefreshCw size={12} className="spin" /> : <Save size={12} />}
+                {neteasePrivateBusy ? 'Saving…' : 'Save private session'}
+              </button>
+              <span className="admin-hint">
+                {neteasePrivateSaved ? 'Stored privately' : 'Not stored yet'}
+              </span>
+            </div>
           </div>
 
           <div className="site-playlists">

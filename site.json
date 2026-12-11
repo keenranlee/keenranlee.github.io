@@ -15,8 +15,8 @@
         "key": "x",
         "icon": "x",
         "label": "X / Twitter",
-        "url": "",
-        "handle": "",
+        "url": "https://x.com/keenranlee",
+        "handle": "@keenranlee",
         "color": "#f4f1e7"
       },
       {
@@ -31,8 +31,8 @@
         "key": "tiktok",
         "icon": "tiktok",
         "label": "TikTok",
-        "url": "",
-        "handle": "",
+        "url": "https://www.tiktok.com/@keenranlee",
+        "handle": "@keenranlee",
         "color": "#25F4EE"
       },
       {

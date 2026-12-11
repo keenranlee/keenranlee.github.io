@@ -3851,13 +3851,13 @@ html:lang(zh) .contact__title-accent {
 }
 
 .contact__stamp-core {
-  font-family: var(--font-serif);
-  font-size: 46px;
-  line-height: 1;
-  letter-spacing: -0.08em;
+  font-size: 24px;
+  line-height: 0.8;
+  letter-spacing: -0.06em;
+  color: var(--text);
 }
 
-.contact__stamp-core span {
+.contact__stamp-core .brand-mark__last {
   color: var(--accent);
 }
 
@@ -4377,7 +4377,7 @@ html:lang(zh) .contact__title-accent {
   }
 
   .contact__stamp-core {
-    font-size: 36px;
+    font-size: 20px;
   }
 
   .email-channel {

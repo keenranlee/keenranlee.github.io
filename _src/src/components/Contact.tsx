@@ -7,6 +7,7 @@ import { showToast } from '@/lib/toast';
 import { Magnetic } from '@/components/Magnetic';
 import { Reveal } from '@/components/Reveal';
 import { SocialIconLink } from '@/components/SocialIcons';
+import { BrandMark } from '@/components/BrandMark';
 import { useSocialLinks } from '@/lib/site-config';
 
 export function Contact() {
@@ -94,7 +95,7 @@ export function Contact() {
                   </textPath>
                 </text>
               </svg>
-              <span className="contact__stamp-core">K<span>.</span></span>
+              <BrandMark className="contact__stamp-core" />
             </div>
 
             <div className="contact__nameplate">

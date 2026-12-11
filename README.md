@@ -68,13 +68,18 @@ The editor supports:
 
 ### GitHub sign-in
 
+Normal studio access is **GitHub-only**. Only the `@keenranlee` account is
+allowed; any other account is sent back to the public homepage. The password
+form is no longer shown by default. A hidden emergency form remains at
+`/admin.html?password=1` until OAuth is configured; remove it once GitHub login
+is working.
+
 GitHub's OAuth device-flow endpoints do not allow browser CORS, so the repo
 includes a tiny Cloudflare Worker proxy in `_src/oauth-worker/`. Create a GitHub
 OAuth App with **Device flow** enabled, deploy the Worker, then put the public
 Client ID and Worker URL into `oauth.json` (or use the setup panel on the login
 screen). Once configured, each device signs in with GitHub instead of creating
-a new personal access token. The studio password remains as an emergency
-fallback.
+a new personal access token.
 
 The Worker only forwards the two device-flow requests; it stores no tokens and
 needs no client secret. See `_src/oauth-worker/README.md` for the exact steps.
@@ -86,11 +91,16 @@ repository. The admin reads it into memory on demand with the GitHub token; it
 is not written to localStorage when the private repo is reachable. The public
 site never fetches this repository.
 
+A NetEase session cookie can also be stored there from **Site & music**. Public
+playlists already play for every visitor through the official iframe; the
+cookie is reserved for a future backend proxy and is not read by the static
+player today.
+
 > This is a static site. The studio's password gate is a convenience layer, not server-grade authentication. Treat the GitHub token as the real publishing key. Never commit personal access tokens, `.env` files or passwords.
 
 ## Social links
 
-GitHub, Bilibili and email are live. X and TikTok are intentionally left blank until the exact handles are confirmed. Add, remove and reorder contact channels in **Site & music** in the studio; the same order is used in the hero, contact card and footer. The NetEase account and playlists live in the same panel.
+GitHub, X, Bilibili, TikTok and email are live (`@keenranlee` on both X and TikTok). Add, remove and reorder contact channels in **Site & music** in the studio; the same order is used in the hero, contact card and footer. The NetEase account and playlists live in the same panel.
 
 ## Archive
 

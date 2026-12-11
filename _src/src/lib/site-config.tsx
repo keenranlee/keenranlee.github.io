@@ -47,9 +47,9 @@ export interface SiteConfig {
 
 const DEFAULT_LINKS: SocialConfigItem[] = [
   { key: 'github', icon: 'github', label: 'GitHub', url: 'https://github.com/keenranlee', handle: '@keenranlee', color: '#f4f1e7' },
-  { key: 'x', icon: 'x', label: 'X / Twitter', url: '', handle: '', color: '#f4f1e7' },
+  { key: 'x', icon: 'x', label: 'X / Twitter', url: 'https://x.com/keenranlee', handle: '@keenranlee', color: '#f4f1e7' },
   { key: 'bilibili', icon: 'bilibili', label: 'Bilibili', url: 'https://space.bilibili.com/541864556', handle: '541864556', color: '#FB7299' },
-  { key: 'tiktok', icon: 'tiktok', label: 'TikTok', url: '', handle: '', color: '#25F4EE' },
+  { key: 'tiktok', icon: 'tiktok', label: 'TikTok', url: 'https://www.tiktok.com/@keenranlee', handle: '@keenranlee', color: '#25F4EE' },
   { key: 'email', icon: 'email', label: 'Email', url: 'mailto:keenranlee@yeah.net', handle: 'keenranlee@yeah.net', color: '#b8c7e6' },
 ];
 

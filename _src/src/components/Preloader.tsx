@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useI18n } from '@/i18n';
+import { BrandMark } from '@/components/BrandMark';
 
 interface PreloaderProps {
   skip: boolean;
@@ -77,7 +78,7 @@ export function Preloader({ skip, onDone }: PreloaderProps) {
               animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
               transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
             >
-              K<span>.</span>
+              <BrandMark />
             </motion.div>
             <div className="preloader__status mono">
               <span>{lang === 'yue' ? '砌緊啲像素' : lang === 'zh' ? '正在组装像素' : 'ASSEMBLING PIXELS'}</span>

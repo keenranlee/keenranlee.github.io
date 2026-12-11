@@ -188,6 +188,81 @@ export function SettingsView({
       />
 
       <div className="settings-grid">
+        <section id="translation" className="admin-card settings-translate settings-translate--lead">
+          <div className="admin-card__head">
+            <div>
+              <span className="eyebrow eyebrow--small">TRANSLATION / AI KEY</span>
+              <h2>AI translation key.</h2>
+            </div>
+            <Languages size={18} color="var(--muted)" />
+          </div>
+          <p>
+            Paste your DeepSeek / OpenAI-compatible key here to enable the editor's one-click
+            translation. Without a key, EN ↔ 简中 uses a free fallback; 粵語 needs this key.
+          </p>
+          <div className="settings-translate__grid">
+            <label className="admin-field">
+              <span className="admin-label">API endpoint</span>
+              <input
+                className="admin-input"
+                value={translateEndpoint}
+                onChange={(event) => setTranslateEndpoint(event.target.value)}
+                placeholder="https://api.deepseek.com/chat/completions"
+                spellCheck={false}
+              />
+            </label>
+            <label className="admin-field">
+              <span className="admin-label">Model</span>
+              <input
+                className="admin-input"
+                value={translateModel}
+                onChange={(event) => setTranslateModel(event.target.value)}
+                placeholder="deepseek-chat"
+                spellCheck={false}
+              />
+            </label>
+            <label className="admin-field">
+              <span className="admin-label">API key</span>
+              <span className="password-field">
+                <input
+                  type={showTranslateKey ? 'text' : 'password'}
+                  value={translateKey}
+                  onChange={(event) => setTranslateKey(event.target.value)}
+                  placeholder={translateSaved ? 'Saved — paste a new key to replace it' : 'sk-…'}
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                <button
+                  type="button"
+                  className="password-field__toggle"
+                  onClick={() => setShowTranslateKey((value) => !value)}
+                  aria-label={showTranslateKey ? 'Hide API key' : 'Show API key'}
+                >
+                  {showTranslateKey ? 'HIDE' : 'SHOW'}
+                </button>
+              </span>
+            </label>
+          </div>
+          <div className="settings-translate__actions">
+            <button type="button" className="admin-btn admin-btn--primary" onClick={saveTranslation} disabled={privateBusy}>
+              {privateBusy ? <RefreshCw size={14} className="spin" /> : <KeyRound size={14} />}
+              {privateBusy ? 'Saving…' : 'Save translation settings'}
+            </button>
+            {translateSaved && (
+              <button type="button" className="admin-btn admin-btn--ghost" onClick={removeTranslation}>
+                Remove key
+              </button>
+            )}
+            <span className={`admin-status ${translateSaved ? 'is-online' : 'is-offline'}`}>
+              <span className="status-dot" /> {translateSaved ? 'AI translation ready' : 'Free EN ↔ 简中 fallback'}
+            </span>
+          </div>
+          <p className="admin-hint">
+            With a GitHub token, the key is stored in the private <code>{privateRepoName()}</code> repo
+            and read into memory on demand — not written to localStorage.
+          </p>
+        </section>
+
         <section className="admin-card settings-token">
           <div className="admin-card__head">
             <div>
@@ -305,81 +380,6 @@ export function SettingsView({
             >
               <Download size={14} /> Export drafts
             </button>
-          </section>
-
-          <section className="admin-card settings-translate">
-            <div className="admin-card__head">
-              <div>
-                <span className="eyebrow eyebrow--small">TRANSLATION / AI</span>
-                <h2>One-click translate.</h2>
-              </div>
-              <Languages size={18} color="var(--muted)" />
-            </div>
-            <p>
-              Used only when you press Translate in the editor. Any OpenAI-compatible endpoint works;
-              DeepSeek is the default. The key stays in this browser and is never committed.
-            </p>
-            <label className="admin-field">
-              <span className="admin-label">API endpoint</span>
-              <input
-                className="admin-input"
-                value={translateEndpoint}
-                onChange={(event) => setTranslateEndpoint(event.target.value)}
-                placeholder="https://api.deepseek.com/chat/completions"
-                spellCheck={false}
-              />
-            </label>
-            <label className="admin-field">
-              <span className="admin-label">Model</span>
-              <input
-                className="admin-input"
-                value={translateModel}
-                onChange={(event) => setTranslateModel(event.target.value)}
-                placeholder="deepseek-chat"
-                spellCheck={false}
-              />
-            </label>
-            <label className="admin-field">
-              <span className="admin-label">API key</span>
-              <span className="password-field">
-                <input
-                  type={showTranslateKey ? 'text' : 'password'}
-                  value={translateKey}
-                  onChange={(event) => setTranslateKey(event.target.value)}
-                  placeholder={translateSaved ? 'Saved — paste a new key to replace it' : 'sk-…'}
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-                <button
-                  type="button"
-                  className="password-field__toggle"
-                  onClick={() => setShowTranslateKey((value) => !value)}
-                  aria-label={showTranslateKey ? 'Hide API key' : 'Show API key'}
-                >
-                  {showTranslateKey ? 'HIDE' : 'SHOW'}
-                </button>
-              </span>
-            </label>
-            <div className="settings-translate__actions">
-              <button type="button" className="admin-btn admin-btn--primary" onClick={saveTranslation} disabled={privateBusy}>
-                {privateBusy ? <RefreshCw size={14} className="spin" /> : <KeyRound size={14} />}
-                {privateBusy ? 'Saving…' : 'Save translation settings'}
-              </button>
-              {translateSaved && (
-                <button type="button" className="admin-btn admin-btn--ghost" onClick={removeTranslation}>
-                  Remove key
-                </button>
-              )}
-            </div>
-            <span className={`admin-status ${translateSaved ? 'is-online' : 'is-offline'}`}>
-              <span className="status-dot" /> {translateSaved ? 'AI translation ready' : 'Free EN ↔ 简中 fallback'}
-            </span>
-            <p className="admin-hint">
-              Without a key, English ↔ Simplified Chinese uses a free public translation service.
-              Cantonese translation needs an AI key. With a GitHub token, the key is stored in the
-              private <code>{privateRepoName()}</code> repo and read into memory on demand — not
-              written to localStorage.
-            </p>
           </section>
 
           <section className="admin-card settings-danger">

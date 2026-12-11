@@ -504,11 +504,14 @@
 }
 
 .login-orbit__mark {
-  font-family: var(--font-serif);
-  font-size: 76px;
-  line-height: 1;
-  letter-spacing: -0.07em;
-  color: #b8c7e6;
+  font-size: 42px;
+  line-height: 0.82;
+  letter-spacing: -0.06em;
+  color: var(--text);
+}
+
+.login-orbit__mark .brand-mark__last {
+  color: var(--accent);
 }
 
 .login-visual__center h1 {
@@ -755,6 +758,30 @@
   opacity: 0.6;
 }
 
+.login-owner-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.6;
+}
+
+.login-owner-note svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--accent);
+}
+
+.login-owner-note strong {
+  color: var(--text);
+}
+
 .login-panel__note {
   display: flex;
   align-items: flex-start;
@@ -814,11 +841,14 @@
 }
 
 .sidebar-brand__mark {
+  color: var(--text);
+  font-size: 34px;
+  line-height: 0.8;
+  letter-spacing: -0.06em;
+}
+
+.sidebar-brand__mark .brand-mark__last {
   color: var(--accent);
-  font-family: var(--font-serif);
-  font-size: 40px;
-  line-height: 0.7;
-  letter-spacing: -0.07em;
 }
 
 .sidebar-brand strong {
@@ -2068,6 +2098,16 @@ button.dash-stat:hover {
   line-height: 1.6;
 }
 
+.settings-grid > .settings-translate--lead {
+  grid-column: 1 / -1;
+}
+
+.settings-translate__grid {
+  display: grid;
+  grid-template-columns: 1.25fr 0.65fr 1.1fr;
+  gap: 10px;
+}
+
 .settings-translate .admin-card__head {
   margin-bottom: 8px;
 }
@@ -2086,6 +2126,7 @@ button.dash-stat:hover {
 .settings-translate__actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin: 13px 0 11px;
 }
@@ -2370,6 +2411,22 @@ button.dash-stat:hover {
 .editor-translate__note {
   color: var(--dim);
   font-size: 8px;
+}
+
+.editor-translate__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+  border-radius: 6px;
+  color: var(--accent);
+  font-size: 9px;
+}
+
+.editor-translate__key:hover {
+  background: var(--accent-soft);
 }
 
 .editor-heading {
@@ -3070,6 +3127,48 @@ button.dash-stat:hover {
   grid-column: 1 / -1;
 }
 
+.site-music__private {
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.site-music__private p {
+  margin: 5px 0 9px;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+.site-music__private code {
+  color: var(--accent);
+  font-family: var(--font-mono);
+}
+
+.site-music__private .admin-textarea {
+  width: 100%;
+  min-height: 72px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.site-music__private-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
 .site-music__help {
   margin-top: 14px;
   padding: 10px;
@@ -3552,6 +3651,10 @@ button.dash-stat:hover {
   }
 
   .settings-side {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-translate__grid {
     grid-template-columns: 1fr;
   }
 }

@@ -13,6 +13,12 @@ export interface StudioPrivateData {
     model?: string;
     key?: string;
   };
+  netease?: {
+    accountName?: string;
+    accountUrl?: string;
+    cookie?: string;
+    updatedAt?: string;
+  };
   [key: string]: unknown;
 }
 

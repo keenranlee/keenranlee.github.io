@@ -1,10 +1,10 @@
-import { BookOpen, Compass, GraduationCap, MoveDown, Sprout } from 'lucide-react';
+import { BookOpen, Compass, GraduationCap, MoveDown } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { Reveal } from '@/components/Reveal';
 import { cx } from '@/lib/utils';
 
-const stageIcons = [Sprout, BookOpen, GraduationCap, Compass];
-const stageTones = ['lime', 'iris', 'coral', 'muted'];
+const stageIcons = [BookOpen, GraduationCap, Compass];
+const stageTones = ['iris', 'coral', 'muted'];
 
 export function Journey() {
   const { t } = useI18n();

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { GithubIcon } from '@/components/icons';
+import { BrandMark } from '@/components/BrandMark';
 import { cx } from '@/lib/utils';
 
 export type AdminView = 'dashboard' | 'posts' | 'import' | 'site' | 'settings';
@@ -47,7 +48,7 @@ export function Sidebar({
   return (
     <aside className="studio-sidebar">
       <div className="sidebar-brand">
-        <span className="sidebar-brand__mark">K.</span>
+        <BrandMark className="sidebar-brand__mark" />
         <div>
           <strong>KEENRAN STUDIO</strong>
           <span className="mono">PRIVATE / {editing ? 'EDITING' : 'IDLE'}</span>

@@ -18,7 +18,7 @@ fs.cpSync(path.join(dist, 'assets'), rootAssets, { recursive: true });
 
 // The flag-emoji font and any other public asset folders need to live at the
 // repository root too, otherwise GitHub Pages returns 404 for them.
-for (const dir of ['fonts']) {
+for (const dir of ['fonts', 'flags']) {
   const source = path.join(dist, dir);
   if (!fs.existsSync(source)) continue;
   const target = path.join(repoRoot, dir);
