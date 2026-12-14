@@ -88,8 +88,9 @@ for the exact steps.
 
 ### Translation & NetEase
 
-The translation API key is stored in the admin browser only, from the top
-**AI translation key** card in Settings. Public playlists already play for every
+The translation API key is stored in the admin browser for now, from the top
+**AI translation key** card in Settings; it will move to a translation Worker
+secret when that backend is added. Public playlists already play for every
 visitor through the official iframe. To let visitors play through the owner's
 VIP account, deploy a Meting-API-Serverless Worker with `NETEASE_COOKIE_1` and
 paste its `/api` URL into **Meting / NetEase API URL** in the studio; the widget

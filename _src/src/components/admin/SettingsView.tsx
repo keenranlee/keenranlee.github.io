@@ -198,7 +198,8 @@ export function SettingsView({
             </span>
           </div>
           <p className="admin-hint">
-            The key is stored only in this browser and is never committed to the public site.
+            The key is stored only in this browser for now. When the translation Worker is added,
+            it will move to a Worker secret instead.
           </p>
         </section>
 
