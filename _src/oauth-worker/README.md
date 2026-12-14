@@ -13,7 +13,10 @@ GitHub Pages logs). The token is then stored in the browser exactly like the old
 1. GitHub → Settings → Developer settings → OAuth Apps → **New OAuth App**
 2. Name: `Keenran Studio`
 3. Homepage URL: `https://keenranlee.github.io/`
-4. Authorization callback URL: `https://YOUR-WORKER.workers.dev/callback`
+4. **Redirect URIs** → **Add redirect URI**: `https://YOUR-WORKER.workers.dev/callback`
+   (GitHub's 2026 UI uses “Redirect URIs”, not the old “Authorization callback URL” label;
+   if the creation form only shows name/homepage, register the app and add the Redirect URI
+   in the app settings page afterwards.)
 5. Create the app, then copy the **Client ID** and **Client Secret**.
 
 ## 2. Deploy this Worker
@@ -41,8 +44,8 @@ In Cloudflare → Worker → Settings → Variables and Secrets:
 | `GITHUB_CLIENT_SECRET` | the OAuth App Client Secret (Secret) |
 | `SITE_URL` | `https://keenranlee.github.io` (optional) |
 
-The callback URL shown by `/health` must match the callback URL in the GitHub
-OAuth App exactly.
+The callback URL shown by `/health` must match a Redirect URI in the GitHub
+OAuth App exactly (scheme, host and `/callback` path).
 
 ## 4. Connect the studio
 

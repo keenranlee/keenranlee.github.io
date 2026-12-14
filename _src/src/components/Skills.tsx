@@ -50,13 +50,6 @@ export function Skills() {
           ))}
         </div>
 
-        <Reveal className="skills-learning" delay={0.08}>
-          <span className="skills-learning__label mono">{t.skills.learningLabel}</span>
-          <span className="skills-learning__value serif">{t.skills.learningValue}</span>
-          <span className="skills-learning__mark" aria-hidden="true">
-            ∞
-          </span>
-        </Reveal>
       </div>
     </section>
   );

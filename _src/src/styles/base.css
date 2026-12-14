@@ -1065,10 +1065,14 @@ html[data-theme='light'] .theme-toggle__icon--moon {
 
 .lang-switch__flag--gb {
   background-image: url('/flags/gb.svg');
+  background-size: 168%;
+  background-position: center;
 }
 
 .lang-switch__flag--hk {
   background-image: url('/flags/hk.svg');
+  background-size: 158%;
+  background-position: center;
 }
 
 .lang-switch__flag--cn {

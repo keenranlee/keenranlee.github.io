@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { DraftPost, Post } from '@/types';
 import {
   clearToken,
@@ -27,13 +27,7 @@ import {
   clearTranslateKey,
   getTranslateConfig,
   saveTranslateConfig,
-  setTranslateRuntime,
 } from '@/admin/translate';
-import {
-  loadStudioPrivateData,
-  privateRepoName,
-  saveStudioPrivateData,
-} from '@/admin/private-data';
 import { AdminPageHead, ConfirmDialog } from '@/components/admin/AdminUI';
 import { GithubIcon } from '@/components/icons';
 
@@ -71,28 +65,6 @@ export function SettingsView({
   const [privateBusy, setPrivateBusy] = useState(false);
   const current = getToken();
 
-  useEffect(() => {
-    if (!current) return;
-    let cancelled = false;
-    void loadStudioPrivateData(current)
-      .then((data) => {
-        if (cancelled || !data?.translation) return;
-        const translation = data.translation;
-        if (translation.endpoint) setTranslateEndpoint(translation.endpoint);
-        if (translation.model) setTranslateModel(translation.model);
-        if (translation.key) {
-          setTranslateRuntime(translation);
-          setTranslateSaved(true);
-        }
-      })
-      .catch(() => {
-        // The private repo is optional; local settings still work.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [current]);
-
   const save = async () => {
     if (!tokenInput.trim()) {
       notify('Paste a GitHub token first.', 'error');
@@ -118,53 +90,21 @@ export function SettingsView({
     notify('GitHub token removed from this browser.');
   };
 
-  const saveTranslation = async () => {
+  const saveTranslation = () => {
     if (!translateKey.trim() && !translateSaved) {
       notify('Paste an API key first.', 'error');
       return;
     }
     setPrivateBusy(true);
-    let storedPrivately = false;
     try {
-      if (current) {
-        try {
-          const existing = (await loadStudioPrivateData(current)) ?? {};
-          await saveStudioPrivateData(
-            {
-              ...existing,
-              translation: {
-                endpoint: translateEndpoint.trim(),
-                model: translateModel.trim(),
-                key: translateKey.trim() || existing.translation?.key || '',
-              },
-            },
-            current,
-          );
-          storedPrivately = true;
-        } catch (privateError) {
-          notify(
-            privateError instanceof Error
-              ? `Private repo: ${privateError.message} Falling back to this browser.`
-              : 'Private repo unavailable. Falling back to this browser.',
-            'error',
-          );
-        }
-      }
-      saveTranslateConfig(
-        {
-          endpoint: translateEndpoint,
-          model: translateModel,
-          key: translateKey,
-        },
-        { persistKey: !storedPrivately },
-      );
+      saveTranslateConfig({
+        endpoint: translateEndpoint,
+        model: translateModel,
+        key: translateKey,
+      });
       setTranslateKey('');
       setTranslateSaved(true);
-      notify(
-        storedPrivately
-          ? `Translation settings saved to ${privateRepoName()}.`
-          : 'Translation API settings saved in this browser.',
-      );
+      notify('Translation API settings saved in this browser.');
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Could not save translation settings.', 'error');
     } finally {
@@ -258,8 +198,7 @@ export function SettingsView({
             </span>
           </div>
           <p className="admin-hint">
-            With a GitHub token, the key is stored in the private <code>{privateRepoName()}</code> repo
-            and read into memory on demand — not written to localStorage.
+            The key is stored only in this browser and is never committed to the public site.
           </p>
         </section>
 

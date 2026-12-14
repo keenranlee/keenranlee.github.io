@@ -18,7 +18,7 @@ const en = {
       'Keenran Lee (李鍵宏) — student and developer into Minecraft, web security, badminton, creative development and quantitative finance.',
     blogTitle: 'Notes — Keenran Lee',
     blogDescription:
-      'Longer thoughts on code, physics, security, curiosity and the occasional beautiful mistake.',
+      'Longer thoughts on code, security, curiosity and the occasional beautiful mistake.',
   },
   nav: {
     home: 'Home',
@@ -36,7 +36,7 @@ const en = {
   },
   common: {
     available: 'OPEN TO WEIRD IDEAS',
-    scroll: 'Scroll to explore',
+    scroll: 'Scroll down',
     loading: 'Loading',
     error: 'Something went wrong',
     retry: 'Try again',
@@ -60,54 +60,50 @@ const en = {
     madeWith: 'Hand-built with React, TypeScript & WebGL',
   },
   hero: {
-    kicker: 'STUDENT · DEVELOPER · PROFESSIONAL RABBIT-HOLE DIVER',
+    kicker: 'MINECRAFT · WEB SECURITY · BADMINTON · CREATIVE DEVELOPMENT · QUANT FINANCE',
     title: ['I build digital', 'things that', 'feel alive.'],
     accent: 'feel alive.',
     intro:
-      "I'm Keenran — a student and developer from Guangdong into Minecraft, web security, badminton, creative development and quantitative finance. I turn caffeine, curiosity and code into playful web experiences, algorithms, and worlds that shouldn't fit in a browser.",
-    primaryCta: 'Explore my work',
+      'Keenran, from Guangdong. Interests: Minecraft, web security, badminton, creative development and quantitative finance.',
+    primaryCta: 'See my work',
     secondaryCta: 'Read the notes',
-    scroll: 'Scroll to explore',
+    scroll: 'Scroll down',
     status: 'Currently building this site',
     name: '李鍵宏',
     role: 'Creative developer',
     orbit: 'CREATIVE DEVELOPER · KEENRAN LEE · 李鍵宏 · ',
-    chips: ['TypeScript', 'Python', 'C++', 'WebGL', 'Minecraft'],
+    chips: ['Minecraft', 'Web security', 'Badminton', 'Creative dev', 'Quant finance'],
     note: 'Cantonese / English',
     avatarAlt: "Keenran Lee's GitHub avatar",
   },
   marquee: {
     words: [
-      'CREATIVE DEVELOPMENT',
-      'INTERACTIVE DESIGN',
-      'ALGORITHMS',
-      'WEB SECURITY',
       'MINECRAFT',
-      'PHYSICS SIMULATION',
+      'WEB SECURITY',
       'BADMINTON',
+      'CREATIVE DEVELOPMENT',
       'QUANT FINANCE',
     ],
   },
   about: {
     eyebrow: '01 — ABOUT',
-    title: 'A human-shaped collection of side quests.',
+    title: 'A collection of interests.',
     intro:
-      "I'm Keenran — a student and developer from Guangdong who likes making useful things that don't feel boring. My interests are Minecraft, web security, badminton, creative development and quantitative finance. My happy place is the overlap between code, design and play: web apps with too much motion, algorithms that finally pass, Minecraft plugins, and security rabbit holes.",
+      'Keenran, from Guangdong. Interests: Minecraft, web security, badminton, creative development and quantitative finance. This site is where those threads end up.',
     p2:
-      "I care about craft: the tiny easing curve on a button, the sentence that makes a README readable, the commit that fixes the bug at 2am. I'm currently exploring creative coding, physics simulations, the strange edges of the web — and lately, a little quantitative finance.",
+      'This is a public notebook: projects, notes, small experiments, and whatever else stays here.',
     signature: '— Keenran',
-    nowTitle: 'RIGHT NOW',
+    nowTitle: 'INTERESTS',
     now: [
-      'Building this corner of the internet',
-      'Breaking (and fixing) web security things',
-      'Writing Minecraft plugins',
-      'Playing badminton',
-      'Reading about quantitative finance',
-      'Learning whatever looks fun',
+      'Minecraft',
+      'Web security',
+      'Badminton',
+      'Creative development',
+      'Quantitative finance',
     ],
     localTime: 'MY LOCAL TIME',
     statusTitle: 'STATUS',
-    statusValue: 'Curious, caffeinated, online.',
+    statusValue: 'A few things I keep coming back to.',
     liveFrom: 'live-ish from GitHub',
     stats: {
       repos: 'PUBLIC REPOS',
@@ -170,7 +166,7 @@ const en = {
     ],
     skills: [
       'front-end : React, TypeScript, CSS, WebGL',
-      'logic     : C++, Python, algorithms',
+      'logic     : C++, Python',
       'systems   : Node, PHP, Flask, Linux',
       'play      : Pygame, Minecraft, security toys',
     ],
@@ -187,40 +183,32 @@ const en = {
   },
   skills: {
     eyebrow: '03 — TOOLBOX',
-    title: 'Tools I bend to my will.',
-    intro:
-      'Not a wall of logos. A working set of instruments for turning ideas into things you can click, break and play with.',
+    title: 'A small toolbox.',
+    intro: 'Some tools and materials.',
     categories: [
       {
         name: 'Front-end',
-        blurb: 'Interfaces that move, respond and never feel flat.',
+        blurb: 'Interfaces that move and respond.',
         tools: ['React', 'TypeScript', 'Vite', 'HTML', 'CSS', 'Motion'],
       },
       {
-        name: 'Algorithms',
-        blurb: 'From C++ to complexity analysis — the toolkit I reach for.',
-        tools: ['C++', 'Python', 'Data structures', 'Problem solving', 'Math'],
-      },
-      {
         name: 'Back-end & security',
-        blurb: 'PHP, Flask, Linux, and the joy of taking things apart.',
+        blurb: 'PHP, Flask, Linux, and taking things apart.',
         tools: ['Node.js', 'PHP', 'Flask', 'Linux', 'Git', 'Web security'],
       },
       {
         name: 'Creative & play',
-        blurb: 'WebGL, Canvas, Pygame, Minecraft — code as a toy.',
+        blurb: 'WebGL, Canvas, Pygame, Minecraft.',
         tools: ['WebGL', 'Canvas', 'Pygame', 'Minecraft', 'Java', 'Motion design'],
       },
     ],
-    learningLabel: 'Currently learning',
-    learningValue: 'whatever catches my curiosity next.',
-    footnote: 'You can call me full-stack. I prefer “tries everything”.',
+    footnote: 'A few things on the desk.',
   },
   projects: {
     eyebrow: '04 — SELECTED WORK',
     title: 'Things I made on purpose.',
     intro:
-      'A few projects that ate my weekends and taught me something. Some are useful. Some exist purely because they were fun.',
+      'A few projects that ate my weekends. Some are useful. Some exist purely because they were fun.',
     view: 'View project',
     more: 'More on GitHub',
     featured: 'FEATURED',
@@ -245,7 +233,7 @@ const en = {
     eyebrow: '06 — TOY BOX',
     title: 'Small widgets. Serious play.',
     intro:
-      'A HarmonyOS-inspired shelf of live little machines: NetEase radio, a pocket drum machine and a daily signal. The smaller the widget, the more it wants to be touched.',
+      'A shelf of service-card-style live little machines: NetEase radio, a pocket drum machine and a daily signal. The smaller the widget, the more it wants to be touched.',
     live: 'LIVE WIDGET',
     music: {
       eyebrow: 'WIDGET / NETEASE CLOUD MUSIC',
@@ -290,7 +278,7 @@ const en = {
     eyebrow: '07 — NOTES',
     title: 'A public notebook.',
     intro:
-      'Longer thoughts on code, physics, security and curiosity. Written down when something is worth remembering.',
+      'Longer thoughts on code, security and curiosity. Written down when something is worth remembering.',
     cta: 'Read all notes',
     latest: 'LATEST',
     pinned: 'PINNED',
@@ -303,7 +291,7 @@ const en = {
     title: 'Got a strange idea?',
     accent: 'strange idea?',
     intro:
-      "I'm always up for playful websites, impossible algorithms, Minecraft worlds, or a good problem. The fastest way to reach me is email.",
+      "I'm always up for playful websites, Minecraft worlds, or a good problem. The fastest way to reach me is email.",
     cta: 'Email me',
     handle: 'Copy my handle',
     copied: 'Handle copied',
@@ -317,7 +305,7 @@ const en = {
     eyebrow: 'THE NOTEBOOK / 筆記',
     title: 'Notes from the making.',
     intro:
-      'Longer thoughts on code, physics, security and the strange joy of making things. Written when something is worth remembering.',
+      'Longer thoughts on code, security and the strange joy of making things. Written when something is worth remembering.',
     search: 'Search the notes…',
     allTags: 'All',
     noResultsTitle: 'Nothing here yet.',
@@ -391,7 +379,7 @@ const yue: Dictionary = {
     homeDescription:
       '李鍵宏（Keenran Lee）——學生、開發者，鍾意 Minecraft、網絡安全、羽毛球、創意開發同量化金融。',
     blogTitle: '筆記 — Keenran Lee',
-    blogDescription: '關於程式、物理、安全同好奇心嘅長短句。',
+    blogDescription: '關於程式、安全同好奇心嘅長短句。',
   },
   nav: {
     home: '首頁',
@@ -409,7 +397,7 @@ const yue: Dictionary = {
   },
   common: {
     available: '歡迎古怪念頭',
-    scroll: '向下探索',
+    scroll: '向下滑',
     loading: '載入緊',
     error: '有啲嘢出錯',
     retry: '再試一次',
@@ -433,54 +421,48 @@ const yue: Dictionary = {
     madeWith: '以 React、TypeScript 同 WebGL 手砌',
   },
   hero: {
-    kicker: '學生 · 開發者 · 好奇心重度患者',
+    kicker: 'MINECRAFT · 網絡安全 · 羽毛球 · 創意開發 · 量化金融',
     title: ['我將好奇心', '砌成會呼吸嘅', '數碼世界'],
     accent: '會呼吸',
-    intro:
-      '我係 Keenran，一個來自廣東嘅學生同開發者。平時鍾意 Minecraft、網絡安全、羽毛球、創意開發同量化金融。咖啡因、好奇心同程式碼，喺我手度會變成好玩嘅網站、演算法，同埋一啲本來唔應該塞得入瀏覽器嘅世界。',
+    intro: '我係 Keenran，來自廣東。興趣：Minecraft、網絡安全、羽毛球、創意開發、量化金融。',
     primaryCta: '睇我嘅作品',
     secondaryCta: '讀我嘅筆記',
-    scroll: '向下探索',
+    scroll: '向下滑',
     status: '而家砌緊呢個網站',
     name: '李鍵宏',
     role: '創意開發者',
     orbit: '創意開發者 · KEENRAN LEE · 李鍵宏 · ',
-    chips: ['TypeScript', 'Python', 'C++', 'WebGL', 'Minecraft'],
+    chips: ['Minecraft', '網絡安全', '羽毛球', '創意開發', '量化金融'],
     note: '粵語 / English',
     avatarAlt: 'Keenran Lee 嘅 GitHub 頭像',
   },
   marquee: {
     words: [
-      '創意開發',
-      '互動設計',
-      '演算法',
-      '網絡安全',
       'MINECRAFT',
-      '物理模擬',
+      '網絡安全',
       '羽毛球',
+      '創意開發',
       '量化金融',
     ],
   },
   about: {
     eyebrow: '01 — 關於',
-    title: '一個由支線任務砌成嘅人。',
+    title: '一個由興趣組成嘅角落。',
     intro:
-      '我係 Keenran——一個來自廣東嘅學生同開發者，鍾意整啲實用但又唔會悶嘅嘢。我嘅興趣係 Minecraft、網絡安全、羽毛球、創意開發同量化金融。我最開心嘅時候，係喺程式、設計同玩樂交界處亂咁探索：動畫多到浮誇嘅網站、終於 AC 嘅演算法、Minecraft 插件，仲有網絡安全嘅無底洞。',
-    p2:
-      '我幾執著於細節：按鈕上面嗰條冇人留意嘅 easing curve、令 README 有人睇得落去嘅一句話、凌晨兩點終於修好嗰個 bug 嘅 commit。而家探索緊 creative coding、物理模擬、網絡世界啲奇奇怪怪嘅邊界，仲有最近開始睇少少量化金融。',
+      '我係 Keenran，來自廣東。興趣係 Minecraft、網絡安全、羽毛球、創意開發同量化金融。呢個網站放相關嘅專案同筆記。',
+    p2: '呢度係一本公開筆記本：專案、文章、小實驗，同埋其他最後留低嘅嘢。',
     signature: '— 鍵宏',
-    nowTitle: '而家做緊',
+    nowTitle: '興趣',
     now: [
-      '砌緊呢個網絡角落',
-      '拆開（再整返好）網絡安全嘅嘢',
-      '寫 Minecraft 插件',
-      '打羽毛球',
-      '睇緊量化金融嘅嘢',
-      '學緊啲睇落好玩嘅新嘢',
+      'Minecraft',
+      '網絡安全',
+      '羽毛球',
+      '創意開發',
+      '量化金融',
     ],
     localTime: '我嘅本地時間',
     statusTitle: '狀態',
-    statusValue: '好奇心滿格，咖啡因續命中，上線中。',
+    statusValue: 'Minecraft、網絡安全、羽毛球、創意開發、量化金融。',
     liveFrom: 'GitHub 實時數據',
     stats: {
       repos: '公開專案',
@@ -492,7 +474,7 @@ const yue: Dictionary = {
     },
   },
   journey: {
-    eyebrow: '02 — 學習',
+    eyebrow: '02 — 校園',
     title: '行到嚟呢度嘅路。',
     intro: '幾個課室、一份好長嘅好奇心，仲有一格留白等緊個名。',
     yearLabel: '年份 / —',
@@ -542,7 +524,7 @@ const yue: Dictionary = {
     ],
     skills: [
       '前端：React、TypeScript、CSS、WebGL',
-      '邏輯：C++、Python、演算法',
+      '邏輯：C++、Python',
       '系統：Node、PHP、Flask、Linux',
       '玩樂：Pygame、Minecraft、安全玩具',
     ],
@@ -559,40 +541,32 @@ const yue: Dictionary = {
   },
   skills: {
     eyebrow: '03 — 工具箱',
-    title: '我玩得掂嘅工具。',
-    intro:
-      '呢度冇一排排 logo，只有一套我真係會用嘅工具——將念頭變成撳得、拆得、玩得嘅嘢。',
+    title: '一個細細嘅工具箱。',
+    intro: '一啲工具同材料。',
     categories: [
       {
         name: '前端',
-        blurb: '會動、會回應、唔會死板嘅介面。',
+        blurb: '會動、會回應嘅介面。',
         tools: ['React', 'TypeScript', 'Vite', 'HTML', 'CSS', 'Motion'],
       },
       {
-        name: '演算法',
-        blurb: '由 C++ 到複雜度分析，我平時真係會用嘅工具箱。',
-        tools: ['C++', 'Python', 'Data structures', 'Problem solving', 'Math'],
-      },
-      {
         name: '後端與安全',
-        blurb: 'PHP、Flask、Linux，同埋拆完再修好嘅樂趣。',
+        blurb: 'PHP、Flask、Linux，同埋拆完再修好。',
         tools: ['Node.js', 'PHP', 'Flask', 'Linux', 'Git', 'Web security'],
       },
       {
         name: '創意與遊戲',
-        blurb: 'WebGL、Canvas、Pygame、Minecraft——用程式整玩具。',
+        blurb: 'WebGL、Canvas、Pygame、Minecraft。',
         tools: ['WebGL', 'Canvas', 'Pygame', 'Minecraft', 'Java', 'Motion design'],
       },
     ],
-    learningLabel: '而家學緊',
-    learningValue: '下一個令我一頭栽進去嘅問題。',
-    footnote: '你可以叫我全棧，但我比較鍾意「乜都試」。',
+    footnote: '枱邊嘅一啲工具。',
   },
   projects: {
     eyebrow: '04 — 精選作品',
     title: '我特登砌出嚟嘅嘢。',
     intro:
-      '幾個食咗我週末、又令我學到嘢嘅專案。有啲好實用，有啲純粹因為好玩。',
+      '幾個食咗我週末嘅專案。有啲好實用，有啲純粹因為好玩。',
     view: '睇專案',
     more: '喺 GitHub 睇更多',
     featured: '精選',
@@ -617,7 +591,7 @@ const yue: Dictionary = {
     eyebrow: '06 — 玩物',
     title: '細細粒嘅玩具，大大嘅樂趣。',
     intro:
-      '一排似 HarmonyOS 服務卡片嘅小工具：網易雲電台、口袋鼓機，同每日訊號。widget 越細粒，越令人想㩒下佢。',
+      '一排服務卡片風格嘅小工具：網易雲電台、口袋鼓機，同每日訊號。widget 越細粒，越令人想㩒下佢。',
     live: '即時小工具',
     music: {
       eyebrow: '小工具 / 網易雲音樂',
@@ -662,7 +636,7 @@ const yue: Dictionary = {
     eyebrow: '07 — 筆記',
     title: '一本公開嘅筆記本。',
     intro:
-      '關於程式、物理、安全同好奇心嘅長短句。寫低啲值得記住嘅嘢。',
+      '關於程式、安全同好奇心嘅長短句。寫低啲值得記住嘅嘢。',
     cta: '睇晒所有筆記',
     latest: '最新',
     pinned: '置頂',
@@ -675,7 +649,7 @@ const yue: Dictionary = {
     title: '有咩奇思妙想？',
     accent: '奇思妙想？',
     intro:
-      '好玩嘅網站、離譜嘅演算法、Minecraft 世界，或者一個值得諗嘅問題——都歡迎搵我傾。最快嘅方法係 email。',
+      '好玩嘅網站、Minecraft 世界，或者一個值得諗嘅問題——都歡迎搵我傾。最快嘅方法係 email。',
     cta: '寄個 email 畀我',
     handle: '複製我嘅用戶名',
     copied: '用戶名已複製',
@@ -688,7 +662,7 @@ const yue: Dictionary = {
   blog: {
     eyebrow: '筆記本 / THE NOTEBOOK',
     title: '寫低啲諗法。',
-    intro: '用程式、物理、安全同好奇心寫成嘅長短句。',
+    intro: '用程式、安全同好奇心寫成嘅長短句。',
     search: '搵下筆記…',
     allTags: '全部',
     noResultsTitle: '呢度暫時乜都冇。',

@@ -162,7 +162,6 @@ function FeaturedPost({ post }: { post: Post }) {
           style={{ ...coverStyle(post.cover), ...viewTransitionStyle(coverNames.cover) }}
         >
           <span className="blog-featured__label mono">{t.blog.featuredLabel} / {formatDate(post.date, lang)}</span>
-          <span className="blog-featured__art-mark serif">K.</span>
           <span className="blog-featured__cover-note mono">KEENRAN / NOTEBOOK</span>
         </div>
         <div className="blog-featured__body">
@@ -523,7 +522,6 @@ function ArticleView({ slug }: { slug: string }) {
               aria-label={translation.title}
             >
               <span className="article-cover__label mono">KEENRAN / NOTES / {post.date.slice(0, 4)}</span>
-              <span className="article-cover__mark serif">K.</span>
               <span className="article-cover__slug mono">{post.slug}</span>
             </div>
 

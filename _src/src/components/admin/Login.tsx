@@ -212,9 +212,11 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
             {setupOpen && (
               <div className="login-oauth-setup">
                 <p>
-                  Create an OAuth App with the callback URL set to
-                  <code> https://your-worker.workers.dev/callback</code>, deploy the included
-                  Worker with the Client ID + Secret, then paste the public values here.
+                  Create an OAuth App and add
+                  <code> https://your-worker.workers.dev/callback</code> under
+                  <strong> Redirect URIs</strong> (the 2026 name for the old callback field),
+                  deploy the included Worker with the Client ID + Secret, then paste the public
+                  values here.
                 </p>
                 <p>
                   You click <strong>Authorize</strong> on github.com once. No code is typed.

@@ -3137,48 +3137,6 @@ button.dash-stat:hover {
   grid-column: 1 / -1;
 }
 
-.site-music__private {
-  margin-top: 14px;
-  padding: 12px;
-  border: 1px dashed var(--line-strong);
-  border-radius: 10px;
-  background: var(--surface);
-}
-
-.site-music__private p {
-  margin: 5px 0 9px;
-  color: var(--muted);
-  font-size: 10.5px;
-  line-height: 1.55;
-}
-
-.site-music__private code {
-  color: var(--accent);
-  font-family: var(--font-mono);
-}
-
-.site-music__private .admin-textarea {
-  width: 100%;
-  min-height: 72px;
-  padding: 9px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--bg-2);
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 1.5;
-  resize: vertical;
-}
-
-.site-music__private-actions {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  flex-wrap: wrap;
-  margin-top: 8px;
-}
-
 .site-music__help {
   margin-top: 14px;
   padding: 10px;

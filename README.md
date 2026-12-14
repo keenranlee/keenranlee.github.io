@@ -17,7 +17,7 @@ A trilingual (English + Cantonese + Simplified Mandarin) personal website, noteb
 - A journal-style blog with a pinned-note carousel, tags, search, reading progress, TOC, KaTeX, Mermaid and copyable code.
 - Editable contact channels: add, remove and reorder GitHub, X, Bilibili, TikTok, email or any custom link.
 - A private studio with direct editing on the rendered article, local cover upload, a unified image / video / attachment inserter, Word (`.docx`) drag-and-drop import, one-click AI translation and site/music settings.
-- Optional GitHub device-flow sign-in and a private `studio-private` repository for translation secrets and other non-public data.
+- Optional GitHub redirect sign-in, browser-local translation settings, and a Meting API mode for shared NetEase playback.
 - The published site is built into the repository root; the React/TypeScript source lives in `_src/`.
 
 ## Stack
@@ -82,23 +82,21 @@ URL into `oauth.json` (or use the setup panel on the login screen). After that,
 clicking **Continue with GitHub** redirects to GitHub, you authorise once, and
 come back signed in. No code is typed.
 
-The Worker only forwards the two device-flow requests; it stores no tokens and
-needs no client secret. See `_src/oauth-worker/README.md` for the exact steps.
+The Worker exchanges the OAuth code with GitHub using a client secret stored only
+in Cloudflare; it never stores or logs tokens. See `_src/oauth-worker/README.md`
+for the exact steps.
 
-### Private data
+### Translation & NetEase
 
-The translation API key can be saved to the private `keenranlee/studio-private`
-repository. The admin reads it into memory on demand with the GitHub token; it
-is not written to localStorage when the private repo is reachable. The public
-site never fetches this repository.
-
-A NetEase session cookie can also be stored there from **Site & music**. Public
-playlists already play for every visitor through the official iframe. To let
-visitors play through the owner's VIP account, deploy a Meting-API-Serverless
-Worker with `NETEASE_COOKIE_1` and paste its `/api` URL into **Meting / NetEase
-API URL** in the studio; the widget then switches from the public iframe to the
-private-account player. Sharing a VIP cookie has account and terms-of-service
-risks, so keep `METING_TOKEN` and the referrer allow-list configured.
+The translation API key is stored in the admin browser only, from the top
+**AI translation key** card in Settings. Public playlists already play for every
+visitor through the official iframe. To let visitors play through the owner's
+VIP account, deploy a Meting-API-Serverless Worker with `NETEASE_COOKIE_1` and
+paste its `/api` URL into **Meting / NetEase API URL** in the studio; the widget
+then switches from the public iframe to the private-account player. Sharing a
+VIP cookie has account and terms-of-service risks, so keep `METING_TOKEN` and
+the referrer allow-list configured. The NetEase cookie lives only in the Worker
+secret, not in a separate data repository.
 
 > This is a static site. The studio's password gate is a convenience layer, not server-grade authentication. Treat the GitHub token as the real publishing key. Never commit personal access tokens, `.env` files or passwords.
 
