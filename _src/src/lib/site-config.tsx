@@ -23,6 +23,7 @@ export interface MusicConfig {
   accountName: string;
   accountUrl: string;
   apiUrl: string;
+  apiToken: string;
   activePlaylistId: string;
   playlists: MusicPlaylistConfig[];
 }
@@ -64,6 +65,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     accountName: '',
     accountUrl: '',
     apiUrl: '',
+    apiToken: '',
     activePlaylistId: '13646500759',
     playlists: [
       { id: '13646500759', name: 'After Hours', note: 'Low light, warm headphones.' },
@@ -189,6 +191,7 @@ export function normalizeSiteConfig(input: unknown): SiteConfig {
       accountUrl:
         typeof music.accountUrl === 'string' ? music.accountUrl.trim() : defaults.music.accountUrl,
       apiUrl: typeof music.apiUrl === 'string' ? music.apiUrl.trim() : defaults.music.apiUrl,
+      apiToken: typeof music.apiToken === 'string' ? music.apiToken.trim() : defaults.music.apiToken,
       activePlaylistId:
         typeof music.activePlaylistId === 'string' && playlists.some((item) => item.id === music.activePlaylistId)
           ? music.activePlaylistId

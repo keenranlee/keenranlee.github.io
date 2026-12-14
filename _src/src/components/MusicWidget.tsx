@@ -13,6 +13,18 @@ interface MetingTrack {
   duration?: number;
 }
 
+async function metingAuth(secret: string, message: string) {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-1' },
+    false,
+    ['sign'],
+  );
+  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message));
+  return [...new Uint8Array(signature)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
 export function MusicWidget() {
   const { t } = useI18n();
   const { config } = useSiteConfig();
@@ -38,6 +50,7 @@ export function MusicWidget() {
   );
 
   const apiUrl = config.music.apiUrl;
+  const apiToken = config.music.apiToken;
   const playerSrc = active
     ? `https://music.163.com/outchain/player?type=0&id=${encodeURIComponent(active.id)}&auto=1&height=430`
     : '';
@@ -57,27 +70,29 @@ export function MusicWidget() {
     let cancelled = false;
     setApiLoading(true);
     setApiError('');
-    fetch(`${apiUrl}?server=netease&type=playlist&id=${encodeURIComponent(active.id)}`)
-      .then((response) => {
+    void (async () => {
+      try {
+        const params = new URLSearchParams({ server: 'netease', type: 'playlist', id: active.id });
+        if (apiToken) params.set('auth', await metingAuth(apiToken, `neteaseplaylist${active.id}`));
+        const response = await fetch(`${apiUrl}?${params.toString()}`);
         if (!response.ok) throw new Error(`Meting API returned ${response.status}.`);
-        return response.json();
-      })
-      .then((data) => {
+        const data = await response.json();
         if (cancelled) return;
         const list = Array.isArray(data) ? (data as MetingTrack[]).filter((track) => track.url) : [];
         setTracks(list);
         if (!list.length) setApiError('No playable tracks returned. Check the playlist and cookie.');
-      })
-      .catch((error) => {
-        if (!cancelled) setApiError(error instanceof Error ? error.message : 'Could not load the private player.');
-      })
-      .finally(() => {
+      } catch (error) {
+        if (!cancelled) {
+          setApiError(error instanceof Error ? error.message : 'Could not load the private player.');
+        }
+      } finally {
         if (!cancelled) setApiLoading(false);
-      });
+      }
+    })();
     return () => {
       cancelled = true;
     };
-  }, [apiUrl, loaded, active]);
+  }, [apiUrl, apiToken, loaded, active]);
 
   const playTrack = (index: number) => {
     setTrackIndex(index);

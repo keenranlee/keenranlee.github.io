@@ -158,7 +158,7 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
     });
   };
 
-  const updateMusic = (field: 'accountName' | 'accountUrl' | 'apiUrl', value: string) => {
+  const updateMusic = (field: 'accountName' | 'accountUrl' | 'apiUrl' | 'apiToken', value: string) => {
     setConfig((current) => ({ ...current, music: { ...current.music, [field]: value } }));
   };
 
@@ -500,6 +500,20 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
               <span className="admin-hint">
                 Point this at a deployed Meting-API-Serverless Worker with your NetEase cookie to
                 let visitors play through your account. <a href="https://github.com/Warma10032/Meting-API-Serverless" target="_blank" rel="noreferrer">Deploy guide ↗</a>
+              </span>
+            </label>
+            <label className="admin-field site-music__api">
+              <span className="admin-label">Meting API auth token (optional)</span>
+              <input
+                className="admin-input"
+                value={config.music.apiToken}
+                onChange={(event) => updateMusic('apiToken', event.target.value)}
+                placeholder="METING_TOKEN value, if you set one"
+                spellCheck={false}
+              />
+              <span className="admin-hint">
+                Used to sign playlist requests with HMAC-SHA1. It is public in site.json; the real
+                protection is the Worker's referrer allow-list.
               </span>
             </label>
           </div>

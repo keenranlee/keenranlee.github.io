@@ -49,6 +49,7 @@
     "accountName": "",
     "accountUrl": "",
     "apiUrl": "",
+    "apiToken": "",
     "activePlaylistId": "13646500759",
     "playlists": [
       {
