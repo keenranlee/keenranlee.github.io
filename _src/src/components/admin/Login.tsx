@@ -2,9 +2,6 @@ import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
-  Check,
-  Copy,
-  ExternalLink,
   Eye,
   EyeOff,
   LockKeyhole,
@@ -15,10 +12,9 @@ import { clearToken, saveToken, verifyToken } from '@/admin/github';
 import {
   loadOAuthConfig,
   oauthConfigured,
-  pollDeviceToken,
+  oauthLoginUrl,
+  readOAuthResult,
   saveOAuthConfig,
-  startDeviceFlow,
-  type DeviceCode,
   type OAuthConfig,
 } from '@/admin/oauth';
 import { GithubIcon } from '@/components/icons';
@@ -35,12 +31,46 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
   const [oauth, setOauth] = useState<OAuthConfig | null>(null);
   const [oauthBusy, setOauthBusy] = useState(false);
   const [oauthError, setOauthError] = useState<string | null>(null);
-  const [device, setDevice] = useState<DeviceCode | null>(null);
-  const [copiedCode, setCopiedCode] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
   const [clientIdInput, setClientIdInput] = useState('');
   const [proxyInput, setProxyInput] = useState('');
   const showPassword = new URLSearchParams(window.location.search).get('password') === '1';
+
+  const finishOauth = async (token: string) => {
+    setOauthBusy(true);
+    setOauthError(null);
+    try {
+      const info = await verifyToken(token);
+      if (info.login !== 'keenranlee') {
+        clearToken();
+        setOauthError('This GitHub account is not @keenranlee. Redirecting to the public site…');
+        window.setTimeout(() => {
+          window.location.href = '/';
+        }, 1600);
+        return;
+      }
+      if (!info.scopes.includes('repo')) {
+        throw new Error('GitHub did not grant repository access. Re-authorize and allow the repo scope.');
+      }
+      saveToken(token, true);
+      if (!beginSession()) throw new Error('Your browser blocked session storage.');
+      setSuccess(true);
+      window.setTimeout(onSuccess, 420);
+    } catch (oauthFailure) {
+      const message = oauthFailure instanceof Error ? oauthFailure.message : 'GitHub sign-in failed.';
+      if (/belongs to|not keenranlee/i.test(message)) {
+        clearToken();
+        setOauthError('This GitHub account is not @keenranlee. Redirecting to the public site…');
+        window.setTimeout(() => {
+          window.location.href = '/';
+        }, 1600);
+      } else {
+        setOauthError(message);
+      }
+    } finally {
+      setOauthBusy(false);
+    }
+  };
 
   useEffect(() => {
     void loadOAuthConfig().then((config) => {
@@ -49,6 +79,11 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
       setProxyInput(config.proxyUrl);
       if (!oauthConfigured(config)) setSetupOpen(true);
     });
+
+    const result = readOAuthResult();
+    if (result.error) setOauthError(result.error);
+    if (result.token) void finishOauth(result.token);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const submit = async (event: React.FormEvent) => {
@@ -90,57 +125,13 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
     }
   };
 
-  const startGithub = async () => {
+  const startGithub = () => {
     if (!oauthConfigured(oauth)) {
       setSetupOpen(true);
       return;
     }
-    if (oauthBusy) return;
-    setOauthBusy(true);
     setOauthError(null);
-    setError(null);
-    try {
-      const nextDevice = await startDeviceFlow(oauth!);
-      setDevice(nextDevice);
-      const token = await pollDeviceToken(oauth!, nextDevice);
-      const info = await verifyToken(token);
-      if (info.login !== 'keenranlee') {
-        clearToken();
-        setOauthError('This GitHub account is not @keenranlee. Redirecting to the public site…');
-        window.setTimeout(() => {
-          window.location.href = '/';
-        }, 1600);
-        return;
-      }
-      if (!info.scopes.includes('repo')) {
-        throw new Error('GitHub did not grant repository access. Re-authorize and allow the repo scope.');
-      }
-      saveToken(token, true);
-      if (!beginSession()) throw new Error('Your browser blocked session storage.');
-      setSuccess(true);
-      window.setTimeout(onSuccess, 420);
-    } catch (oauthFailure) {
-      const message = oauthFailure instanceof Error ? oauthFailure.message : 'GitHub sign-in failed.';
-      if (/belongs to|not keenranlee/i.test(message)) {
-        clearToken();
-        setOauthError('This GitHub account is not @keenranlee. Redirecting to the public site…');
-        window.setTimeout(() => {
-          window.location.href = '/';
-        }, 1600);
-      } else {
-        setOauthError(message);
-      }
-      setDevice(null);
-    } finally {
-      setOauthBusy(false);
-    }
-  };
-
-  const copyDeviceCode = async () => {
-    if (!device) return;
-    await navigator.clipboard?.writeText(device.user_code);
-    setCopiedCode(true);
-    window.setTimeout(() => setCopiedCode(false), 1800);
+    window.location.href = oauthLoginUrl(oauth!);
   };
 
   return (
@@ -201,7 +192,7 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
               disabled={oauthBusy || success}
             >
               <GithubIcon size={15} />
-              {oauthBusy ? 'Waiting for GitHub…' : 'Continue with GitHub'}
+              {oauthBusy ? 'Verifying GitHub…' : 'Continue with GitHub'}
             </button>
             <button
               type="button"
@@ -210,26 +201,6 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
             >
               {oauthConfigured(oauth) ? 'GitHub login settings' : 'Set up GitHub login'}
             </button>
-
-            {device && (
-              <div className="login-device">
-                <p>
-                  Open{' '}
-                  <a href={device.verification_uri} target="_blank" rel="noreferrer">
-                    {device.verification_uri} <ExternalLink size={11} />
-                  </a>{' '}
-                  and enter:
-                </p>
-                <strong className="login-device__code">{device.user_code}</strong>
-                <button type="button" className="admin-btn admin-btn--tiny admin-btn--ghost" onClick={copyDeviceCode}>
-                  {copiedCode ? <Check size={12} /> : <Copy size={12} />}
-                  {copiedCode ? 'Copied' : 'Copy code'}
-                </button>
-                <span className="login-device__wait mono">
-                  <span className="status-dot" /> Waiting for GitHub authorization…
-                </span>
-              </div>
-            )}
 
             {oauthError && (
               <p className="admin-error" role="alert">
@@ -241,8 +212,12 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
             {setupOpen && (
               <div className="login-oauth-setup">
                 <p>
-                  Create a GitHub OAuth App with Device Flow enabled, deploy the included Worker,
-                  then paste both values. They are public configuration, not secrets.
+                  Create an OAuth App with the callback URL set to
+                  <code> https://your-worker.workers.dev/callback</code>, deploy the included
+                  Worker with the Client ID + Secret, then paste the public values here.
+                </p>
+                <p>
+                  You click <strong>Authorize</strong> on github.com once. No code is typed.
                 </p>
                 <label className="admin-field">
                   <span className="admin-label">OAuth Client ID</span>
@@ -326,8 +301,9 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
             <p className="login-owner-note">
               <GithubIcon size={14} aria-hidden="true" />
               <span>
-                Only the <strong>@keenranlee</strong> GitHub account can open this studio. After
-                authorization, every studio feature is available — no PAT to copy.
+                Only the <strong>@keenranlee</strong> GitHub account can open this studio. Click
+                Continue with GitHub, approve once, and every studio feature is available — no PAT
+                to copy.
               </span>
             </p>
           )}

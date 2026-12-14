@@ -3063,6 +3063,16 @@ button.dash-stat:hover {
   margin-top: 18px;
 }
 
+.site-music__api {
+  grid-column: 1 / -1;
+}
+
+.site-music__api .admin-hint a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .site-playlists {
   margin-top: 18px;
   padding-top: 14px;

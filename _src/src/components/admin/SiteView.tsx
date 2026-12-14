@@ -158,7 +158,7 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
     });
   };
 
-  const updateMusic = (field: 'accountName' | 'accountUrl', value: string) => {
+  const updateMusic = (field: 'accountName' | 'accountUrl' | 'apiUrl', value: string) => {
     setConfig((current) => ({ ...current, music: { ...current.music, [field]: value } }));
   };
 
@@ -487,6 +487,20 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
                 placeholder="https://music.163.com/#/user/home?id=…"
                 spellCheck={false}
               />
+            </label>
+            <label className="admin-field site-music__api">
+              <span className="admin-label">Meting / NetEase API URL (optional)</span>
+              <input
+                className="admin-input"
+                value={config.music.apiUrl}
+                onChange={(event) => updateMusic('apiUrl', event.target.value)}
+                placeholder="https://your-meting.workers.dev/api"
+                spellCheck={false}
+              />
+              <span className="admin-hint">
+                Point this at a deployed Meting-API-Serverless Worker with your NetEase cookie to
+                let visitors play through your account. <a href="https://github.com/Warma10032/Meting-API-Serverless" target="_blank" rel="noreferrer">Deploy guide ↗</a>
+              </span>
             </label>
           </div>
 

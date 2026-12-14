@@ -3,14 +3,6 @@ export interface OAuthConfig {
   proxyUrl: string;
 }
 
-export interface DeviceCode {
-  device_code: string;
-  user_code: string;
-  verification_uri: string;
-  expires_in: number;
-  interval: number;
-}
-
 const CLIENT_KEY = 'keenran-oauth-client-id';
 const PROXY_KEY = 'keenran-oauth-proxy';
 
@@ -49,63 +41,18 @@ export async function loadOAuthConfig(): Promise<OAuthConfig> {
   };
 }
 
-async function postProxy<T>(proxyUrl: string, path: string, body: Record<string, string>): Promise<T> {
-  const response = await fetch(`${proxyUrl}${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify(body),
-  });
-  const payload = (await response.json().catch(() => null)) as
-    | (T & { error?: string; error_description?: string })
-    | null;
-  if (!response.ok || !payload) {
-    throw new Error(payload?.error_description || payload?.error || `OAuth proxy returned ${response.status}.`);
-  }
-  return payload;
-}
-
-export async function startDeviceFlow(config: OAuthConfig): Promise<DeviceCode> {
+export function oauthLoginUrl(config: OAuthConfig) {
   if (!oauthConfigured(config)) throw new Error('GitHub login is not configured yet.');
-  const payload = await postProxy<DeviceCode & { error?: string; error_description?: string }>(
-    config.proxyUrl,
-    '/device/code',
-    {
-      client_id: config.clientId,
-      scope: 'repo read:user',
-    },
-  );
-  if (!payload.device_code || !payload.user_code) {
-    throw new Error(payload.error_description || payload.error || 'GitHub did not return a device code.');
-  }
-  return payload;
+  return `${config.proxyUrl}/login`;
 }
 
-const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
-
-export async function pollDeviceToken(config: OAuthConfig, device: DeviceCode): Promise<string> {
-  let interval = Math.max(5, device.interval || 5);
-  const deadline = Date.now() + Math.max(30, device.expires_in || 900) * 1000;
-  while (Date.now() < deadline) {
-    await sleep(interval * 1000);
-    const payload = await postProxy<{
-      access_token?: string;
-      token_type?: string;
-      scope?: string;
-      error?: string;
-      error_description?: string;
-      interval?: number;
-    }>(config.proxyUrl, '/device/token', {
-      client_id: config.clientId,
-      device_code: device.device_code,
-      grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
-    });
-    if (payload.access_token) return payload.access_token;
-    if (payload.error === 'authorization_pending') continue;
-    if (payload.error === 'slow_down') {
-      interval = Math.max(interval + 5, payload.interval ?? interval + 5);
-      continue;
-    }
-    throw new Error(payload.error_description || payload.error || 'GitHub authorization failed.');
+export function readOAuthResult(): { token?: string; error?: string } {
+  if (typeof window === 'undefined') return {};
+  const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const token = params.get('oauth_token') ?? undefined;
+  const error = params.get('oauth_error') ?? undefined;
+  if (token || error) {
+    window.history.replaceState({}, '', `${window.location.pathname}${window.location.search}`);
   }
-  throw new Error('The GitHub code expired. Start again.');
+  return { token, error };
 }

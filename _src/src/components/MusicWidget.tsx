@@ -1,8 +1,17 @@
 import { Disc3, ExternalLink, Headphones, Play, Radio, Sparkles } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@/i18n';
 import { useSiteConfig } from '@/lib/site-config';
 import { cx } from '@/lib/utils';
+
+interface MetingTrack {
+  name?: string;
+  title?: string;
+  artist?: string;
+  author?: string;
+  url?: string;
+  duration?: number;
+}
 
 export function MusicWidget() {
   const { t } = useI18n();
@@ -10,6 +19,11 @@ export function MusicWidget() {
   const playlists = config.music.playlists;
   const [selectedId, setSelectedId] = useState(config.music.activePlaylistId || playlists[0]?.id || '');
   const [loaded, setLoaded] = useState(false);
+  const [tracks, setTracks] = useState<MetingTrack[]>([]);
+  const [trackIndex, setTrackIndex] = useState(0);
+  const [apiLoading, setApiLoading] = useState(false);
+  const [apiError, setApiError] = useState('');
+  const audioRef = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
     if (!playlists.some((playlist) => playlist.id === selectedId)) {
@@ -23,11 +37,56 @@ export function MusicWidget() {
     [playlists, selectedId],
   );
 
+  const apiUrl = config.music.apiUrl;
   const playerSrc = active
-    ? `https://music.163.com/outchain/player?type=0&id=${encodeURIComponent(active.id)}&auto=0&height=430`
+    ? `https://music.163.com/outchain/player?type=0&id=${encodeURIComponent(active.id)}&auto=1&height=430`
     : '';
   const playlistUrl = active ? `https://music.163.com/playlist?id=${encodeURIComponent(active.id)}` : '';
   const accountUrl = config.music.accountUrl;
+  const currentTrack = tracks[trackIndex];
+
+  useEffect(() => {
+    setTracks([]);
+    setTrackIndex(0);
+    setLoaded(false);
+    setApiError('');
+  }, [active?.id, apiUrl]);
+
+  useEffect(() => {
+    if (!apiUrl || !loaded || !active) return;
+    let cancelled = false;
+    setApiLoading(true);
+    setApiError('');
+    fetch(`${apiUrl}?server=netease&type=playlist&id=${encodeURIComponent(active.id)}`)
+      .then((response) => {
+        if (!response.ok) throw new Error(`Meting API returned ${response.status}.`);
+        return response.json();
+      })
+      .then((data) => {
+        if (cancelled) return;
+        const list = Array.isArray(data) ? (data as MetingTrack[]).filter((track) => track.url) : [];
+        setTracks(list);
+        if (!list.length) setApiError('No playable tracks returned. Check the playlist and cookie.');
+      })
+      .catch((error) => {
+        if (!cancelled) setApiError(error instanceof Error ? error.message : 'Could not load the private player.');
+      })
+      .finally(() => {
+        if (!cancelled) setApiLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [apiUrl, loaded, active]);
+
+  const playTrack = (index: number) => {
+    setTrackIndex(index);
+    window.setTimeout(() => {
+      void audioRef.current?.play().catch(() => {
+        // The native controls remain available if autoplay is blocked.
+      });
+    }, 40);
+  };
 
   return (
     <article className="toy-card music-widget">
@@ -107,17 +166,58 @@ export function MusicWidget() {
       {!active && <p className="music-widget__empty">{t.toys.music.empty}</p>}
 
       {loaded && active && (
-        <div className="music-widget__frame">
-          <iframe
-            key={active.id}
-            src={playerSrc}
-            height={430}
-            title={`${active.name} — NetEase Cloud Music`}
-            loading="lazy"
-            allow="autoplay; encrypted-media"
-            referrerPolicy="no-referrer-when-downgrade"
-          />
-        </div>
+        apiUrl ? (
+          <div className="music-widget__api">
+            {apiLoading && <p className="music-widget__api-state mono">LOADING TRACKS…</p>}
+            {apiError && (
+              <p className="music-widget__api-state is-error">
+                {apiError}{' '}
+                {playlistUrl && (
+                  <a href={playlistUrl} target="_blank" rel="noreferrer">Open playlist <ExternalLink size={10} /></a>
+                )}
+              </p>
+            )}
+            {tracks.length > 0 && (
+              <>
+                <audio
+                  ref={audioRef}
+                  className="music-widget__audio"
+                  controls
+                  preload="metadata"
+                  src={currentTrack?.url}
+                  onEnded={() => {
+                    if (trackIndex + 1 < tracks.length) playTrack(trackIndex + 1);
+                  }}
+                />
+                <div className="music-widget__tracklist">
+                  {tracks.map((track, index) => (
+                    <button
+                      key={`${track.url}-${index}`}
+                      type="button"
+                      className={cx('music-widget__track', index === trackIndex && 'is-active')}
+                      onClick={() => playTrack(index)}
+                    >
+                      <span>{track.title || track.name || `Track ${index + 1}`}</span>
+                      <em>{track.artist || track.author || ''}</em>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        ) : (
+          <div className="music-widget__frame">
+            <iframe
+              key={active.id}
+              src={playerSrc}
+              height={430}
+              title={`${active.name} — NetEase Cloud Music`}
+              loading="lazy"
+              allow="autoplay; encrypted-media"
+              referrerPolicy="no-referrer-when-downgrade"
+            />
+          </div>
+        )
       )}
 
       <div className="music-widget__foot mono">

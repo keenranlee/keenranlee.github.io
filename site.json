@@ -48,6 +48,7 @@
   "music": {
     "accountName": "",
     "accountUrl": "",
+    "apiUrl": "",
     "activePlaylistId": "13646500759",
     "playlists": [
       {

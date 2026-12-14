@@ -74,12 +74,13 @@ form is no longer shown by default. A hidden emergency form remains at
 `/admin.html?password=1` until OAuth is configured; remove it once GitHub login
 is working.
 
-GitHub's OAuth device-flow endpoints do not allow browser CORS, so the repo
-includes a tiny Cloudflare Worker proxy in `_src/oauth-worker/`. Create a GitHub
-OAuth App with **Device flow** enabled, deploy the Worker, then put the public
-Client ID and Worker URL into `oauth.json` (or use the setup panel on the login
-screen). Once configured, each device signs in with GitHub instead of creating
-a new personal access token.
+GitHub requires a client secret to exchange an OAuth code, so the repo includes
+a tiny Cloudflare Worker proxy in `_src/oauth-worker/`. Create a GitHub OAuth
+App, set its callback URL to `https://your-worker.workers.dev/callback`, deploy
+the Worker with the Client ID + Secret, then put the public Client ID and Worker
+URL into `oauth.json` (or use the setup panel on the login screen). After that,
+clicking **Continue with GitHub** redirects to GitHub, you authorise once, and
+come back signed in. No code is typed.
 
 The Worker only forwards the two device-flow requests; it stores no tokens and
 needs no client secret. See `_src/oauth-worker/README.md` for the exact steps.
@@ -92,9 +93,12 @@ is not written to localStorage when the private repo is reachable. The public
 site never fetches this repository.
 
 A NetEase session cookie can also be stored there from **Site & music**. Public
-playlists already play for every visitor through the official iframe; the
-cookie is reserved for a future backend proxy and is not read by the static
-player today.
+playlists already play for every visitor through the official iframe. To let
+visitors play through the owner's VIP account, deploy a Meting-API-Serverless
+Worker with `NETEASE_COOKIE_1` and paste its `/api` URL into **Meting / NetEase
+API URL** in the studio; the widget then switches from the public iframe to the
+private-account player. Sharing a VIP cookie has account and terms-of-service
+risks, so keep `METING_TOKEN` and the referrer allow-list configured.
 
 > This is a static site. The studio's password gate is a convenience layer, not server-grade authentication. Treat the GitHub token as the real publishing key. Never commit personal access tokens, `.env` files or passwords.
 
