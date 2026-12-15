@@ -1051,6 +1051,10 @@ html[data-theme='light'] .theme-toggle__icon--moon {
   box-shadow: 0 0 0 1.5px var(--accent);
 }
 
+.lang-switch__btn.is-active .lang-switch__flag {
+  transform: scale(1.24);
+}
+
 .lang-switch__flag {
   display: block;
   width: 21px;
@@ -1061,6 +1065,8 @@ html[data-theme='light'] .theme-toggle__icon--moon {
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
+  transform-origin: center;
+  transition: transform 0.25s var(--ease);
 }
 
 .lang-switch__flag--gb {
