@@ -1,0 +1,21 @@
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({ executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true });
+const page = await browser.newPage({ viewport: { width: 1000, height: 1200 }, deviceScaleFactor: 1 });
+await page.goto('file:///C:/Users/Administrator/AppData/Local/Temp/opencode/profile-new/preview-full.html', { waitUntil: 'load', timeout: 60000 });
+await page.evaluate(() => document.fonts.ready);
+await page.waitForTimeout(1500);
+const out = 'C:/Users/Administrator/keenranlee.github.io/design/';
+await page.locator('#dark').screenshot({ path: out + 'profile-full-dark.png' });
+await page.locator('#light').screenshot({ path: out + 'profile-full-light.png' });
+const hDark = await page.locator('#dark').evaluate((el) => el.scrollHeight);
+const hLight = await page.locator('#light').evaluate((el) => el.scrollHeight);
+console.log('heights', hDark, hLight);
+// mobile
+const mp = await browser.newPage({ viewport: { width: 390, height: 900 }, deviceScaleFactor: 2 });
+await mp.goto('file:///C:/Users/Administrator/AppData/Local/Temp/opencode/profile-new/preview-full.html', { waitUntil: 'load', timeout: 60000 });
+await mp.evaluate(() => document.fonts.ready);
+await mp.waitForTimeout(1200);
+await mp.locator('#dark').screenshot({ path: out + 'profile-full-mobile.png' });
+const overflow = await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+console.log('mobile overflow', overflow);
+await browser.close();

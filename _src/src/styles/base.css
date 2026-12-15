@@ -1213,13 +1213,12 @@ html[data-theme='light'] .theme-toggle__icon--moon {
 
 .mobile-menu__mark {
   position: absolute;
-  right: -4vw;
-  bottom: -10vw;
+  right: 3vw;
+  bottom: 2vw;
   z-index: 1;
-  font-size: 52vw;
-  font-weight: 500;
-  line-height: 0.7;
-  letter-spacing: -0.12em;
+  font-size: 18vw;
+  line-height: 0.8;
+  letter-spacing: -0.06em;
   color: transparent;
   -webkit-text-stroke: 1px var(--line);
   pointer-events: none;

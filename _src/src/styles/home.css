@@ -2300,10 +2300,13 @@ html[data-theme='light'] .marquee-band__item {
 .space-window__mark {
   position: relative;
   z-index: 2;
-  font-family: var(--font-serif);
-  font-size: 38px;
-  line-height: 0.7;
+  font-size: 22px;
+  line-height: 0.8;
   color: #f4f1e7;
+}
+
+.space-window__mark .brand-mark__last {
+  color: var(--accent);
 }
 
 .space-window__lines {
@@ -2682,8 +2685,15 @@ html[data-theme='light'] .marquee-band__item {
   box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.18);
 }
 
-.vinyl__label span {
-  color: #fff7e6;
+.vinyl__label .brand-mark {
+  font-size: 13px;
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+  color: #0a0b0e;
+}
+
+.vinyl__label .brand-mark__last {
+  color: #0a0b0e;
 }
 
 .vinyl__hole {

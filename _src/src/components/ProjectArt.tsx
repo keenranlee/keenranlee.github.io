@@ -1,3 +1,5 @@
+import { BrandMark } from '@/components/BrandMark';
+
 export function ProjectArt({ type }: { type: string }) {
   if (type === 'pmss') {
     return (
@@ -53,7 +55,7 @@ export function ProjectArt({ type }: { type: string }) {
           <em className="mono">keenran.top</em>
         </div>
         <div className="space-window__body">
-          <span className="space-window__mark">K.</span>
+          <BrandMark className="space-window__mark" />
           <div className="space-window__lines">
             <span />
             <span />

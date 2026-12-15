@@ -2,6 +2,7 @@ import { Disc3, ExternalLink, Headphones, Play, Radio, Sparkles } from 'lucide-r
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@/i18n';
 import { useSiteConfig } from '@/lib/site-config';
+import { BrandMark } from '@/components/BrandMark';
 import { cx } from '@/lib/utils';
 
 interface MetingTrack {
@@ -118,7 +119,7 @@ export function MusicWidget() {
             <span className="vinyl__groove vinyl__groove--one" />
             <span className="vinyl__groove vinyl__groove--two" />
             <span className="vinyl__groove vinyl__groove--three" />
-            <span className="vinyl__label">K<span>.</span></span>
+            <span className="vinyl__label"><BrandMark /></span>
             <span className="vinyl__hole" />
           </div>
           <div className="music-widget__needle" />

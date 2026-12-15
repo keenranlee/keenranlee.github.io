@@ -4,6 +4,7 @@ import { Command, Menu, X } from 'lucide-react';
 import { GithubIcon } from '@/components/icons';
 import { useI18n } from '@/i18n';
 import { LanguageSwitch } from '@/components/LanguageSwitch';
+import { BrandMark } from '@/components/BrandMark';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { cx } from '@/lib/utils';
 import { handleHashLink } from '@/lib/scroll';
@@ -218,9 +219,7 @@ export function SiteNav({ page = 'home' }: { page?: PageKind }) {
                 <GithubIcon size={16} /> GitHub <span>↗</span>
               </a>
             </div>
-            <div className="mobile-menu__mark" aria-hidden="true">
-              K.
-            </div>
+            <BrandMark className="mobile-menu__mark" />
           </motion.div>
         )}
       </AnimatePresence>
