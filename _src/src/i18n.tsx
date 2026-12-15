@@ -13,9 +13,9 @@ import { zh } from '@/i18n.zh';
 
 const en = {
   meta: {
-    homeTitle: 'Keenran Lee — 李鍵宏 · Creative Developer',
+    homeTitle: 'Keenran Lee — 李鍵宏 / 李键宏 · Creative Developer',
     homeDescription:
-      'Keenran Lee (李鍵宏) — a personal corner for Minecraft, web security, badminton, creative development and quantitative finance.',
+      'Keenran Lee（李鍵宏 / 李键宏）— a personal corner for Minecraft, web security, badminton, creative development and quantitative finance.',
     blogTitle: 'Notes — Keenran Lee',
     blogDescription:
       'Longer thoughts on code, security, curiosity and the occasional beautiful mistake.',
@@ -375,9 +375,9 @@ export type Dictionary = typeof en;
 
 const yue: Dictionary = {
   meta: {
-    homeTitle: 'Keenran Lee — 李鍵宏 · 創意開發者',
+    homeTitle: 'Keenran Lee — 李鍵宏 / 李键宏 · 創意開發者',
     homeDescription:
-      '李鍵宏（Keenran Lee）——一個關於 Minecraft、網絡安全、羽毛球、創意開發同量化金融嘅個人角落。',
+      'Keenran Lee（李鍵宏 / 李键宏）——一個關於 Minecraft、網絡安全、羽毛球、創意開發同量化金融嘅個人角落。',
     blogTitle: '筆記 — Keenran Lee',
     blogDescription: '關於程式、安全同好奇心嘅長短句。',
   },

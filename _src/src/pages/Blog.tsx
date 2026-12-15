@@ -415,6 +415,7 @@ function ArticleView({ slug }: { slug: string }) {
       author: {
         '@type': 'Person',
         name: 'Keenran Lee',
+        alternateName: ['李键宏', '李鍵宏'],
         url: 'https://keenranlee.github.io/',
       },
     };

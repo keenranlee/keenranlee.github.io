@@ -2,9 +2,9 @@ import type { Dictionary } from '@/i18n';
 
 export const zh: Dictionary = {
   meta: {
-    homeTitle: 'Keenran Lee — 李键宏 · 创意开发者',
+    homeTitle: 'Keenran Lee — 李键宏 / 李鍵宏 · 创意开发者',
     homeDescription:
-      '李键宏（Keenran Lee）——一个关于 Minecraft、网络安全、羽毛球、创意开发和量化金融的个人角落。',
+      'Keenran Lee（李键宏 / 李鍵宏）——一个关于 Minecraft、网络安全、羽毛球、创意开发和量化金融的个人角落。',
     blogTitle: '笔记 — Keenran Lee',
     blogDescription: '关于代码、安全和好奇心的长短句。',
   },

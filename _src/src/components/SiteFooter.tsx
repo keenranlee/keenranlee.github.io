@@ -70,6 +70,7 @@ export function SiteFooter() {
       <div className="site-footer__grid container">
         <div className="site-footer__brand">
           <p className="site-footer__tagline">{t.footer.tagline}</p>
+          <p className="site-footer__names mono">Keenran Lee · 李键宏 · 李鍵宏</p>
           <a
             className="site-footer__github"
             href="https://github.com/keenranlee"

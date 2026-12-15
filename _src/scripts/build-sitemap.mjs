@@ -25,7 +25,13 @@ const escapeXml = (value) =>
 
 const entries = [
   { loc: `${origin}/`, lastmod: day(latest), changefreq: 'monthly', priority: '1.0' },
+  { loc: `${origin}/?lang=en`, lastmod: day(latest), changefreq: 'monthly', priority: '0.9' },
+  { loc: `${origin}/?lang=yue`, lastmod: day(latest), changefreq: 'monthly', priority: '0.9' },
+  { loc: `${origin}/?lang=zh`, lastmod: day(latest), changefreq: 'monthly', priority: '0.9' },
   { loc: `${origin}/blog.html`, lastmod: day(latest), changefreq: 'weekly', priority: '0.8' },
+  { loc: `${origin}/blog.html?lang=en`, lastmod: day(latest), changefreq: 'weekly', priority: '0.7' },
+  { loc: `${origin}/blog.html?lang=yue`, lastmod: day(latest), changefreq: 'weekly', priority: '0.7' },
+  { loc: `${origin}/blog.html?lang=zh`, lastmod: day(latest), changefreq: 'weekly', priority: '0.7' },
 ];
 
 for (const post of posts) {

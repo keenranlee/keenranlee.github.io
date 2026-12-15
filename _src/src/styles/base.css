@@ -1672,6 +1672,13 @@ html[data-theme='light'] .theme-toggle__icon--moon {
 
 
 
+.site-footer__names {
+  margin-top: 2px;
+  color: var(--dim);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+
 .site-footer__title {
   display: flex;
   flex-direction: column;
