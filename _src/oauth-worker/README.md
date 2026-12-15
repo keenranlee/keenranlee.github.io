@@ -43,6 +43,15 @@ In Cloudflare → Worker → Settings → Variables and Secrets:
 | `GITHUB_CLIENT_ID` | the OAuth App Client ID |
 | `GITHUB_CLIENT_SECRET` | the OAuth App Client Secret (Secret) |
 | `SITE_URL` | `https://keenranlee.github.io` (optional) |
+| `DEEPSEEK_API_KEY` | DeepSeek API key for `/translate` (Secret, optional) |
+| `DEEPSEEK_MODEL` | `deepseek-flash` (optional; defaults to this) |
+| `DEEPSEEK_ENDPOINT` | `https://api.deepseek.com/chat/completions` (optional) |
+
+The same Worker also exposes `POST /translate` (CORS-limited to
+`https://keenranlee.github.io`). When `oauth.json` has a `proxyUrl`, the studio
+sends translation requests there instead of calling DeepSeek from the browser,
+so the key stays in Cloudflare and the user never needs to fill an API endpoint
+in Settings.
 
 The callback URL shown by `/health` must match a Redirect URI in the GitHub
 OAuth App exactly (scheme, host and `/callback` path).

@@ -65,8 +65,30 @@ export function getTranslateKey() {
   return runtimeKey || readStorage(KEY_STORAGE);
 }
 
+let backendUrlCache: Promise<string> | null = null;
+let backendUrlValue = '';
+
+function getBackendUrl(): Promise<string> {
+  if (!backendUrlCache) {
+    backendUrlCache = fetch(`/oauth.json?v=${Date.now()}`, { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        backendUrlValue = String((data as { proxyUrl?: string } | null)?.proxyUrl ?? '')
+          .trim()
+          .replace(/\/+$/, '');
+        return backendUrlValue;
+      })
+      .catch(() => '');
+  }
+  return backendUrlCache;
+}
+
+if (typeof window !== 'undefined') {
+  void getBackendUrl();
+}
+
 export function hasTranslateKey() {
-  return Boolean(getTranslateKey());
+  return Boolean(getTranslateKey() || backendUrlValue);
 }
 
 export function saveTranslateConfig(
@@ -198,8 +220,33 @@ async function mymemoryTranslate(text: string, from: Lang, to: Lang): Promise<st
   return translated.join('\n\n');
 }
 
+async function backendTranslate(text: string, from: Lang, to: Lang): Promise<string | null> {
+  const base = await getBackendUrl();
+  if (!base) return null;
+  const response = await fetch(`${base}/translate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ text, from, to }),
+  });
+  if (response.status === 404) return null;
+  const payload = (await response.json().catch(() => null)) as
+    | { text?: string; error?: string }
+    | null;
+  if (!response.ok) {
+    throw new Error(payload?.error || `Translation Worker returned ${response.status}.`);
+  }
+  if (!payload?.text?.trim()) throw new Error('Translation Worker returned an empty response.');
+  return payload.text;
+}
+
 export async function translateText(text: string, from: Lang, to: Lang): Promise<string> {
   if (!text.trim() || from === to) return text;
-  if (hasTranslateKey()) return deepseekTranslate(text, from, to);
+  try {
+    const fromWorker = await backendTranslate(text, from, to);
+    if (fromWorker) return fromWorker;
+  } catch (workerError) {
+    if (!getTranslateKey()) throw workerError;
+  }
+  if (getTranslateKey()) return deepseekTranslate(text, from, to);
   return mymemoryTranslate(text, from, to);
 }
