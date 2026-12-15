@@ -25,8 +25,10 @@ export function Cursor() {
     if (!dot || !ring || !label) return;
 
     const render = () => {
-      ringX += (mouseX - ringX) * 0.44;
-      ringY += (mouseY - ringY) * 0.44;
+      // Keep the ring visually locked to the pointer; the old 0.44 lerp left it
+      // roughly half a beat behind even on a 60 Hz display.
+      ringX += (mouseX - ringX) * 0.86;
+      ringY += (mouseY - ringY) * 0.86;
       dot.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0) translate(-50%, -50%)`;
       ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) translate(-50%, -50%)`;
       raf = requestAnimationFrame(render);

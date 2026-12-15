@@ -1,0 +1,11 @@
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({ executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true });
+const page = await browser.newPage({ viewport: { width: 1000, height: 1400 }, deviceScaleFactor: 1, colorScheme: 'dark' });
+await page.goto('file:///C:/Users/Administrator/AppData/Local/Temp/opencode/profile-new/preview-v2.html', { waitUntil: 'load' });
+await page.evaluate(() => document.fonts.ready);
+await page.waitForTimeout(900);
+const dark = page.locator('.dark');
+const light = page.locator('.light');
+await dark.screenshot({ path: 'C:/Users/Administrator/keenranlee.github.io/design/profile-v2-dark.png' });
+await light.screenshot({ path: 'C:/Users/Administrator/keenranlee.github.io/design/profile-v2-light.png' });
+await browser.close();
