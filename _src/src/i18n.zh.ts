@@ -4,7 +4,7 @@ export const zh: Dictionary = {
   meta: {
     homeTitle: 'Keenran Lee — 李键宏 · 创意开发者',
     homeDescription:
-      '李键宏（Keenran Lee）——学生、开发者，喜欢 Minecraft、网络安全、羽毛球、创意开发和量化金融。',
+      '李键宏（Keenran Lee）——一个关于 Minecraft、网络安全、羽毛球、创意开发和量化金融的个人角落。',
     blogTitle: '笔记 — Keenran Lee',
     blogDescription: '关于代码、安全和好奇心的长短句。',
   },
@@ -51,7 +51,7 @@ export const zh: Dictionary = {
     kicker: 'MINECRAFT · 网络安全 · 羽毛球 · 创意开发 · 量化金融',
     title: ['我把好奇心', '做成会呼吸的', '数字世界'],
     accent: '会呼吸',
-    intro: '我是 Keenran，来自广东。兴趣：Minecraft、网络安全、羽毛球、创意开发、量化金融。',
+    intro: 'Keenran，来自广东。常在 Minecraft、网络安全、羽毛球、创意开发和量化金融之间来回。',
     primaryCta: '看我的作品',
     secondaryCta: '读我的笔记',
     scroll: '向下滚动',
@@ -74,12 +74,12 @@ export const zh: Dictionary = {
   },
   about: {
     eyebrow: '01 — 关于',
-    title: '一个由兴趣组成的角落。',
+    title: '留给几件喜欢的事。',
     intro:
-      '我是 Keenran，来自广东。兴趣是 Minecraft、网络安全、羽毛球、创意开发和量化金融。这个网站放相关的项目和笔记。',
+      'Minecraft、网络安全、羽毛球、创意开发、量化金融——日常基本围着这几件事转。这个网站放着相关的项目和笔记。',
     p2: '这里是一本公开的笔记本：项目、文章、小实验，以及其他最后留在这里的东西。',
     signature: '— 键宏',
-    nowTitle: '兴趣',
+    nowTitle: '日常',
     now: [
       'Minecraft',
       '网络安全',
@@ -89,7 +89,7 @@ export const zh: Dictionary = {
     ],
     localTime: '我的本地时间',
     statusTitle: '状态',
-    statusValue: 'Minecraft、网络安全、羽毛球、创意开发、量化金融。',
+    statusValue: '几件一直放在身边的事。',
     liveFrom: '来自 GitHub 的实时数据',
     stats: {
       repos: '公开项目',

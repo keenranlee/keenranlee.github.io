@@ -15,7 +15,7 @@ const en = {
   meta: {
     homeTitle: 'Keenran Lee — 李鍵宏 · Creative Developer',
     homeDescription:
-      'Keenran Lee (李鍵宏) — student and developer into Minecraft, web security, badminton, creative development and quantitative finance.',
+      'Keenran Lee (李鍵宏) — a personal corner for Minecraft, web security, badminton, creative development and quantitative finance.',
     blogTitle: 'Notes — Keenran Lee',
     blogDescription:
       'Longer thoughts on code, security, curiosity and the occasional beautiful mistake.',
@@ -64,7 +64,7 @@ const en = {
     title: ['I build digital', 'things that', 'feel alive.'],
     accent: 'feel alive.',
     intro:
-      'Keenran, from Guangdong. Interests: Minecraft, web security, badminton, creative development and quantitative finance.',
+      'Keenran, from Guangdong. Usually somewhere between Minecraft, web security, badminton, creative development and quantitative finance.',
     primaryCta: 'See my work',
     secondaryCta: 'Read the notes',
     scroll: 'Scroll down',
@@ -87,13 +87,13 @@ const en = {
   },
   about: {
     eyebrow: '01 — ABOUT',
-    title: 'A collection of interests.',
+    title: 'A corner for a few things.',
     intro:
-      'Keenran, from Guangdong. Interests: Minecraft, web security, badminton, creative development and quantitative finance. This site is where those threads end up.',
+      'Minecraft, web security, badminton, creative development and quantitative finance — these are the things my days tend to orbit. This site keeps the projects and notes that come out of them.',
     p2:
       'This is a public notebook: projects, notes, small experiments, and whatever else stays here.',
     signature: '— Keenran',
-    nowTitle: 'INTERESTS',
+    nowTitle: 'THREADS',
     now: [
       'Minecraft',
       'Web security',
@@ -103,7 +103,7 @@ const en = {
     ],
     localTime: 'MY LOCAL TIME',
     statusTitle: 'STATUS',
-    statusValue: 'A few things I keep coming back to.',
+    statusValue: 'A few threads, kept close.',
     liveFrom: 'live-ish from GitHub',
     stats: {
       repos: 'PUBLIC REPOS',
@@ -377,7 +377,7 @@ const yue: Dictionary = {
   meta: {
     homeTitle: 'Keenran Lee — 李鍵宏 · 創意開發者',
     homeDescription:
-      '李鍵宏（Keenran Lee）——學生、開發者，鍾意 Minecraft、網絡安全、羽毛球、創意開發同量化金融。',
+      '李鍵宏（Keenran Lee）——一個關於 Minecraft、網絡安全、羽毛球、創意開發同量化金融嘅個人角落。',
     blogTitle: '筆記 — Keenran Lee',
     blogDescription: '關於程式、安全同好奇心嘅長短句。',
   },
@@ -424,7 +424,7 @@ const yue: Dictionary = {
     kicker: 'MINECRAFT · 網絡安全 · 羽毛球 · 創意開發 · 量化金融',
     title: ['我將好奇心', '砌成會呼吸嘅', '數碼世界'],
     accent: '會呼吸',
-    intro: '我係 Keenran，來自廣東。興趣：Minecraft、網絡安全、羽毛球、創意開發、量化金融。',
+    intro: 'Keenran，來自廣東。成日喺 Minecraft、網絡安全、羽毛球、創意開發同量化金融之間穿梭。',
     primaryCta: '睇我嘅作品',
     secondaryCta: '讀我嘅筆記',
     scroll: '向下滑',
@@ -447,12 +447,12 @@ const yue: Dictionary = {
   },
   about: {
     eyebrow: '01 — 關於',
-    title: '一個由興趣組成嘅角落。',
+    title: '留畀幾件鍾意嘅事。',
     intro:
-      '我係 Keenran，來自廣東。興趣係 Minecraft、網絡安全、羽毛球、創意開發同量化金融。呢個網站放相關嘅專案同筆記。',
+      'Minecraft、網絡安全、羽毛球、創意開發、量化金融——日常基本上圍住呢幾樣嘢轉。呢個網站放相關嘅專案同筆記。',
     p2: '呢度係一本公開筆記本：專案、文章、小實驗，同埋其他最後留低嘅嘢。',
     signature: '— 鍵宏',
-    nowTitle: '興趣',
+    nowTitle: '日常',
     now: [
       'Minecraft',
       '網絡安全',
@@ -462,7 +462,7 @@ const yue: Dictionary = {
     ],
     localTime: '我嘅本地時間',
     statusTitle: '狀態',
-    statusValue: 'Minecraft、網絡安全、羽毛球、創意開發、量化金融。',
+    statusValue: '幾件一直擺喺身邊嘅事。',
     liveFrom: 'GitHub 實時數據',
     stats: {
       repos: '公開專案',
@@ -817,9 +817,14 @@ export function useI18n() {
   return value;
 }
 
-export function usePageMeta(title: string, description: string) {
+export function usePageMeta(
+  title: string,
+  description: string,
+  type: 'website' | 'article' = 'website',
+) {
   useEffect(() => {
     document.title = title;
+    const url = window.location.href;
     const set = (selector: string, attr: string, value: string) => {
       const el = document.querySelector(selector);
       if (el) el.setAttribute(attr, value);
@@ -827,7 +832,10 @@ export function usePageMeta(title: string, description: string) {
     set('meta[name="description"]', 'content', description);
     set('meta[property="og:title"]', 'content', title);
     set('meta[property="og:description"]', 'content', description);
+    set('meta[property="og:type"]', 'content', type);
+    set('meta[property="og:url"]', 'content', url);
     set('meta[name="twitter:title"]', 'content', title);
     set('meta[name="twitter:description"]', 'content', description);
-  }, [title, description]);
+    set('link[rel="canonical"]', 'href', url);
+  }, [title, description, type]);
 }

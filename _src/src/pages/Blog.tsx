@@ -383,11 +383,50 @@ function ArticleView({ slug }: { slug: string }) {
   usePageMeta(
     post && translation ? `${translation.title} — Keenran Lee` : t.meta.blogTitle,
     post && translation ? translation.excerpt : t.meta.blogDescription,
+    post && translation ? 'article' : 'website',
   );
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [slug]);
+
+  useEffect(() => {
+    if (!post || !translation) return;
+    const origin = window.location.origin;
+    const url = new URL(postUrl(post, lang), origin).href;
+    const rawCover = post.cover || '';
+    const image = rawCover.startsWith('/')
+      ? `${origin}${rawCover}`
+      : /^https?:\/\//.test(rawCover)
+        ? rawCover
+        : `${origin}/og.png`;
+    const structured = {
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      headline: translation.title,
+      description: translation.excerpt || t.meta.blogDescription,
+      datePublished: post.date,
+      dateModified: post.updated || post.date,
+      inLanguage: lang === 'yue' ? 'zh-HK' : lang === 'zh' ? 'zh-CN' : 'en',
+      keywords: post.tags.join(', '),
+      image,
+      url,
+      mainEntityOfPage: url,
+      author: {
+        '@type': 'Person',
+        name: 'Keenran Lee',
+        url: 'https://keenranlee.github.io/',
+      },
+    };
+    const script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.id = 'article-structured-data';
+    script.textContent = JSON.stringify(structured);
+    document.head.appendChild(script);
+    return () => {
+      script.remove();
+    };
+  }, [post, translation, lang, t.meta.blogDescription]);
 
   const copyLink = async () => {
     await copyText(window.location.href);
