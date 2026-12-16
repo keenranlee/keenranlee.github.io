@@ -56,10 +56,9 @@ export function SiteNav({ page = 'home' }: { page?: PageKind }) {
     { key: 'about', label: t.nav.about, hash: '#about', index: '01' },
     { key: 'journey', label: t.nav.journey, hash: '#journey', index: '02' },
     { key: 'work', label: t.nav.work, hash: '#work', index: '03' },
-    { key: 'play', label: t.nav.playground, hash: '#playground', index: '04' },
-    { key: 'toys', label: t.nav.toys, hash: '#toys', index: '05' },
-    { key: 'notes', label: t.nav.notes, path: '/blog.html', index: '06' },
-    { key: 'contact', label: t.nav.contact, hash: '#contact', index: '07' },
+    { key: 'toys', label: t.nav.toys, hash: '#toys', index: '04' },
+    { key: 'notes', label: t.nav.notes, path: '/blog.html', index: '05' },
+    { key: 'contact', label: t.nav.contact, hash: '#contact', index: '06' },
   ];
 
   const onAnchor = (event: React.MouseEvent<HTMLAnchorElement>, hash: string) => {

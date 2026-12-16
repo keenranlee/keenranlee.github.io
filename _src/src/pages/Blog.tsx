@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { useI18n, usePageMeta } from '@/i18n';
+import { VisitorCount } from '@/components/VisitorCount';
 import type { Post } from '@/types';
 import {
   availableLangs,
@@ -541,6 +542,7 @@ function ArticleView({ slug }: { slug: string }) {
                 <span className="article-meta__item mono">
                   <Clock3 size={13} aria-hidden="true" /> {postReadingTime(post, lang)} {t.blog.minRead}
                 </span>
+                <VisitorCount slug={post.slug} />
                 {featured && <span className="article-meta__feature mono">★ {t.blog.featuredLabel}</span>}
               </div>
 

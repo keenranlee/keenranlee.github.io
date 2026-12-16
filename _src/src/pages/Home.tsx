@@ -12,7 +12,6 @@ import { About } from '@/components/About';
 import { Journey } from '@/components/Journey';
 import { Skills } from '@/components/Skills';
 import { Projects } from '@/components/Projects';
-import { Playground } from '@/components/Playground';
 import { Toys } from '@/components/Toys';
 import { BlogPreview } from '@/components/BlogPreview';
 import { Contact } from '@/components/Contact';
@@ -61,7 +60,6 @@ export function Home() {
         <Journey />
         <Skills />
         <Projects />
-        <Playground />
         <Toys />
         <BlogPreview data={data} loading={loading} />
         <Contact />

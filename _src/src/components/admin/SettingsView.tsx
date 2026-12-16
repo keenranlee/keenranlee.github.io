@@ -14,14 +14,15 @@ import { useState } from 'react';
 import type { DraftPost, Post } from '@/types';
 import {
   clearToken,
+  DATA_REPO_NAME,
   getToken,
   maskToken,
   REPO_BRANCH,
-  REPO_NAME,
   saveToken,
   tokenStorageKind,
   verifyToken,
 } from '@/admin/github';
+import { updateTranslationSecrets } from '@/admin/site';
 import { downloadFile, utcDate } from '@/lib/utils';
 import {
   clearTranslateKey,
@@ -90,21 +91,29 @@ export function SettingsView({
     notify('GitHub token removed from this browser.');
   };
 
-  const saveTranslation = () => {
+  const saveTranslation = async () => {
+    if (!tokenReady) {
+      notify('Connect GitHub to save translation settings into site-data/secrets.json.', 'error');
+      return;
+    }
     if (!translateKey.trim() && !translateSaved) {
       notify('Paste an API key first.', 'error');
       return;
     }
     setPrivateBusy(true);
     try {
-      saveTranslateConfig({
+      await updateTranslationSecrets({
         endpoint: translateEndpoint,
         model: translateModel,
-        key: translateKey,
+        apiKey: translateKey,
       });
+      saveTranslateConfig(
+        { endpoint: translateEndpoint, model: translateModel, key: '' },
+        { persistKey: false },
+      );
       setTranslateKey('');
       setTranslateSaved(true);
-      notify('Translation API settings saved in this browser.');
+      notify('Translation settings saved to keenranlee/site-data/secrets.json.');
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Could not save translation settings.', 'error');
     } finally {
@@ -112,11 +121,21 @@ export function SettingsView({
     }
   };
 
-  const removeTranslation = () => {
-    clearTranslateKey();
-    setTranslateKey('');
-    setTranslateSaved(false);
-    notify('Translation API key removed from this browser.');
+  const removeTranslation = async () => {
+    setPrivateBusy(true);
+    try {
+      if (tokenReady) {
+        await updateTranslationSecrets({ clearKey: true });
+      }
+      clearTranslateKey();
+      setTranslateKey('');
+      setTranslateSaved(false);
+      notify('Translation API key removed from site-data/secrets.json.');
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Could not remove translation key.', 'error');
+    } finally {
+      setPrivateBusy(false);
+    }
   };
 
   return (
@@ -137,8 +156,9 @@ export function SettingsView({
             <Languages size={18} color="var(--muted)" />
           </div>
           <p>
-            Paste your DeepSeek / OpenAI-compatible key here to enable the editor's one-click
-            translation. Without a key, EN ↔ 简中 uses a free fallback; 粵語 needs this key.
+            Translation runs through the Cloudflare Worker, which reads endpoint, model and key from
+            <code> keenranlee/site-data/secrets.json</code>. Saving here writes that private data
+            file when GitHub is connected; the key is never stored in this site or in Worker code.
           </p>
           <div className="settings-translate__grid">
             <label className="admin-field">
@@ -184,12 +204,22 @@ export function SettingsView({
             </label>
           </div>
           <div className="settings-translate__actions">
-            <button type="button" className="admin-btn admin-btn--primary" onClick={saveTranslation} disabled={privateBusy}>
+            <button
+              type="button"
+              className="admin-btn admin-btn--primary"
+              onClick={() => void saveTranslation()}
+              disabled={privateBusy || !tokenReady}
+            >
               {privateBusy ? <RefreshCw size={14} className="spin" /> : <KeyRound size={14} />}
               {privateBusy ? 'Saving…' : 'Save translation settings'}
             </button>
             {translateSaved && (
-              <button type="button" className="admin-btn admin-btn--ghost" onClick={removeTranslation}>
+              <button
+                type="button"
+                className="admin-btn admin-btn--ghost"
+                onClick={() => void removeTranslation()}
+                disabled={privateBusy || !tokenReady}
+              >
                 Remove key
               </button>
             )}
@@ -198,8 +228,9 @@ export function SettingsView({
             </span>
           </div>
           <p className="admin-hint">
-            The key is stored only in this browser for now. When the translation Worker is added,
-            it will move to a Worker secret instead.
+            Workers only hold one bootstrap secret, <code>DATA_GITHUB_TOKEN</code>, to read this
+            data repo. You can also edit <code>secrets.json</code> locally with{' '}
+            <code>Open data secrets.cmd</code>.
           </p>
         </section>
 
@@ -264,7 +295,8 @@ export function SettingsView({
             <div>
               <strong>Use a fine-grained token, not a full-access classic token.</strong>
               <p>
-                Create one for <code>keenranlee/{REPO_NAME}</code> with <strong>Contents: Read and write</strong>.
+                Create one for <code>keenranlee/{DATA_REPO_NAME}</code> with <strong>Contents: Read and write</strong>
+                {' '}(upload files still go to <code>keenranlee/keenranlee.github.io</code>).
                 The token is stored locally and sent only to <code>api.github.com</code>. It is never committed to the site.
               </p>
               <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">
@@ -276,18 +308,18 @@ export function SettingsView({
 
         <aside className="settings-side">
           <section className="admin-card settings-repo">
-            <span className="eyebrow eyebrow--small">TARGET</span>
-            <h2>{REPO_NAME}</h2>
+            <span className="eyebrow eyebrow--small">TARGET — PRIVATE DATA REPO</span>
+            <h2>{DATA_REPO_NAME}</h2>
             <div className="settings-repo__row mono">
               <span>BRANCH</span><strong>{REPO_BRANCH}</strong>
             </div>
             <div className="settings-repo__row mono">
-              <span>CONTENT</span><strong>/posts.json</strong>
+              <span>CONTENT</span><strong>/posts.json · /site.json</strong>
             </div>
             <div className="settings-repo__row mono">
               <span>UPDATED</span><strong>{new Date(updatedAt).toLocaleDateString('en-GB')}</strong>
             </div>
-            <a href={`https://github.com/keenranlee/${REPO_NAME}`} target="_blank" rel="noreferrer" className="settings-repo__link">
+            <a href={`https://github.com/keenranlee/${DATA_REPO_NAME}`} target="_blank" rel="noreferrer" className="settings-repo__link">
               <GithubIcon size={14} /> Open repository <ExternalLink size={12} />
             </a>
             <button type="button" className="admin-btn admin-btn--ghost settings-repo__refresh" onClick={onRefresh}>

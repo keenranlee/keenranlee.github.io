@@ -213,10 +213,10 @@ export const zh: Dictionary = {
     note: '一个小小的 Canvas 实验。没有现成库，只有数学和 pointer events。',
   },
   toys: {
-    eyebrow: '06 — 玩具箱',
-    title: '小小 widget，大大好玩。',
+    eyebrow: '05 — 玩具箱',
+    title: '小小玩具，大大好玩。',
     intro:
-      '一排服务卡片风格的小工具：网易云电台、口袋鼓机，还有每日信号。widget 越小，越让人想点一下。',
+      '一个横向滑动的抽屉，装着十二件小玩意：游戏、音乐、烟花、钢琴、谱曲垫和 QQ 留言簿。左右拖动，把卡片完整滑入画面它就会醒来；每次进度都会自动保存。',
     live: '实时小工具',
     music: {
       eyebrow: 'WIDGET / 网易云音乐',
@@ -258,7 +258,7 @@ export const zh: Dictionary = {
     },
   },
   notes: {
-    eyebrow: '07 — 笔记',
+    eyebrow: '06 — 笔记',
     title: '一本公开的笔记本。',
     intro: '关于代码、安全和好奇心的长短句。写下来，因为有些东西值得记住。',
     cta: '查看所有笔记',
@@ -269,7 +269,7 @@ export const zh: Dictionary = {
     view: '读这一篇',
   },
   contact: {
-    eyebrow: '08 — 联系',
+    eyebrow: '07 — 联系',
     title: '有什么奇思妙想？',
     accent: '奇思妙想？',
     intro: '好玩的网站、Minecraft 世界，或者一个值得琢磨的问题——都欢迎来找我聊。最快的方式是发邮件。',

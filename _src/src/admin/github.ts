@@ -1,9 +1,13 @@
 import type { PostIndex } from '@/types';
 import { normalizePostsData } from '@/lib/posts';
+import { getPostsData } from '@/lib/backend';
 import { base64FromBytes, base64ToUtf8, utf8ToBase64 } from '@/lib/utils';
 
 export const REPO_OWNER = 'keenranlee';
+/** Public site repo — only used for binary uploads that Pages serves. */
 export const REPO_NAME = 'keenranlee.github.io';
+/** Private data repo — posts.json, site.json, guestbook, leaderboards, secrets. */
+export const DATA_REPO_NAME = 'site-data';
 export const REPO_BRANCH = 'main';
 export const POSTS_PATH = 'posts.json';
 const API = 'https://api.github.com';
@@ -134,7 +138,7 @@ interface ContentsResponse {
 export async function loadRemotePosts(): Promise<RemotePosts> {
   try {
     const data = await api<ContentsResponse>(
-      `/repos/${REPO_OWNER}/${REPO_NAME}/contents/${POSTS_PATH}?ref=${REPO_BRANCH}`,
+      `/repos/${REPO_OWNER}/${DATA_REPO_NAME}/contents/${POSTS_PATH}?ref=${REPO_BRANCH}`,
     );
     const parsed = normalizePostsData(JSON.parse(base64ToUtf8(data.content)));
     if (!parsed) throw new GitHubError('The remote posts.json is not valid.');
@@ -169,7 +173,7 @@ export async function publishPosts(index: PostIndex, message: string): Promise<P
     try {
       const current = await loadRemotePosts();
       const response = await api<PutResponse>(
-        `/repos/${REPO_OWNER}/${REPO_NAME}/contents/${POSTS_PATH}`,
+        `/repos/${REPO_OWNER}/${DATA_REPO_NAME}/contents/${POSTS_PATH}`,
         {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -295,7 +299,7 @@ function slugifyFile(input: string) {
 export async function loadRemoteTextFile(filePath: string): Promise<{ text: string; sha?: string; htmlUrl?: string }> {
   try {
     const data = await api<ContentsResponse>(
-      `/repos/${REPO_OWNER}/${REPO_NAME}/contents/${filePath}?ref=${REPO_BRANCH}`,
+      `/repos/${REPO_OWNER}/${DATA_REPO_NAME}/contents/${filePath}?ref=${REPO_BRANCH}`,
     );
     return { text: base64ToUtf8(data.content), sha: data.sha, htmlUrl: data.html_url };
   } catch (error) {
@@ -315,7 +319,7 @@ export async function publishTextFile(filePath: string, text: string, message: s
     try {
       const current = await loadRemoteTextFile(filePath);
       const response = await api<PutResponse>(
-        `/repos/${REPO_OWNER}/${REPO_NAME}/contents/${filePath}`,
+        `/repos/${REPO_OWNER}/${DATA_REPO_NAME}/contents/${filePath}`,
         {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -342,6 +346,12 @@ export async function publishTextFile(filePath: string, text: string, message: s
 }
 
 export async function loadRawPosts(): Promise<PostIndex> {
+  try {
+    const parsed = normalizePostsData(await getPostsData());
+    if (parsed) return parsed;
+  } catch {
+    // Backend not configured yet; try the public fallbacks below.
+  }
   const routes = [
     `/posts.json?v=${Date.now()}`,
     `/seed-posts.json`,

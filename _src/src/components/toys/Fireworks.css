@@ -1,0 +1,113 @@
+/* Fireworks — interactive canvas fireworks card */
+
+.toy-game.toy-fireworks {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: 1 / 1;
+  box-sizing: border-box;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: inline-size;
+  container-name: fireworks;
+  background: var(--bg-2);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.toy-fireworks *,
+.toy-fireworks *::before,
+.toy-fireworks *::after {
+  box-sizing: border-box;
+}
+
+.toy-fireworks__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.toy-fireworks__hint {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(9px, 3cqw, 14px);
+  z-index: 2;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 20px);
+  padding: 5px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--glass);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: clamp(9px, 2.8cqw, 10.5px);
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.toy-fireworks__hint svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.toy-fireworks__slide {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.toy-fireworks__slide-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 9px 15px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: clamp(10px, 3cqw, 11px);
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+  text-align: left;
+  box-shadow: var(--card-shadow);
+}
+
+.toy-fireworks__slide-pill svg {
+  flex: none;
+  color: var(--accent);
+}
+
+@container fireworks (max-width: 330px) {
+  .toy-fireworks__hint {
+    padding: 4px 9px;
+    gap: 5px;
+  }
+
+  .toy-fireworks__slide-pill {
+    padding: 8px 13px;
+  }
+}

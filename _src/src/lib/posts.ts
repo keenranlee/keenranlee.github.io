@@ -6,6 +6,7 @@ import type {
   ResolvedTranslation,
 } from '@/types';
 import { readingTime, safeViewName } from '@/lib/utils';
+import { getPostsData } from '@/lib/backend';
 import type { CSSProperties } from 'react';
 
 const CACHE_KEY = 'keenran-posts-cache-v1';
@@ -82,6 +83,16 @@ function writeCache(data: PostIndex) {
 export async function loadPosts(options: { force?: boolean } = {}): Promise<PostIndex> {
   const cached = readCache();
   if (!options.force && cached && Date.now() - cached.at < CACHE_TTL) return cached.data;
+
+  try {
+    const data = normalizePostsData(await getPostsData());
+    if (data) {
+      writeCache(data);
+      return data;
+    }
+  } catch {
+    // Backend not configured yet; fall back to the public copy.
+  }
 
   const isDev = import.meta.env.DEV;
   const liveUrl = isDev ? `${DEV_URL}?t=${Date.now()}` : `${LIVE_URL}?v=${Date.now()}`;

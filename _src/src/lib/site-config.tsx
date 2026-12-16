@@ -12,6 +12,7 @@ import {
   type SocialId,
   type SocialLink,
 } from '@/data/socials';
+import { getSiteConfigData } from '@/lib/backend';
 
 export interface MusicPlaylistConfig {
   id: string;
@@ -38,6 +39,26 @@ export interface SocialConfigItem {
   color: string;
 }
 
+export interface ToysConfig {
+  order: string[];
+  visible: Record<string, boolean>;
+}
+
+export const DEFAULT_TOY_ORDER = [
+  'minesweeper',
+  'music',
+  'flappy',
+  'game2048',
+  'piano',
+  'fireworks',
+  'beatpad',
+  'guestbook',
+  'watermelon',
+  'planewar',
+  'jump',
+  'signal',
+];
+
 export interface SiteConfig {
   version: number;
   updatedAt: string;
@@ -45,6 +66,7 @@ export interface SiteConfig {
     links: SocialConfigItem[];
   };
   music: MusicConfig;
+  toys: ToysConfig;
 }
 
 const DEFAULT_LINKS: SocialConfigItem[] = [
@@ -72,6 +94,10 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       { id: '5021640150', name: 'Sleepy Cat', note: 'Soft songs for a slow afternoon.' },
       { id: '17551620926', name: 'English', note: 'Words that sound good at 2am.' },
     ],
+  },
+  toys: {
+    order: DEFAULT_TOY_ORDER,
+    visible: Object.fromEntries(DEFAULT_TOY_ORDER.map((id) => [id, true])),
   },
 };
 
@@ -170,6 +196,18 @@ export function normalizeSiteConfig(input: unknown): SiteConfig {
     links = legacyLinks(socialsRaw).map((item, index) => normalizeLink(item, index, used)!);
   }
 
+  const rawToys = (raw as { toys?: Partial<ToysConfig> }).toys ?? {};
+  const order = Array.isArray(rawToys.order)
+    ? rawToys.order.filter((id): id is string => typeof id === 'string')
+    : [...DEFAULT_TOY_ORDER];
+  for (const id of DEFAULT_TOY_ORDER) {
+    if (!order.includes(id)) order.push(id);
+  }
+  const visible: Record<string, boolean> = {};
+  for (const id of order) {
+    visible[id] = rawToys.visible?.[id] !== false;
+  }
+
   const playlists = Array.isArray(music.playlists)
     ? music.playlists
         .filter((item) => item && typeof item.id === 'string')
@@ -198,6 +236,10 @@ export function normalizeSiteConfig(input: unknown): SiteConfig {
           : playlists[0]?.id ?? '',
       playlists: playlists.length ? playlists : defaults.music.playlists,
     },
+    toys: {
+      order,
+      visible,
+    },
   };
 }
 
@@ -218,12 +260,24 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 5000);
-    fetch(`/site.json?v=${Date.now()}`, { cache: 'no-store', signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error('site.json unavailable');
-        return response.json();
-      })
+    const timer = window.setTimeout(() => controller.abort(), 7000);
+
+    const loadRemote = async () => {
+      try {
+        const data = await getSiteConfigData();
+        if (data && Object.keys(data).length) return data;
+      } catch {
+        // Backend not configured yet; use the public fallback.
+      }
+      const response = await fetch(`/site.json?v=${Date.now()}`, {
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error('site.json unavailable');
+      return response.json();
+    };
+
+    loadRemote()
       .then((data) => {
         if (!cancelled) setConfig(normalizeSiteConfig(data));
       })

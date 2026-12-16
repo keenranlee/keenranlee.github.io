@@ -2,6 +2,8 @@ import { Dices, Pause, Play, Trash2, Volume2 } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useI18n } from '@/i18n';
 import { cx } from '@/lib/utils';
+import { loadToyState, saveToyState } from './toys/storage';
+import type { ToyProps } from './toys/types';
 
 const STEPS = 8;
 const BPM_MIN = 80;
@@ -25,11 +27,16 @@ function initialPattern() {
   );
 }
 
-export function BeatPad() {
+export function BeatPad({ active = true }: Partial<ToyProps>) {
   const { t } = useI18n();
-  const [pattern, setPattern] = useState<boolean[][]>(initialPattern);
+  const saved = useRef(
+    loadToyState<{ pattern: boolean[][]; bpm: number } | null>('beatpad', null),
+  );
+  const [pattern, setPattern] = useState<boolean[][]>(
+    () => saved.current?.pattern ?? initialPattern(),
+  );
   const [playing, setPlaying] = useState(false);
-  const [bpm, setBpm] = useState(112);
+  const [bpm, setBpm] = useState(() => saved.current?.bpm ?? 112);
   const [currentStep, setCurrentStep] = useState(-1);
   const patternRef = useRef(pattern);
   const audioRef = useRef<AudioContext | null>(null);
@@ -38,6 +45,14 @@ export function BeatPad() {
   useEffect(() => {
     patternRef.current = pattern;
   }, [pattern]);
+
+  useEffect(() => {
+    saveToyState('beatpad', { pattern, bpm });
+  }, [pattern, bpm]);
+
+  useEffect(() => {
+    if (!active) setPlaying(false);
+  }, [active]);
 
   useEffect(() => {
     return () => {
@@ -70,6 +85,7 @@ export function BeatPad() {
   };
 
   const trigger = (rowIndex: number) => {
+    if (!active) return;
     const ctx = ensureAudio();
     if (!ctx) return;
     const time = ctx.currentTime + 0.01;
@@ -124,7 +140,7 @@ export function BeatPad() {
   };
 
   useEffect(() => {
-    if (!playing) {
+    if (!playing || !active) {
       setCurrentStep(-1);
       return;
     }
@@ -142,7 +158,7 @@ export function BeatPad() {
     const interval = window.setInterval(tick, 60_000 / bpm / 4);
     return () => window.clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, bpm]);
+  }, [playing, bpm, active]);
 
   const toggleStep = (rowIndex: number, step: number) => {
     const next = pattern.map((row, index) =>
@@ -171,7 +187,7 @@ export function BeatPad() {
         <span className="toy-card__tag">
           <span className="status-dot" /> {t.toys.beat.eyebrow}
         </span>
-        <span>WIDGET / 02</span>
+        <span>TOY / 07</span>
       </div>
 
       <div className="beat-widget__head">

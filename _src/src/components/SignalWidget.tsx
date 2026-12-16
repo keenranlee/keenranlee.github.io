@@ -1,10 +1,14 @@
 import { RefreshCw, Sparkles } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useI18n } from '@/i18n';
+import { loadToyState, saveToyState } from './toys/storage';
 
 export function SignalWidget() {
   const { t, lang } = useI18n();
-  const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1000));
+  const [seed, setSeed] = useState(() => loadToyState('signal', Math.floor(Math.random() * 1000)));
+  useEffect(() => {
+    saveToyState('signal', seed);
+  }, [seed]);
   const signals = t.toys.signal.signals;
   const picked = useMemo(() => signals[seed % signals.length], [seed, signals]);
 

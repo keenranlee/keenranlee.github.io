@@ -1,8 +1,6 @@
 import { useI18n } from '@/i18n';
 import { Reveal } from '@/components/Reveal';
-import { MusicWidget } from '@/components/MusicWidget';
-import { BeatPad } from '@/components/BeatPad';
-import { SignalWidget } from '@/components/SignalWidget';
+import { ToyDrawer } from '@/components/toys/ToyDrawer';
 
 export function Toys() {
   const { t } = useI18n();
@@ -21,17 +19,9 @@ export function Toys() {
           </Reveal>
         </div>
 
-        <div className="toys-grid">
-          <Reveal className="toys-grid__music">
-            <MusicWidget />
-          </Reveal>
-          <Reveal className="toys-grid__beat" delay={0.06}>
-            <BeatPad />
-          </Reveal>
-          <Reveal className="toys-grid__signal" delay={0.1}>
-            <SignalWidget />
-          </Reveal>
-        </div>
+        <Reveal delay={0.08}>
+          <ToyDrawer />
+        </Reveal>
       </div>
     </section>
   );

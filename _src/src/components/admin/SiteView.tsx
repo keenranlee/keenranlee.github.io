@@ -17,6 +17,7 @@ import { useEffect, useState } from 'react';
 import type { MusicPlaylistConfig, SiteConfig, SocialConfigItem } from '@/lib/site-config';
 import {
   DEFAULT_SITE_CONFIG,
+  DEFAULT_TOY_ORDER,
   normalizeSiteConfig,
   socialLinksFromConfig,
 } from '@/lib/site-config';
@@ -26,6 +27,21 @@ import { downloadFile, utcDate } from '@/lib/utils';
 import { AdminPageHead } from '@/components/admin/AdminUI';
 import { SocialIconLink } from '@/components/SocialIcons';
 import { cx } from '@/lib/utils';
+
+const TOY_LABELS: Record<string, string> = {
+  minesweeper: 'Minesweeper',
+  music: 'Music player',
+  flappy: 'Flying Bird',
+  game2048: '2048',
+  piano: 'Piano',
+  fireworks: 'Fireworks',
+  beatpad: 'Beat Pad',
+  guestbook: 'Guestbook',
+  watermelon: 'Watermelon',
+  planewar: 'Plane War',
+  jump: 'Jump Jump',
+  signal: 'Daily Signal',
+};
 
 function iconColor(icon: SocialId) {
   return SOCIAL_ICON_OPTIONS.find((option) => option.id === icon)?.color ?? '#b8c7e6';
@@ -218,6 +234,19 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
     }
   };
 
+  const toggleToy = (id: string) => {
+    setConfig((current) => ({
+      ...current,
+      toys: {
+        ...current.toys,
+        visible: {
+          ...current.toys.visible,
+          [id]: current.toys.visible[id] === false,
+        },
+      },
+    }));
+  };
+
   const previewLinks = socialLinksFromConfig(config);
 
   if (loading) {
@@ -245,7 +274,7 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
                   `${JSON.stringify(config, null, 2)}\n`,
                   'application/json',
                 );
-                notify('site.json downloaded.');
+                notify('site-data site.json downloaded.');
               }}
             >
               <Download size={14} /> Download
@@ -536,16 +565,43 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
           </div>
         </section>
 
+        <section className="admin-card site-toys">
+          <div className="admin-card__head">
+            <div>
+              <span className="eyebrow eyebrow--small">TOYBOX / VISIBILITY</span>
+              <h2>What is on the shelf.</h2>
+            </div>
+            <Radio size={18} color="var(--muted)" />
+          </div>
+          <p className="site-toys__intro">
+            Hidden toys are skipped by the horizontal drawer and its lazy loader. Order follows the
+            list below; every visible pair becomes a column.
+          </p>
+          <div className="site-toys__grid">
+            {DEFAULT_TOY_ORDER.map((id, index) => {
+              const on = config.toys.visible[id] !== false;
+              return (
+                <label className={cx('site-toy-toggle', on && 'is-on')} key={id}>
+                  <input type="checkbox" checked={on} onChange={() => toggleToy(id)} />
+                  <span className="site-toy-toggle__index mono">{String(index + 1).padStart(2, '0')}</span>
+                  <span className="site-toy-toggle__name">{TOY_LABELS[id] ?? id}</span>
+                  <span className="site-toy-toggle__state mono">{on ? 'VISIBLE' : 'HIDDEN'}</span>
+                </label>
+              );
+            })}
+          </div>
+        </section>
+
         <section className="admin-card site-publish">
           <span className="eyebrow eyebrow--small">PUBLISH TARGET</span>
           <div className="site-publish__target">
-            <code>site.json</code>
+            <code>site-data/site.json</code>
             <span className="mono">BRANCH / main</span>
             <span className="mono">LAST LOCAL EDIT / {new Date(config.updatedAt).toLocaleDateString('en-GB')}</span>
           </div>
           <p>
-            Publishing updates the public site without rebuilding it. GitHub Pages may take a few minutes
-            to show the change everywhere.
+            Publishing writes the private data repo; the public site reads it through the Cloudflare
+            Worker. Toy visibility and order update without rebuilding the site.
           </p>
           <div className="site-publish__actions">
             <button type="button" className="admin-btn admin-btn--primary" onClick={save} disabled={saving}>

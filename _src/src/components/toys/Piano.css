@@ -1,0 +1,363 @@
+/* =========================================================
+   Piano — scoped to .toy-piano
+   ========================================================= */
+
+.toy-game {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+.toy-piano {
+  font-family: var(--font-sans);
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.piano-shell {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(7px, 2.4cqw, 11px);
+  padding: clamp(10px, 3.4cqw, 16px);
+  box-sizing: border-box;
+}
+
+/* ---------- header ---------- */
+
+.piano-head {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2px, 0.8cqw, 4px);
+  min-width: 0;
+}
+
+.piano-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.piano-title {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(20px, 6.8cqw, 32px);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--text-strong, var(--text));
+}
+
+.piano-range {
+  flex: none;
+  padding: clamp(1px, 0.5cqw, 3px) clamp(6px, 2cqw, 10px);
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--dim);
+  font-family: var(--font-mono);
+  font-size: clamp(9px, 2.4cqw, 11px);
+  letter-spacing: 0.06em;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.piano-hint {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45em;
+  font-size: clamp(10px, 2.9cqw, 12px);
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.piano-hint svg {
+  flex: none;
+  margin-top: 0.22em;
+  color: var(--accent);
+}
+
+/* ---------- keyboard ---------- */
+
+.piano-keys {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  box-sizing: border-box;
+  border-radius: clamp(10px, 3.2cqw, 16px);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-3);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
+    0 12px 28px -20px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.piano-key {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 0;
+  margin: 0;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.piano-key:focus {
+  outline: none;
+}
+
+.piano-key > span {
+  pointer-events: none;
+}
+
+.piano-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 1.55em;
+  padding: 0 0.2em;
+  border-radius: clamp(3px, 1.1cqw, 6px);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: clamp(8px, 2.8cqw, 12px);
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+/* ---------- white keys ---------- */
+
+.piano-key.is-white {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: clamp(2px, 0.9cqw, 5px);
+  padding-bottom: clamp(6px, 2.4cqw, 12px);
+  box-sizing: border-box;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line-strong);
+  border-radius: 0 0 clamp(4px, 1.6cqw, 9px) clamp(4px, 1.6cqw, 9px);
+  background: linear-gradient(
+    180deg,
+    var(--surface-2) 0%,
+    var(--surface-3) 76%,
+    color-mix(in srgb, var(--surface-3) 78%, var(--bg-3)) 100%
+  );
+  color: var(--text);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.26),
+    inset 0 -8px 12px -10px rgba(0, 0, 0, 0.28);
+  transition:
+    background 90ms ease,
+    color 90ms ease,
+    box-shadow 90ms ease,
+    transform 70ms ease,
+    border-color 90ms ease;
+}
+
+.piano-key.is-white:nth-child(14) {
+  border-right: 0;
+}
+
+.piano-key.is-white:hover {
+  background: linear-gradient(180deg, var(--surface-3) 0%, var(--surface-3) 100%);
+}
+
+.piano-key.is-white.is-active {
+  background: linear-gradient(
+    180deg,
+    var(--btn-bg) 0%,
+    color-mix(in srgb, var(--btn-bg) 82%, var(--bg-3)) 100%
+  );
+  color: var(--btn-ink);
+  border-right-color: color-mix(in srgb, var(--btn-bg) 55%, var(--bg-3));
+  box-shadow:
+    inset 0 3px 10px 0 rgba(0, 0, 0, 0.26),
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+  transform: translateY(1px);
+}
+
+.piano-note {
+  font-family: var(--font-mono);
+  font-size: clamp(7.5px, 2.1cqw, 10px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--dim);
+}
+
+.piano-key.is-white.is-active .piano-note {
+  color: color-mix(in srgb, var(--btn-ink) 74%, transparent);
+}
+
+.piano-key.is-white .piano-kbd {
+  min-width: 1.4em;
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+  border: 1px solid var(--line-strong);
+}
+
+.piano-key.is-white.is-active .piano-kbd {
+  color: var(--btn-ink);
+  background: color-mix(in srgb, var(--btn-ink) 12%, transparent);
+  border-color: color-mix(in srgb, var(--btn-ink) 36%, transparent);
+}
+
+/* ---------- black keys ---------- */
+
+.piano-key.is-black {
+  position: absolute;
+  top: 0;
+  left: calc(var(--pos, 1) * 100% / 14);
+  transform: translateX(-50%);
+  width: calc(100% / 14 * 0.62);
+  height: 61%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: clamp(6px, 2.2cqw, 11px);
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--code-text) 14%, transparent);
+  border-top: 0;
+  border-radius: 0 0 clamp(4px, 1.4cqw, 8px) clamp(4px, 1.4cqw, 8px);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--code-bg) 80%, var(--text)) 0%,
+    var(--code-bg) 72%
+  );
+  color: var(--code-text);
+  box-shadow:
+    0 5px 8px -2px rgba(0, 0, 0, 0.45),
+    inset 0 -5px 6px -4px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
+  transition:
+    background 90ms ease,
+    color 90ms ease,
+    box-shadow 90ms ease,
+    transform 70ms ease;
+}
+
+.piano-key.is-black:hover {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--code-bg) 68%, var(--text)) 0%,
+    var(--code-bg) 78%
+  );
+}
+
+.piano-key.is-black.is-active {
+  background: linear-gradient(
+    180deg,
+    var(--btn-bg) 0%,
+    color-mix(in srgb, var(--btn-bg) 72%, var(--accent-2)) 100%
+  );
+  color: var(--btn-ink);
+  border-color: color-mix(in srgb, var(--btn-ink) 22%, transparent);
+  box-shadow:
+    0 2px 5px -1px rgba(0, 0, 0, 0.4),
+    0 0 14px -2px color-mix(in srgb, var(--btn-bg) 55%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--btn-ink) 16%, transparent);
+  transform: translateX(-50%) translateY(1px);
+}
+
+.piano-key.is-black .piano-kbd {
+  min-width: 0;
+  height: 1.55em;
+  padding: 0 0.26em;
+  font-size: clamp(8px, 2.6cqw, 11px);
+  color: var(--code-text);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: clamp(3px, 1cqw, 5px);
+}
+
+.piano-key.is-black.is-active .piano-kbd {
+  color: var(--btn-ink);
+  background: color-mix(in srgb, var(--btn-ink) 14%, transparent);
+  border-color: color-mix(in srgb, var(--btn-ink) 34%, transparent);
+}
+
+/* ---------- inactive overlay ---------- */
+
+.piano-inactive {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: clamp(10px, 3.4cqw, 16px);
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--bg-2) 44%, transparent);
+  -webkit-backdrop-filter: blur(1.5px);
+  backdrop-filter: blur(1.5px);
+  pointer-events: none;
+  animation: piano-fade-in 200ms ease both;
+}
+
+.piano-inactive-pill {
+  max-width: 100%;
+  padding: clamp(5px, 1.8cqw, 8px) clamp(10px, 3.4cqw, 16px);
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--glass, var(--surface-2));
+  color: var(--muted);
+  font-size: clamp(10px, 2.9cqw, 12px);
+  line-height: 1.3;
+  text-align: center;
+  box-shadow: 0 6px 18px -12px rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.toy-piano.is-inactive .piano-key {
+  pointer-events: none;
+}
+
+@keyframes piano-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piano-inactive {
+    animation: none;
+  }
+  .piano-key {
+    transition: none;
+  }
+}

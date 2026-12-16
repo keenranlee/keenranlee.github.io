@@ -6,7 +6,6 @@ import {
   Briefcase,
   Compass,
   Copy,
-  FlaskConical,
   Gamepad2,
   Home,
   Languages,
@@ -86,13 +85,6 @@ export function CommandPalette() {
         label: t.nav.work,
         icon: Briefcase,
         run: () => navigate('/', '#work'),
-      },
-      {
-        id: 'playground',
-        group: 'navigation',
-        label: t.nav.playground,
-        icon: FlaskConical,
-        run: () => navigate('/', '#playground'),
       },
       {
         id: 'toys',

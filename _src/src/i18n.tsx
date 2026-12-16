@@ -230,10 +230,10 @@ const en = {
     note: 'A tiny canvas experiment. No libraries — just maths and pointer events.',
   },
   toys: {
-    eyebrow: '06 — TOY BOX',
+    eyebrow: '05 — TOY BOX',
     title: 'Small widgets. Serious play.',
     intro:
-      'A shelf of service-card-style live little machines: NetEase radio, a pocket drum machine and a daily signal. The smaller the widget, the more it wants to be touched.',
+      'A sliding drawer of twelve little machines: games, music, fireworks, a piano, a beat pad and a QQ guestbook. Drag sideways, let a card settle fully into view, and it wakes up — everything is saved for next time.',
     live: 'LIVE WIDGET',
     music: {
       eyebrow: 'WIDGET / NETEASE CLOUD MUSIC',
@@ -275,7 +275,7 @@ const en = {
     },
   },
   notes: {
-    eyebrow: '07 — NOTES',
+    eyebrow: '06 — NOTES',
     title: 'A public notebook.',
     intro:
       'Longer thoughts on code, security and curiosity. Written down when something is worth remembering.',
@@ -287,7 +287,7 @@ const en = {
     view: 'Read this note',
   },
   contact: {
-    eyebrow: '08 — CONTACT',
+    eyebrow: '07 — CONTACT',
     title: 'Got a strange idea?',
     accent: 'strange idea?',
     intro:
@@ -588,10 +588,10 @@ const yue: Dictionary = {
     note: '一個細細嘅 Canvas 實驗。冇現成 library，只有數學同 pointer events。',
   },
   toys: {
-    eyebrow: '06 — 玩物',
+    eyebrow: '05 — 玩物',
     title: '細細粒嘅玩具，大大嘅樂趣。',
     intro:
-      '一排服務卡片風格嘅小工具：網易雲電台、口袋鼓機，同每日訊號。widget 越細粒，越令人想㩒下佢。',
+      '一個橫向滑動嘅抽屜，裝住十二件小玩意：遊戲、音樂、煙花、鋼琴、譜曲墊同 QQ 留言簿。左右拖動，將卡片完整滑入畫面佢就會醒；每次進度都會自動記住。',
     live: '即時小工具',
     music: {
       eyebrow: '小工具 / 網易雲音樂',
@@ -633,7 +633,7 @@ const yue: Dictionary = {
     },
   },
   notes: {
-    eyebrow: '07 — 筆記',
+    eyebrow: '06 — 筆記',
     title: '一本公開嘅筆記本。',
     intro:
       '關於程式、安全同好奇心嘅長短句。寫低啲值得記住嘅嘢。',
@@ -645,7 +645,7 @@ const yue: Dictionary = {
     view: '讀呢篇',
   },
   contact: {
-    eyebrow: '08 — 聯絡',
+    eyebrow: '07 — 聯絡',
     title: '有咩奇思妙想？',
     accent: '奇思妙想？',
     intro:

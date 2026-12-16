@@ -3067,6 +3067,77 @@ button.dash-stat:hover {
   grid-column: 1 / -1;
 }
 
+.site-toys {
+  grid-column: 1 / -1;
+}
+
+.site-toys__intro {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+.site-toys__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.site-toy-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg-2);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.site-toy-toggle.is-on {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+  background: color-mix(in srgb, var(--accent) 3%, var(--bg-2));
+}
+
+.site-toy-toggle input {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+.site-toy-toggle__index {
+  color: var(--dim);
+  font-size: 8px;
+}
+
+.site-toy-toggle__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.site-toy-toggle__state {
+  color: var(--dim);
+  font-size: 7px;
+}
+
+.site-toy-toggle.is-on .site-toy-toggle__state {
+  color: var(--accent);
+}
+
+@media (max-width: 720px) {
+  .site-toys__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .site-music__api .admin-hint a {
   color: var(--accent);
   text-decoration: underline;
