@@ -1,21 +1,1022 @@
-.toy-game.toy-aim { position: relative; width: 100%; height: 100%; min-height: 0; overflow: hidden; box-sizing: border-box; container-type: size; color: var(--text); background: radial-gradient(110% 80% at 85% 0%, color-mix(in srgb, var(--accent-2) 16%, transparent), transparent 55%), linear-gradient(180deg, var(--bg-2), var(--bg-3)); font-family: var(--font-sans); }
-.aim-hud { position: absolute; z-index: 2; inset: 0 0 auto 0; display: flex; justify-content: space-between; gap: 8px; padding: clamp(10px, 3cqw, 20px); pointer-events: none; }
-.aim-pill { display: inline-flex; align-items: baseline; gap: .5em; padding: clamp(5px, 1.5cqw, 9px) clamp(10px, 3cqw, 16px); border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); color: var(--muted); font-family: var(--font-mono); font-size: clamp(8px, 2.2cqw, 12px); letter-spacing: .08em; text-transform: uppercase; }
-.aim-pill b { color: var(--text); font-family: var(--font-sans); font-size: clamp(14px, 4cqw, 24px); }
-.aim-stage { position: absolute; inset: 0; cursor: crosshair; }
-.aim-target { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--accent-3) 34%, transparent); cursor: crosshair; animation: aim-pop .16s ease-out; }
-.aim-target span { position: absolute; border-radius: 50%; border: 2px solid var(--accent-3); }
-.aim-target span:nth-child(1) { inset: 0; }
-.aim-target span:nth-child(2) { inset: 26%; border-color: var(--accent); }
-.aim-target span:nth-child(3) { inset: 42%; background: var(--accent-3); border: 0; }
-@keyframes aim-pop { from { transform: translate(-50%, -50%) scale(.6); opacity: .4; } }
-.aim-overlay { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; padding: 18px; background: color-mix(in srgb, var(--bg) 52%, transparent); backdrop-filter: blur(5px); }
-.aim-panel { width: min(100%, 380px); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 22px; border: 1px solid var(--line-strong); border-radius: 20px; background: var(--surface); box-shadow: var(--card-shadow); }
-.aim-panel h3 { font-family: var(--font-serif); font-size: clamp(26px, 7cqw, 48px); line-height: 1; letter-spacing: -.03em; font-weight: 500; }
-.aim-panel p { color: var(--muted); font-size: clamp(10px, 2.7cqw, 14px); line-height: 1.55; }
-.aim-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
-.aim-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 16px; border-radius: 999px; background: var(--btn-bg, var(--accent)); color: var(--btn-ink, var(--accent-ink)); font-size: clamp(10px, 2.8cqw, 13px); font-weight: 600; }
-.aim-btn--ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--line); }
-.aim-btn:disabled { opacity: .55; }
-.aim-pause { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 20px; text-align: center; color: var(--text); font-family: var(--font-mono); font-size: 10px; background: color-mix(in srgb, var(--bg) 70%, transparent); backdrop-filter: blur(5px); }
-.aim-mark { position: absolute; right: 14px; bottom: 14px; color: var(--dim); opacity: .5; pointer-events: none; }
+/* =========================================================
+   Aim Trainer — scoped to .toy-aim
+   ========================================================= */
+
+.toy-game.toy-aim {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  container-type: size;
+  isolation: isolate;
+  font-family: var(--font-sans);
+  color: var(--text);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  background-color: var(--bg-2);
+  background-image:
+    radial-gradient(
+      120% 82% at 10% 0%,
+      color-mix(in srgb, var(--accent) 16%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      100% 76% at 92% 100%,
+      color-mix(in srgb, var(--accent-2) 15%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(180deg, var(--bg-2) 0%, var(--bg-3) 100%);
+}
+
+.aim-shell {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(7px, 2cqw, 12px);
+  padding: clamp(9px, 2.4cqw, 16px);
+  box-sizing: border-box;
+}
+
+/* ---------- HUD ---------- */
+
+.aim-hud {
+  position: relative;
+  flex: 0 0 auto;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: clamp(6px, 1.5cqw, 10px) clamp(8px, 2.2cqw, 14px)
+    calc(clamp(6px, 1.5cqw, 10px) + 4px);
+  border-radius: clamp(12px, 2.6cqw, 18px);
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  -webkit-backdrop-filter: blur(14px) saturate(1.06);
+  backdrop-filter: blur(14px) saturate(1.06);
+  box-shadow:
+    0 14px 34px -26px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+}
+
+.aim-hud-row {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 1.6cqw, 12px);
+  min-width: 0;
+}
+
+.aim-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(2px, 0.5cqw, 4px);
+  min-width: 0;
+}
+
+.aim-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--dim);
+  font-family: var(--font-sans);
+  font-size: clamp(8px, 1.5cqw, 10px);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.aim-label svg {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  color: var(--accent);
+  opacity: 0.9;
+}
+
+.aim-value {
+  display: inline-block;
+  color: var(--text-strong, var(--text));
+  font-family: var(--font-mono);
+  font-size: clamp(13px, 2.9cqw, 20px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.aim-unit {
+  margin-left: 1px;
+  color: var(--muted);
+  font-size: 0.62em;
+  font-weight: 500;
+}
+
+.aim-stat-time {
+  flex: 0 0 auto;
+  padding-right: clamp(6px, 1.8cqw, 12px);
+  border-right: 1px solid var(--line);
+}
+
+.aim-stats {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(6px, 1.6cqw, 12px);
+  min-width: 0;
+}
+
+.aim-stats .aim-stat {
+  padding-left: clamp(6px, 1.6cqw, 12px);
+  border-left: 1px solid var(--line);
+}
+
+.aim-stats .aim-stat:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.aim-restart {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(28px, 5.2cqw, 36px);
+  height: clamp(28px, 5.2cqw, 36px);
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  border-radius: clamp(9px, 2cqw, 12px);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: clamp(12px, 2.4cqw, 16px);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease,
+    transform 120ms ease,
+    opacity 160ms ease;
+}
+
+.aim-restart:hover:not(:disabled) {
+  background: var(--surface-2);
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.aim-restart:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.aim-restart:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.aim-restart:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.aim-timebar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: color-mix(in srgb, var(--line) 70%, transparent);
+  pointer-events: none;
+}
+
+.aim-timebar > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transition:
+    transform 90ms linear,
+    background 200ms ease;
+  will-change: transform;
+}
+
+.aim-value-pop {
+  animation: aim-pop 240ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+@keyframes aim-pop {
+  0% {
+    transform: scale(1.32);
+    color: var(--accent);
+  }
+  100% {
+    transform: scale(1);
+    color: var(--text-strong, var(--text));
+  }
+}
+
+.aim-hud.is-low .aim-stat-time .aim-value,
+.aim-hud.is-low .aim-stat-time .aim-label svg {
+  color: var(--accent-3);
+}
+
+.aim-hud.is-low .aim-timebar > span {
+  background: linear-gradient(
+    90deg,
+    var(--accent-3),
+    color-mix(in srgb, var(--accent-3) 60%, var(--accent-2))
+  );
+}
+
+.aim-hud.is-low .aim-stat-time {
+  animation: aim-low-pulse 1s ease-in-out infinite;
+}
+
+@keyframes aim-low-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}
+
+/* ---------- Stage + field ---------- */
+
+.aim-stage {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+}
+
+.aim-field {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: clamp(12px, 2.8cqw, 20px);
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(
+      78% 66% at 50% 48%,
+      color-mix(in srgb, var(--accent) 12%, transparent),
+      transparent 72%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--bg-3) 72%, var(--bg-2)),
+      color-mix(in srgb, var(--bg-2) 86%, var(--bg-3))
+    );
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.05),
+    inset 0 24px 48px -38px rgba(0, 0, 0, 0.55);
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+}
+
+.toy-aim.is-playing:not(.is-inactive) .aim-field {
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.aim-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--line) 62%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--line) 62%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: clamp(22px, 5cqw, 40px) clamp(22px, 5cqw, 40px);
+  background-position: center center;
+  -webkit-mask-image: radial-gradient(
+    circle at 50% 50%,
+    #000 0%,
+    rgba(0, 0, 0, 0.55) 52%,
+    transparent 90%
+  );
+  mask-image: radial-gradient(
+    circle at 50% 50%,
+    #000 0%,
+    rgba(0, 0, 0, 0.55) 52%,
+    transparent 90%
+  );
+  opacity: 0.85;
+}
+
+.aim-reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 0;
+  width: clamp(52px, 15cqmin, 132px);
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  color: color-mix(in srgb, var(--accent) 55%, transparent);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.aim-reticle::before,
+.aim-reticle::after {
+  content: '';
+  position: absolute;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+.aim-reticle::before {
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  transform: translateY(-50%);
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    #000 0 22%,
+    transparent 22% 78%,
+    #000 78% 100%
+  );
+  mask-image: linear-gradient(90deg, #000 0 22%, transparent 22% 78%, #000 78% 100%);
+}
+
+.aim-reticle::after {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    #000 0 22%,
+    transparent 22% 78%,
+    #000 78% 100%
+  );
+  mask-image: linear-gradient(180deg, #000 0 22%, transparent 22% 78%, #000 78% 100%);
+}
+
+.aim-reticle-ring {
+  position: absolute;
+  inset: 30%;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+}
+
+.aim-reticle-ring::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(3px, 1cqmin, 5px);
+  height: clamp(3px, 1cqmin, 5px);
+  border-radius: 50%;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+/* ---------- Target ---------- */
+
+.aim-target {
+  --rpx: clamp(17px, calc(var(--tr) * 1cqmin), 56px);
+  position: absolute;
+  left: clamp(var(--rpx), calc(var(--tx) * 1%), calc(100% - var(--rpx)));
+  top: clamp(var(--rpx), calc(var(--ty) * 1%), calc(100% - var(--rpx)));
+  z-index: 2;
+  width: calc(var(--rpx) * 2);
+  height: calc(var(--rpx) * 2);
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--accent) 74%, transparent);
+  background:
+    radial-gradient(circle at 50% 50%, var(--accent-3) 0 10%, transparent 10.6%),
+    radial-gradient(
+      circle at 50% 50%,
+      transparent 0 34%,
+      color-mix(in srgb, var(--accent-2) 86%, transparent) 34% 39.5%,
+      transparent 40%
+    ),
+    radial-gradient(
+      circle at 50% 50%,
+      color-mix(in srgb, var(--accent) 38%, transparent) 0 66%,
+      color-mix(in srgb, var(--accent) 17%, transparent) 100%
+    );
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--accent) 13%, transparent),
+    0 0 0 6px color-mix(in srgb, var(--accent) 26%, transparent),
+    0 16px 30px -12px color-mix(in srgb, var(--accent) 70%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+  cursor: crosshair;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: aim-target-in 210ms var(--ease-snap, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  transition: filter 120ms ease;
+  will-change: transform;
+}
+
+.aim-target:hover {
+  filter: brightness(1.08) saturate(1.06);
+}
+
+.aim-target:active {
+  filter: brightness(1.14);
+}
+
+.aim-target:focus {
+  outline: none;
+}
+
+.aim-target:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 5px;
+}
+
+@keyframes aim-target-in {
+  0% {
+    transform: translate(-50%, -50%) scale(0.52);
+    opacity: 0.35;
+  }
+  62% {
+    transform: translate(-50%, -50%) scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+}
+
+/* ---------- Hit / miss feedback ---------- */
+
+.aim-fx {
+  position: absolute;
+  left: calc(var(--fx) * 1%);
+  top: calc(var(--fy) * 1%);
+  z-index: 3;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.aim-fx-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: clamp(22px, 5.4cqmin, 46px);
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  transform: translate(-50%, -50%);
+  animation: aim-fx-ring 460ms ease-out both;
+}
+
+.aim-fx-text {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: clamp(13px, 2.6cqmin, 20px);
+  line-height: 1;
+  white-space: nowrap;
+  animation: aim-fx-float 520ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.aim-fx.is-hit {
+  color: var(--accent);
+}
+
+.aim-fx.is-hit .aim-fx-text {
+  color: var(--text-strong, var(--text));
+  text-shadow: 0 1px 10px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.aim-fx.is-miss {
+  color: color-mix(in srgb, var(--accent-3) 75%, transparent);
+}
+
+.aim-fx.is-miss .aim-fx-text {
+  color: var(--muted);
+  animation-duration: 400ms;
+}
+
+.aim-fx.is-miss .aim-fx-ring {
+  animation-duration: 400ms;
+}
+
+@keyframes aim-fx-ring {
+  0% {
+    transform: translate(-50%, -50%) scale(0.35);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.9);
+    opacity: 0;
+  }
+}
+
+@keyframes aim-fx-float {
+  0% {
+    transform: translate(-50%, -40%) scale(0.72);
+    opacity: 0;
+  }
+  22% {
+    transform: translate(-50%, -70%) scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -170%) scale(1);
+    opacity: 0;
+  }
+}
+
+/* ---------- Start / finish overlays ---------- */
+
+.aim-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: clamp(8px, 2.2cqw, 18px);
+  border-radius: clamp(12px, 2.8cqw, 20px);
+  background:
+    radial-gradient(
+      75% 60% at 50% 42%,
+      color-mix(in srgb, var(--accent) 10%, transparent),
+      transparent 70%
+    ),
+    color-mix(in srgb, var(--bg-2) 58%, transparent);
+  -webkit-backdrop-filter: blur(6px) saturate(1.05);
+  backdrop-filter: blur(6px) saturate(1.05);
+  animation: aim-overlay-in 200ms ease both;
+}
+
+.aim-overlay-finish {
+  background:
+    radial-gradient(
+      75% 60% at 50% 42%,
+      color-mix(in srgb, var(--accent-2) 12%, transparent),
+      transparent 70%
+    ),
+    color-mix(in srgb, var(--bg-2) 66%, transparent);
+}
+
+@keyframes aim-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.aim-panel {
+  box-sizing: border-box;
+  width: min(100%, clamp(236px, 72cqw, 380px));
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(4px, 1.1cqw, 9px);
+  overflow: hidden;
+  padding: clamp(10px, 2.6cqw, 22px) clamp(12px, 3.4cqw, 28px);
+  text-align: center;
+  border-radius: clamp(12px, 2.8cqw, 20px);
+  border: 1px solid var(--line-strong);
+  background:
+    radial-gradient(
+      120% 90% at 50% 0%,
+      color-mix(in srgb, var(--accent) 14%, transparent),
+      transparent 62%
+    ),
+    color-mix(in srgb, var(--bg-2) 90%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.08);
+  backdrop-filter: blur(14px) saturate(1.08);
+  box-shadow:
+    var(--card-shadow, 0 18px 50px -30px rgba(0, 0, 0, 0.28)),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
+  animation: aim-panel-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes aim-panel-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.aim-panel-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(28px, 6cqw, 42px);
+  height: clamp(28px, 6cqw, 42px);
+  border-radius: 50%;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
+  font-size: clamp(13px, 2.8cqw, 20px);
+}
+
+.aim-panel-icon.is-sm {
+  width: clamp(20px, 4cqw, 26px);
+  height: clamp(20px, 4cqw, 26px);
+  color: var(--accent-2);
+  background: color-mix(in srgb, var(--accent-2) 16%, transparent);
+  border-color: color-mix(in srgb, var(--accent-2) 34%, transparent);
+  font-size: clamp(10px, 2cqw, 13px);
+}
+
+.aim-panel-title {
+  color: var(--text-strong, var(--text));
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(19px, 4.6cqw, 32px);
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+}
+
+.aim-panel-sub {
+  max-width: 100%;
+  color: var(--muted);
+  font-size: clamp(10.5px, 2.1cqw, 13px);
+  line-height: 1.35;
+}
+
+.aim-panel-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.45em;
+  max-width: 100%;
+  color: var(--dim);
+  font-size: clamp(8.5px, 1.7cqw, 11px);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.aim-newbest {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.25em 0.6em;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent-2) 42%, transparent);
+  background: color-mix(in srgb, var(--accent-2) 16%, transparent);
+  color: var(--accent-2);
+  font-size: 0.92em;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.aim-newbest svg {
+  flex: none;
+}
+
+.aim-scoreline {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  line-height: 1;
+}
+
+.aim-score-label {
+  color: var(--dim);
+  font-size: clamp(8.5px, 1.6cqw, 10px);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.aim-score-value {
+  color: var(--text-strong, var(--text));
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(26px, 6cqw, 46px);
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+}
+
+.aim-results {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(4px, 1.1cqw, 8px);
+  width: 100%;
+}
+
+.aim-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: clamp(4px, 1cqw, 8px) clamp(3px, 0.8cqw, 8px);
+  border-radius: clamp(8px, 1.8cqw, 12px);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.aim-result-label {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--dim);
+  font-size: clamp(8px, 1.45cqw, 9.5px);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.aim-result-value {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: clamp(12px, 2.4cqw, 17px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* ---------- Buttons ---------- */
+
+.aim-primary,
+.aim-ghost {
+  max-width: 100%;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform 120ms ease,
+    background 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease,
+    opacity 160ms ease,
+    filter 160ms ease;
+}
+
+.aim-primary {
+  margin-top: clamp(2px, 0.6cqw, 4px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: clamp(30px, 7.4cqw, 38px);
+  padding: clamp(6px, 1.7cqw, 10px) clamp(16px, 4.4cqw, 28px);
+  border: 0;
+  border-radius: 999px;
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  font-size: clamp(11px, 2.5cqw, 14px);
+  line-height: 1.2;
+  text-align: center;
+  box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--btn-bg) 85%, transparent);
+}
+
+.aim-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.aim-primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+}
+
+.aim-primary:disabled {
+  opacity: 0.62;
+  cursor: default;
+  box-shadow: none;
+}
+
+.aim-ghost {
+  box-sizing: border-box;
+  min-height: clamp(24px, 5.8cqw, 30px);
+  padding: clamp(4px, 1.1cqw, 7px) clamp(12px, 3.2cqw, 18px);
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: clamp(10.5px, 2.2cqw, 12px);
+  line-height: 1.2;
+}
+
+.aim-ghost:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+
+.aim-ghost:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.aim-primary:focus-visible,
+.aim-ghost:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Inactive pause overlay ---------- */
+
+.aim-inactive {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: clamp(10px, 3cqw, 18px);
+  background: color-mix(in srgb, var(--bg-2) 46%, transparent);
+  -webkit-backdrop-filter: blur(1.5px);
+  backdrop-filter: blur(1.5px);
+  pointer-events: none;
+  animation: aim-fade-in 200ms ease both;
+}
+
+.aim-inactive-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(4px, 1.1cqw, 7px);
+  max-width: 100%;
+  padding: clamp(9px, 2.2cqw, 14px) clamp(12px, 3cqw, 20px);
+  border-radius: clamp(12px, 2.8cqw, 18px);
+  border: 1px solid var(--line);
+  background: var(--glass, var(--surface-2));
+  box-shadow: 0 16px 36px -24px rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  text-align: center;
+}
+
+.aim-inactive-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  color: var(--text-strong, var(--text));
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(15px, 3.4cqw, 24px);
+  line-height: 1.1;
+}
+
+.aim-inactive-title svg {
+  flex: none;
+  width: 0.78em;
+  height: 0.78em;
+  color: var(--accent);
+}
+
+.aim-inactive-pill {
+  max-width: 100%;
+  color: var(--muted);
+  font-size: clamp(10px, 2.1cqw, 12.5px);
+  line-height: 1.3;
+}
+
+@keyframes aim-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.toy-aim.is-inactive .aim-overlay,
+.toy-aim.is-inactive .aim-field,
+.toy-aim.is-inactive .aim-panel,
+.toy-aim.is-inactive .aim-primary,
+.toy-aim.is-inactive .aim-ghost,
+.toy-aim.is-inactive .aim-restart {
+  pointer-events: none;
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .aim-overlay,
+  .aim-panel,
+  .aim-target,
+  .aim-value-pop,
+  .aim-inactive,
+  .aim-hud.is-low .aim-stat-time {
+    animation: none;
+  }
+
+  .aim-fx-ring,
+  .aim-fx-text {
+    animation: none;
+  }
+
+  .aim-fx.is-miss .aim-fx-text,
+  .aim-fx.is-hit .aim-fx-text,
+  .aim-fx-text {
+    transform: translate(-50%, -50%);
+  }
+
+  .aim-target,
+  .aim-restart,
+  .aim-primary,
+  .aim-ghost,
+  .aim-timebar > span {
+    transition: none;
+  }
+}
+
+/* ---------- Compact fallbacks for narrow / short cards ---------- */
+
+@container (max-width: 330px) {
+  .aim-label {
+    letter-spacing: 0.06em;
+  }
+
+  .aim-panel {
+    gap: 4px;
+    padding: 9px 11px;
+  }
+
+  .aim-panel-title {
+    font-size: 18px;
+  }
+
+  .aim-panel-sub {
+    font-size: 10px;
+  }
+}
+
+@container (max-height: 310px) {
+  .aim-panel {
+    gap: 3px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .aim-panel-icon:not(.is-sm) {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+  }
+
+  .aim-panel-title {
+    font-size: 17px;
+  }
+
+  .aim-score-value {
+    font-size: 24px;
+  }
+}
