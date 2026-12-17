@@ -1,18 +1,25 @@
 import type { ShelfSpan } from './layout';
 
-/** Bento footprints shared by the public shelf, its packer and the studio editor. */
+/**
+ * Two-row shelf footprints shared by the public drawer, its packer and the
+ * studio editor. Games are full-height squares (4×2 columns → square).
+ */
+const MOBILE: ShelfSpan = { w: 2, h: 2 };
+
 export const TOY_SPANS: Record<string, { desktop: ShelfSpan; mobile: ShelfSpan }> = {
-  minesweeper: { desktop: { w: 4, h: 4 }, mobile: { w: 3, h: 4 } },
-  music: { desktop: { w: 4, h: 3 }, mobile: { w: 3, h: 3 } },
-  flappy: { desktop: { w: 4, h: 4 }, mobile: { w: 3, h: 4 } },
-  game2048: { desktop: { w: 4, h: 4 }, mobile: { w: 3, h: 4 } },
-  piano: { desktop: { w: 4, h: 2 }, mobile: { w: 3, h: 2 } },
-  fireworks: { desktop: { w: 4, h: 3 }, mobile: { w: 3, h: 3 } },
-  beatpad: { desktop: { w: 4, h: 3 }, mobile: { w: 3, h: 3 } },
-  guestbook: { desktop: { w: 4, h: 3 }, mobile: { w: 3, h: 3 } },
-  watermelon: { desktop: { w: 4, h: 4 }, mobile: { w: 3, h: 4 } },
-  planewar: { desktop: { w: 4, h: 4 }, mobile: { w: 3, h: 4 } },
-  jump: { desktop: { w: 4, h: 4 }, mobile: { w: 3, h: 4 } },
+  minesweeper: { desktop: { w: 4, h: 2 }, mobile: MOBILE },
+  music: { desktop: { w: 3, h: 1 }, mobile: MOBILE },
+  flappy: { desktop: { w: 4, h: 2 }, mobile: MOBILE },
+  game2048: { desktop: { w: 4, h: 2 }, mobile: MOBILE },
+  piano: { desktop: { w: 3, h: 1 }, mobile: MOBILE },
+  fireworks: { desktop: { w: 3, h: 2 }, mobile: MOBILE },
+  beatpad: { desktop: { w: 3, h: 1 }, mobile: MOBILE },
+  guestbook: { desktop: { w: 3, h: 1 }, mobile: MOBILE },
+  watermelon: { desktop: { w: 4, h: 2 }, mobile: MOBILE },
+  planewar: { desktop: { w: 4, h: 2 }, mobile: MOBILE },
+  jump: { desktop: { w: 4, h: 2 }, mobile: MOBILE },
+  aim: { desktop: { w: 4, h: 2 }, mobile: MOBILE },
+  tetris: { desktop: { w: 4, h: 2 }, mobile: MOBILE },
 };
 
 export const TOY_DESKTOP_SPANS: Record<string, ShelfSpan> = Object.fromEntries(

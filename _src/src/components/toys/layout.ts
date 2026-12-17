@@ -1,6 +1,6 @@
 /** Shared bento packer for the public drawer and the studio shelf editor. */
 
-export const SHELF_ROWS = 6;
+export const SHELF_ROWS = 2;
 
 export interface ShelfSpan {
   w: number;
@@ -69,8 +69,8 @@ export function packShelf(
     cols = Math.max(cols, x + w);
   }
 
-  // A card with no neighbour sharing its horizontal range floats centred in
-  // the shelf instead of leaving an awkward empty strip underneath.
+  // If a column ends up with a single short card, let it fill both rows so
+  // the shelf never has a jagged bottom edge.
   for (const placement of placements) {
     const sharesRange = placements.some(
       (other) =>
@@ -78,8 +78,9 @@ export function packShelf(
         other.x < placement.x + placement.w &&
         other.x + other.w > placement.x,
     );
-    if (!sharesRange) {
-      placement.y = Math.floor((SHELF_ROWS - placement.h) / 2);
+    if (!sharesRange && placement.h < SHELF_ROWS) {
+      placement.y = 0;
+      placement.h = SHELF_ROWS;
     }
   }
 

@@ -233,7 +233,7 @@ const en = {
     eyebrow: '05 — TOY BOX',
     title: 'Small widgets. Serious play.',
     intro:
-      'A sliding shelf of eleven little machines — games, music, fireworks, a piano, a beat pad and a QQ guestbook — each sized for what it does. Drag sideways, let a card settle fully into view, and it wakes up; today’s small signal waits just below.',
+      'A sliding shelf of thirteen little machines — eight big square games plus music, fireworks, a piano, a beat pad and a QQ guestbook — each sized for what it does. Drag sideways, let a card settle fully into view, and it wakes up; today’s small signal waits just below.',
     live: 'LIVE WIDGET',
     music: {
       eyebrow: 'WIDGET / NETEASE CLOUD MUSIC',
@@ -591,7 +591,7 @@ const yue: Dictionary = {
     eyebrow: '05 — 玩物',
     title: '細細粒嘅玩具，大大嘅樂趣。',
     intro:
-      '一個橫向滑動嘅層架，裝住十一件小玩意——遊戲、音樂、煙花、鋼琴、譜曲墊同 QQ 留言簿，每張卡都按自己嘅內容大細排好。左右拖動，將卡片完整滑入畫面佢就會醒；今日嘅小訊號就喺下面。',
+      '一個橫向滑動嘅層架，裝住十三件小玩意——八個大四方遊戲，加埋音樂、煙花、鋼琴、譜曲墊同 QQ 留言簿，每張卡都按自己嘅內容大細排好。左右拖動，將卡片完整滑入畫面佢就會醒；今日嘅小訊號就喺下面。',
     live: '即時小工具',
     music: {
       eyebrow: '小工具 / 網易雲音樂',

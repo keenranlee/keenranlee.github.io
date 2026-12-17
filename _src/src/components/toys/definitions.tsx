@@ -6,6 +6,8 @@ import {
   Cherry,
   Drum,
   LayoutGrid,
+  Blocks,
+  Crosshair,
   MessageCircle,
   Music2,
   Piano as PianoIcon,
@@ -29,6 +31,8 @@ const Guestbook = lazy(() => import('./Guestbook').then((m) => ({ default: m.Gue
 const Watermelon = lazy(() => import('./Watermelon').then((m) => ({ default: m.Watermelon })));
 const PlaneWar = lazy(() => import('./PlaneWar').then((m) => ({ default: m.PlaneWar })));
 const JumpGame = lazy(() => import('./JumpGame').then((m) => ({ default: m.JumpGame })));
+const AimTrainer = lazy(() => import('./AimTrainer').then((m) => ({ default: m.AimTrainer })));
+const Tetris = lazy(() => import('./Tetris').then((m) => ({ default: m.Tetris })));
 
 type Copy = { title: string; subtitle: string };
 
@@ -45,6 +49,8 @@ const COPY: Record<Lang, Record<string, Copy>> = {
     watermelon: { title: 'Watermelon', subtitle: 'DROP · MERGE · BIG FRUIT' },
     planewar: { title: 'Plane War', subtitle: 'DODGE · SHOOT · SURVIVE' },
     jump: { title: 'Jump Jump', subtitle: 'HOLD · CHARGE · HOP' },
+    aim: { title: 'Aim Trainer', subtitle: '20S · HIT · ACCURACY' },
+    tetris: { title: 'Tetris', subtitle: 'STACK · CLEAR · LEVEL UP' },
   },
   yue: {
     minesweeper: { title: '掃雷', subtitle: '經典 · 插旗 · 10 粒雷' },
@@ -58,6 +64,8 @@ const COPY: Record<Lang, Record<string, Copy>> = {
     watermelon: { title: '合成大西瓜', subtitle: '掉落 · 合成 · 大西瓜' },
     planewar: { title: '飛機大戰', subtitle: '閃避 · 射擊 · 生存' },
     jump: { title: '跳一跳', subtitle: '按住 · 蓄力 · 跳' },
+    aim: { title: '瞄準練習', subtitle: '20 秒 · 命中 · 準確度' },
+    tetris: { title: '俄羅斯方塊', subtitle: '堆疊 · 消行 · 升級' },
   },
   zh: {
     minesweeper: { title: '扫雷', subtitle: '经典 · 插旗 · 10 颗雷' },
@@ -71,6 +79,8 @@ const COPY: Record<Lang, Record<string, Copy>> = {
     watermelon: { title: '合成大西瓜', subtitle: '掉落 · 合成 · 大西瓜' },
     planewar: { title: '飞机大战', subtitle: '闪避 · 射击 · 生存' },
     jump: { title: '跳一跳', subtitle: '按住 · 蓄力 · 跳' },
+    aim: { title: '瞄准练习', subtitle: '20 秒 · 命中 · 准确度' },
+    tetris: { title: '俄罗斯方块', subtitle: '堆叠 · 消行 · 升级' },
   },
 };
 
@@ -165,6 +175,22 @@ export function useToyDefinitions(lang: Lang) {
         span: TOY_SPANS.jump,
         icon: <ArrowUpFromLine size={16} />,
         render: (props) => <JumpGame {...props} />,
+      },
+      aim: {
+        id: 'aim',
+        ...copy('aim'),
+        kind: 'game',
+        span: TOY_SPANS.aim,
+        icon: <Crosshair size={16} />,
+        render: (props) => <AimTrainer {...props} />,
+      },
+      tetris: {
+        id: 'tetris',
+        ...copy('tetris'),
+        kind: 'game',
+        span: TOY_SPANS.tetris,
+        icon: <Blocks size={16} />,
+        render: (props) => <Tetris {...props} />,
       },
     };
     return defs;

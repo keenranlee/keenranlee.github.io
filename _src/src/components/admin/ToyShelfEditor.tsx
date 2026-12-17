@@ -6,6 +6,8 @@ import { TOY_DESKTOP_SPANS } from '@/components/toys/spans';
 const UNIT = 42;
 const GAP = 8;
 const STEP = UNIT + GAP;
+const ROW_HEIGHT = UNIT * 2 + GAP;
+const ROW_STEP = ROW_HEIGHT + GAP;
 
 const LABELS: Record<string, string> = {
   minesweeper: 'Minesweeper',
@@ -19,6 +21,8 @@ const LABELS: Record<string, string> = {
   watermelon: 'Watermelon',
   planewar: 'Plane War',
   jump: 'Jump Jump',
+  aim: 'Aim Trainer',
+  tetris: 'Tetris',
 };
 
 interface ToyShelfEditorProps {
@@ -81,7 +85,7 @@ export function ToyShelfEditor({ order, visible, onChange }: ToyShelfEditorProps
   const shelfIds = packed.placements.map((p) => p.id);
   const hiddenIds = cleanOrder.filter((id) => visible[id] === false);
   const canvasWidth = Math.max(1, packed.cols) * STEP - GAP;
-  const canvasHeight = SHELF_ROWS * STEP - GAP;
+  const canvasHeight = SHELF_ROWS * ROW_STEP - GAP;
 
   const reset = () => {
     const defaults = Object.keys(TOY_DESKTOP_SPANS);
@@ -264,7 +268,7 @@ export function ToyShelfEditor({ order, visible, onChange }: ToyShelfEditorProps
               width: canvasWidth,
               height: canvasHeight,
               gridTemplateColumns: `repeat(${Math.max(1, packed.cols)}, ${UNIT}px)`,
-              gridTemplateRows: `repeat(${SHELF_ROWS}, ${UNIT}px)`,
+              gridTemplateRows: `repeat(${SHELF_ROWS}, ${ROW_HEIGHT}px)`,
             }}
           >
             {packed.placements.map((placement) => {

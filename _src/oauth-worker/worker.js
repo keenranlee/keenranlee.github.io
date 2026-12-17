@@ -141,7 +141,7 @@ async function getSecrets(env) {
 
 const QQ_RE = /^\d{5,12}$/;
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,80}$/i;
-const GAMES = new Set(['minesweeper', 'flappy', 'game2048', 'watermelon', 'planewar', 'jump']);
+const GAMES = new Set(['minesweeper', 'flappy', 'game2048', 'watermelon', 'planewar', 'jump', 'aim', 'tetris']);
 const GAME_TITLES = {
   minesweeper: 'Minesweeper',
   flappy: 'Flying Bird',
@@ -149,6 +149,8 @@ const GAME_TITLES = {
   watermelon: 'Watermelon',
   planewar: 'Plane War',
   jump: 'Jump Jump',
+  aim: 'Aim Trainer',
+  tetris: 'Tetris',
 };
 
 function qqAvatar(qq) {

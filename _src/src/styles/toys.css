@@ -15,10 +15,8 @@
 .toy-drawer {
   --toy-gap: 16px;
   --toy-shelf-height: min(calc(90vh - 16px), 960px);
-  --toy-unit: min(
-    calc((var(--toy-shelf-height) - 5 * var(--toy-gap)) / 6),
-    calc((100cqw - 6px - 4 * var(--toy-gap)) / 5)
-  );
+  --toy-row-height: calc((var(--toy-shelf-height) - var(--toy-gap)) / 2);
+  --toy-unit: calc((var(--toy-shelf-height) - 3 * var(--toy-gap)) / 4);
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -54,7 +52,7 @@
 .toy-drawer__set {
   display: grid;
   gap: var(--toy-gap);
-  grid-template-rows: repeat(6, var(--toy-unit));
+  grid-template-rows: repeat(2, var(--toy-row-height));
   width: max-content;
   flex: none;
 }
@@ -597,10 +595,11 @@
 @media (max-width: 760px) {
   .toy-drawer {
     --toy-gap: 14px;
-    --toy-shelf-height: min(calc(86vh - 16px), 760px);
+    --toy-shelf-height: min(calc(64vh - 16px), 560px);
+    --toy-row-height: calc((var(--toy-shelf-height) - var(--toy-gap)) / 2);
     --toy-unit: min(
-      calc((var(--toy-shelf-height) - 5 * var(--toy-gap)) / 6),
-      calc((100cqw - 6px - 2 * var(--toy-gap)) / 3)
+      calc((var(--toy-shelf-height) - var(--toy-gap)) / 2),
+      calc((100cqw - 6px - var(--toy-gap)) / 2)
     );
   }
 
@@ -623,14 +622,18 @@
   inset: 0;
   z-index: 25;
   display: flex;
-  padding: 10px;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
   background: color-mix(in srgb, var(--bg) 58%, transparent);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
 
 .toy-board {
-  flex: 1;
+  flex: 0 1 auto;
+  width: min(100%, 560px);
+  height: min(100%, 640px);
   min-width: 0;
   min-height: 0;
   display: flex;

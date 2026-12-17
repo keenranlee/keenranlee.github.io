@@ -56,6 +56,8 @@ export const DEFAULT_TOY_ORDER = [
   'watermelon',
   'planewar',
   'jump',
+  'aim',
+  'tetris',
 ];
 
 export interface SiteConfig {
