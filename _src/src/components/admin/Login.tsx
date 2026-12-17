@@ -8,7 +8,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { beginSession, verifyCredentials } from '@/admin/auth';
-import { clearToken, saveToken, verifyToken } from '@/admin/github';
+import { clearToken, getToken, saveToken, verifyToken } from '@/admin/github';
 import {
   loadOAuthConfig,
   oauthConfigured,
@@ -34,7 +34,31 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
   const [setupOpen, setSetupOpen] = useState(false);
   const [clientIdInput, setClientIdInput] = useState('');
   const [proxyInput, setProxyInput] = useState('');
+  const [tokenOpen, setTokenOpen] = useState(false);
+  const [tokenInput, setTokenInput] = useState('');
   const showPassword = new URLSearchParams(window.location.search).get('password') === '1';
+
+  const useToken = async (rawToken: string) => {
+    const token = rawToken.trim();
+    if (!token) {
+      setOauthError('Paste a GitHub token first.');
+      return;
+    }
+    setOauthBusy(true);
+    setOauthError(null);
+    try {
+      const info = await verifyToken(token);
+      if (info.login !== 'keenranlee') throw new Error(`Token belongs to ${info.login}, not @keenranlee.`);
+      saveToken(token, true);
+      if (!beginSession()) throw new Error('Your browser blocked session storage.');
+      setSuccess(true);
+      window.setTimeout(onSuccess, 300);
+    } catch (tokenError) {
+      setOauthError(tokenError instanceof Error ? tokenError.message : 'Token check failed.');
+    } finally {
+      setOauthBusy(false);
+    }
+  };
 
   const finishOauth = async (token: string) => {
     setOauthBusy(true);
@@ -82,7 +106,14 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
 
     const result = readOAuthResult();
     if (result.error) setOauthError(result.error);
-    if (result.token) void finishOauth(result.token);
+    if (result.token) {
+      void finishOauth(result.token);
+      return;
+    }
+    // Already have a GitHub token from a previous visit? Reuse it directly —
+    // no OAuth account picker and no extra confirmation step.
+    const stored = getToken();
+    if (stored) void useToken(stored);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -197,10 +228,45 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
             <button
               type="button"
               className="login-setup-link"
+              onClick={() => setTokenOpen((value) => !value)}
+            >
+              {tokenOpen ? 'Hide token option' : 'Use an existing GitHub token instead'}
+            </button>
+            <button
+              type="button"
+              className="login-setup-link"
               onClick={() => setSetupOpen((value) => !value)}
             >
               {oauthConfigured(oauth) ? 'GitHub login settings' : 'Set up GitHub login'}
             </button>
+
+            {tokenOpen && (
+              <div className="login-oauth-setup">
+                <p>
+                  Paste the token once. It is remembered in this browser and reused automatically
+                  next time, so the studio will not ask which account to use again.
+                </p>
+                <label className="admin-field">
+                  <span className="admin-label">GitHub token (repo / site-data contents)</span>
+                  <input
+                    type="password"
+                    value={tokenInput}
+                    onChange={(event) => setTokenInput(event.target.value)}
+                    placeholder="github_pat_…"
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="admin-btn admin-btn--tiny admin-btn--primary"
+                  onClick={() => void useToken(tokenInput)}
+                  disabled={oauthBusy}
+                >
+                  {oauthBusy ? 'Checking…' : 'Use this token & remember'}
+                </button>
+              </div>
+            )}
 
             {oauthError && (
               <p className="admin-error" role="alert">

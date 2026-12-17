@@ -9,21 +9,23 @@ import {
 } from '@/lib/backend';
 import { useToyText } from './text';
 import { loadToyState, saveToyState } from './storage';
+import { loadProfile, saveProfile } from './profile';
 
-interface LeaderboardModalProps {
+interface LeaderboardPanelProps {
   game: string;
   gameTitle: string;
   pendingScore?: { value: number; extra?: Record<string, unknown> } | null;
   onClose: () => void;
 }
 
-export function LeaderboardModal({ game, gameTitle, pendingScore, onClose }: LeaderboardModalProps) {
+export function LeaderboardModal({ game, gameTitle, pendingScore, onClose }: LeaderboardPanelProps) {
   const { s } = useToyText();
+  const profile = useMemo(loadProfile, []);
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
-  const [qq, setQq] = useState('');
-  const [nickname, setNickname] = useState('');
+  const [qq, setQq] = useState(profile.qq);
+  const [nickname, setNickname] = useState(profile.nickname);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
@@ -63,14 +65,6 @@ export function LeaderboardModal({ game, gameTitle, pendingScore, onClose }: Lea
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game]);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   const validQQ = /^\d{5,12}$/.test(qq.trim());
   const avatar = validQQ ? qqAvatar(qq.trim(), 160) : '';
 
@@ -82,10 +76,12 @@ export function LeaderboardModal({ game, gameTitle, pendingScore, onClose }: Lea
     }
     setBusy(true);
     setError('');
+    const savedProfile = { qq: qq.trim(), nickname: nickname.trim() };
+    saveProfile(savedProfile);
     const payload = {
       game,
-      qq: qq.trim(),
-      nickname: nickname.trim() || undefined,
+      qq: savedProfile.qq,
+      nickname: savedProfile.nickname || undefined,
       score: Math.round(pendingScore.value),
       extra: pendingScore.extra,
     };
@@ -125,48 +121,46 @@ export function LeaderboardModal({ game, gameTitle, pendingScore, onClose }: Lea
   const best = useMemo(() => entries[0]?.score ?? 0, [entries]);
 
   return (
-    <div className="toy-modal" role="dialog" aria-modal="true" aria-label={`${gameTitle} ${s.leaderboard}`}>
-      <button type="button" className="toy-modal__scrim" aria-label={s.close} onClick={onClose} />
-      <div className="toy-modal__panel">
-        <div className="toy-modal__head">
-          <div>
-            <span className="eyebrow eyebrow--small">{gameTitle}</span>
-            <h3>{s.leaderboard}</h3>
-          </div>
-          <button type="button" className="toy-modal__close" onClick={onClose} aria-label={s.close}>
-            <X size={17} />
-          </button>
+    <div className="toy-board" role="dialog" aria-label={`${gameTitle} ${s.leaderboard}`}>
+      <div className="toy-board__head">
+        <div>
+          <span className="eyebrow eyebrow--small">{gameTitle}</span>
+          <h3>{s.leaderboard}</h3>
         </div>
+        <button type="button" className="toy-board__close" onClick={onClose} aria-label={s.close}>
+          <X size={15} />
+        </button>
+      </div>
 
+      <div className="toy-board__scroll">
         {pendingScore && !submitted && (
-          <div className="toy-modal__join">
-            <div className="toy-modal__join-copy">
-              <Trophy size={16} />
+          <div className="toy-board__join">
+            <div className="toy-board__join-copy">
+              <Trophy size={14} />
               <div>
                 <strong>{s.joinLeaderboard}</strong>
                 <p>
                   {s.score}: <b>{Math.round(pendingScore.value)}</b>
-                  {!joining && <> · {s.joinBody}</>}
                 </p>
               </div>
             </div>
             {!joining ? (
-              <div className="toy-modal__choice">
-                <button type="button" className="toy-modal__submit" onClick={() => setJoining(true)}>
+              <div className="toy-board__choice">
+                <button type="button" className="toy-board__submit" onClick={() => setJoining(true)}>
                   {s.joinYes}
                 </button>
-                <button type="button" className="toy-modal__ghost" onClick={onClose}>
+                <button type="button" className="toy-board__ghost" onClick={onClose}>
                   {s.joinNo}
                 </button>
               </div>
             ) : (
               <>
-                <div className="toy-modal__form">
-                  <span className="toy-modal__avatar" aria-hidden="true">
-                    {avatar ? <img src={avatar} alt="" /> : <Trophy size={18} />}
+                <div className="toy-board__form">
+                  <span className="toy-board__avatar" aria-hidden="true">
+                    {avatar ? <img src={avatar} alt="" /> : <Trophy size={15} />}
                   </span>
                   <input
-                    className="toy-modal__input"
+                    className="toy-board__input"
                     value={qq}
                     onChange={(event) => setQq(event.target.value.replace(/\D/g, '').slice(0, 12))}
                     placeholder={s.yourQQ}
@@ -175,44 +169,44 @@ export function LeaderboardModal({ game, gameTitle, pendingScore, onClose }: Lea
                     autoFocus
                   />
                   <input
-                    className="toy-modal__input"
+                    className="toy-board__input"
                     value={nickname}
                     onChange={(event) => setNickname(event.target.value.slice(0, 24))}
                     placeholder={s.nickname}
                     aria-label={s.nickname}
                   />
-                  <button type="button" className="toy-modal__submit" onClick={submit} disabled={busy}>
+                  <button type="button" className="toy-board__submit" onClick={submit} disabled={busy}>
                     {busy ? '…' : s.submit}
                   </button>
                 </div>
-                {error && <p className="toy-modal__error">{error}</p>}
+                {error && <p className="toy-board__error">{error}</p>}
               </>
             )}
           </div>
         )}
 
         {submitted && (
-          <p className="toy-modal__done">✓ {s.submitted}{offline ? ` · ${s.offline}` : ''}</p>
+          <p className="toy-board__done">✓ {s.submitted}{offline ? ` · ${s.offline}` : ''}</p>
         )}
-        {offline && !submitted && <p className="toy-modal__offline">{s.offline}</p>}
-        {error && !pendingScore && <p className="toy-modal__error">{error}</p>}
+        {offline && !submitted && <p className="toy-board__offline">{s.offline}</p>}
+        {error && !pendingScore && <p className="toy-board__error">{error}</p>}
 
-        <div className="toy-modal__list">
-          {loading && <p className="toy-modal__empty">{s.loading}</p>}
-          {!loading && entries.length === 0 && <p className="toy-modal__empty">{s.noScore}</p>}
-          {!loading && entries.slice(0, 12).map((entry, index) => (
-            <div className="toy-modal__row" key={entry.id}>
-              <span className="toy-modal__rank mono">{String(index + 1).padStart(2, '0')}</span>
+        <div className="toy-board__list">
+          {loading && <p className="toy-board__empty">{s.loading}</p>}
+          {!loading && entries.length === 0 && <p className="toy-board__empty">{s.noScore}</p>}
+          {!loading && entries.slice(0, 30).map((entry, index) => (
+            <div className="toy-board__row" key={entry.id}>
+              <span className="toy-board__rank mono">{String(index + 1).padStart(2, '0')}</span>
               <img src={entry.avatar || qqAvatar(entry.qq, 80)} alt="" loading="lazy" />
-              <div className="toy-modal__who">
+              <div className="toy-board__who">
                 <strong>{entry.nickname || entry.qq}</strong>
                 <span className="mono">QQ {entry.qq}</span>
               </div>
-              <span className="toy-modal__score mono">{entry.score}</span>
+              <span className="toy-board__score mono">{entry.score}</span>
             </div>
           ))}
         </div>
-        {best > 0 && <p className="toy-modal__best mono">{s.best} / {best}</p>}
+        {best > 0 && <p className="toy-board__best mono">{s.best} / {best}</p>}
       </div>
     </div>
   );

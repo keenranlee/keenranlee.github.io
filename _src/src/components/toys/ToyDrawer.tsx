@@ -1,31 +1,18 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-} from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useSiteConfig } from '@/lib/site-config';
 import { useI18n } from '@/i18n';
+import { useMediaQuery } from '@/lib/hooks';
 import { ToyCard } from './ToyCard';
-import { LeaderboardModal } from './LeaderboardModal';
 import { useToyDefinitions } from './definitions';
-import { useToyText } from './text';
-
-interface ModalState {
-  game: string;
-  score?: { value: number; extra?: Record<string, unknown> } | null;
-}
+import { packShelf, type ShelfSpan } from './layout';
 
 const GAP = 18;
 
 export function ToyDrawer() {
   const { config } = useSiteConfig();
   const { lang } = useI18n();
-  const { s } = useToyText();
+  const isMobile = useMediaQuery('(max-width: 760px)');
   const definitions = useToyDefinitions(lang);
   const scrollRef = useRef<HTMLDivElement>(null);
   const setRef = useRef<HTMLDivElement>(null);
@@ -36,7 +23,6 @@ export function ToyDrawer() {
   });
   const [setWidth, setSetWidth] = useState(0);
   const [viewWidth, setViewWidth] = useState(0);
-  const [modal, setModal] = useState<ModalState | null>(null);
 
   const visible = useMemo(() => {
     const order = config.toys?.order ?? [];
@@ -46,22 +32,21 @@ export function ToyDrawer() {
     return Object.keys(definitions);
   }, [config.toys, definitions]);
 
-  const columns = useMemo(() => {
-    const cols: { ids: string[]; widthVh: number; maxWidth: number }[] = [];
-    for (let i = 0; i < visible.length; i += 2) {
-      const ids = visible.slice(i, i + 2);
-      const frames = ids.map((id) => definitions[id].frame);
-      cols.push({
-        ids,
-        widthVh: Math.max(...frames.map((frame) => frame.widthVh)),
-        maxWidth: Math.max(...frames.map((frame) => frame.maxWidth)),
-      });
+  const spans = useMemo(() => {
+    const map: Record<string, ShelfSpan> = {};
+    for (const [id, def] of Object.entries(definitions)) {
+      map[id] = isMobile ? def.span.mobile : def.span.desktop;
     }
-    return cols;
-  }, [visible, definitions]);
+    return map;
+  }, [definitions, isMobile]);
+
+  const layout = useMemo(
+    () => packShelf(visible, config.toys?.visible ?? {}, spans),
+    [visible, config.toys?.visible, spans],
+  );
 
   // Enough cloned sets to cover the viewport plus one set on either side for
-  // the wrap-around jump, whatever the current card size is.
+  // the wrap-around jump, whatever the current shelf size is.
   const copies = useMemo(() => {
     if (!setWidth || !viewWidth) return 3;
     return Math.max(3, Math.ceil((viewWidth + GAP) / setWidth) + 2);
@@ -80,13 +65,13 @@ export function ToyDrawer() {
     observer.observe(el);
     observer.observe(scroller);
     return () => observer.disconnect();
-  }, [columns.length, copies]);
+  }, [layout.cols, copies]);
 
   useLayoutEffect(() => {
     const scroller = scrollRef.current;
     if (!scroller || !setWidth) return;
     if (scroller.scrollLeft !== setWidth) scroller.scrollLeft = setWidth;
-  }, [setWidth, viewWidth, copies]);
+  }, [setWidth, viewWidth, copies, layout.cols]);
 
   const onScroll = useCallback(() => {
     const el = scrollRef.current;
@@ -102,10 +87,12 @@ export function ToyDrawer() {
     const el = scrollRef.current;
     const set = setRef.current;
     if (!el || !set || !setWidth) return;
-    const columns = Array.from(set.querySelectorAll<HTMLElement>('.toy-drawer__column'));
-    if (!columns.length) return;
+    const cards = Array.from(set.querySelectorAll<HTMLElement>('.toy-drawer-card'));
     const setLeft = set.getBoundingClientRect().left;
-    const starts = columns.map((column) => column.getBoundingClientRect().left - setLeft);
+    const starts = Array.from(
+      new Set(cards.map((card) => Math.round(card.getBoundingClientRect().left - setLeft))),
+    ).sort((a, b) => a - b);
+    if (!starts.length) return;
     const current = el.scrollLeft;
     const copy = Math.floor(current / setWidth);
     const rel = current - copy * setWidth;
@@ -122,7 +109,6 @@ export function ToyDrawer() {
       }
     }
     if (target === null) {
-      // Loop to the edge of the same copy so the jump is visually seamless.
       const edge = direction > 0 ? starts[0] : starts[starts.length - 1];
       el.scrollTo({ left: setWidth + edge, behavior: 'auto' });
       return;
@@ -165,26 +151,18 @@ export function ToyDrawer() {
   };
 
   const renderSet = (setIndex: number) => (
-    <div className="toy-drawer__set" key={setIndex} ref={setIndex === 1 ? setRef : undefined}>
-      {columns.map((column, columnIndex) => (
-        <div
-          className={`toy-drawer__column${column.ids.length === 1 ? ' is-solo' : ''}`}
-          key={`${setIndex}-${columnIndex}`}
-          style={
-            {
-              '--toy-col-width': `min(calc(${column.widthVh} * 1vh), ${column.maxWidth}px, calc(100cqw - 6px))`,
-            } as CSSProperties
-          }
-        >
-          {column.ids.map((id) => (
-            <ToyCard
-              key={`${setIndex}-${id}`}
-              definition={definitions[id]}
-              onGameOver={(value, extra) => setModal({ game: id, score: { value, extra } })}
-              onOpenLeaderboard={definitions[id].kind === 'game' ? (game) => setModal({ game }) : undefined}
-            />
-          ))}
-        </div>
+    <div
+      className="toy-drawer__set"
+      key={setIndex}
+      ref={setIndex === 1 ? setRef : undefined}
+      style={{ gridTemplateColumns: `repeat(${layout.cols}, var(--toy-unit))` }}
+    >
+      {layout.placements.map((placement) => (
+        <ToyCard
+          key={`${setIndex}-${placement.id}`}
+          definition={definitions[placement.id]}
+          placement={placement}
+        />
       ))}
     </div>
   );
@@ -212,15 +190,6 @@ export function ToyDrawer() {
       <button type="button" className="toy-drawer__nav toy-drawer__nav--next" onClick={() => nudge(1)} aria-label="Next toys">
         <ChevronRight size={20} />
       </button>
-
-      {modal && (
-        <LeaderboardModal
-          game={modal.game}
-          gameTitle={definitions[modal.game]?.title ?? modal.game}
-          pendingScore={modal.score}
-          onClose={() => setModal(null)}
-        />
-      )}
     </div>
   );
 }

@@ -1,18 +1,22 @@
 import { Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Trophy } from 'lucide-react';
 import type { ToyDefinition, ToyProps } from './types';
+import type { ShelfPlacement } from './layout';
 import { useToyText } from './text';
+import { LeaderboardModal } from './LeaderboardModal';
 
 interface ToyCardProps {
   definition: ToyDefinition;
-  onGameOver: ToyProps['onGameOver'];
-  onOpenLeaderboard?: (gameId: string) => void;
+  placement: ShelfPlacement;
 }
 
-export function ToyCard({ definition, onGameOver, onOpenLeaderboard }: ToyCardProps) {
+export function ToyCard({ definition, placement }: ToyCardProps) {
   const { s } = useToyText();
   const cardRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
+  const [board, setBoard] = useState<{
+    score?: { value: number; extra?: Record<string, unknown> } | null;
+  } | null>(null);
 
   useEffect(() => {
     const node = cardRef.current;
@@ -31,12 +35,21 @@ export function ToyCard({ definition, onGameOver, onOpenLeaderboard }: ToyCardPr
     return () => observer.disconnect();
   }, []);
 
+  const handleGameOver: ToyProps['onGameOver'] = (score, extra) => {
+    setBoard({ score: { value: score, extra } });
+  };
+
+  const style = {
+    gridColumn: `${placement.x + 1} / span ${placement.w}`,
+    gridRow: `${placement.y + 1} / span ${placement.h}`,
+  } as CSSProperties;
+
   return (
     <article
       ref={cardRef}
       className={`toy-drawer-card${active ? ' is-active' : ''}`}
       data-toy={definition.id}
-      style={{ '--toy-grow': definition.frame.grow } as CSSProperties}
+      style={style}
     >
       <header className="toy-drawer-card__head">
         <span className="toy-drawer-card__icon" aria-hidden="true">{definition.icon}</span>
@@ -44,11 +57,11 @@ export function ToyCard({ definition, onGameOver, onOpenLeaderboard }: ToyCardPr
           <strong>{definition.title}</strong>
           <span>{definition.subtitle}</span>
         </div>
-        {onOpenLeaderboard && definition.kind === 'game' && (
+        {definition.kind === 'game' && !board && (
           <button
             type="button"
             className="toy-drawer-card__trophy"
-            onClick={() => onOpenLeaderboard(definition.id)}
+            onClick={() => setBoard({})}
             aria-label={s.leaderboard}
             title={s.leaderboard}
           >
@@ -67,12 +80,23 @@ export function ToyCard({ definition, onGameOver, onOpenLeaderboard }: ToyCardPr
               </div>
             }
           >
-            {definition.render({ active, onGameOver })}
+            {definition.render({ active: active && !board, onGameOver: handleGameOver })}
           </Suspense>
         ) : (
           <div className="toy-drawer-card__preview">
             <span className="toy-drawer-card__preview-icon" aria-hidden="true">{definition.icon}</span>
             <p>{s.slide}</p>
+          </div>
+        )}
+
+        {active && board && (
+          <div className="toy-drawer-card__board">
+            <LeaderboardModal
+              game={definition.id}
+              gameTitle={definition.title}
+              pendingScore={board.score}
+              onClose={() => setBoard(null)}
+            />
           </div>
         )}
       </div>

@@ -15,33 +15,14 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { MusicPlaylistConfig, SiteConfig, SocialConfigItem } from '@/lib/site-config';
-import {
-  DEFAULT_SITE_CONFIG,
-  DEFAULT_TOY_ORDER,
-  normalizeSiteConfig,
-  socialLinksFromConfig,
-} from '@/lib/site-config';
+import { DEFAULT_SITE_CONFIG, normalizeSiteConfig, socialLinksFromConfig } from '@/lib/site-config';
 import { SOCIAL_ICON_OPTIONS, type SocialId, type SocialLink } from '@/data/socials';
 import { loadAdminSiteConfig, publishAdminSiteConfig } from '@/admin/site';
 import { downloadFile, utcDate } from '@/lib/utils';
 import { AdminPageHead } from '@/components/admin/AdminUI';
+import { ToyShelfEditor } from '@/components/admin/ToyShelfEditor';
 import { SocialIconLink } from '@/components/SocialIcons';
 import { cx } from '@/lib/utils';
-
-const TOY_LABELS: Record<string, string> = {
-  minesweeper: 'Minesweeper',
-  music: 'Music player',
-  flappy: 'Flying Bird',
-  game2048: '2048',
-  piano: 'Piano',
-  fireworks: 'Fireworks',
-  beatpad: 'Beat Pad',
-  guestbook: 'Guestbook',
-  watermelon: 'Watermelon',
-  planewar: 'Plane War',
-  jump: 'Jump Jump',
-  signal: 'Daily Signal',
-};
 
 function iconColor(icon: SocialId) {
   return SOCIAL_ICON_OPTIONS.find((option) => option.id === icon)?.color ?? '#b8c7e6';
@@ -232,19 +213,6 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
     } finally {
       setSaving(false);
     }
-  };
-
-  const toggleToy = (id: string) => {
-    setConfig((current) => ({
-      ...current,
-      toys: {
-        ...current.toys,
-        visible: {
-          ...current.toys.visible,
-          [id]: current.toys.visible[id] === false,
-        },
-      },
-    }));
   };
 
   const previewLinks = socialLinksFromConfig(config);
@@ -568,28 +536,26 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
         <section className="admin-card site-toys">
           <div className="admin-card__head">
             <div>
-              <span className="eyebrow eyebrow--small">TOYBOX / VISIBILITY</span>
+              <span className="eyebrow eyebrow--small">TOYBOX / LAYOUT</span>
               <h2>What is on the shelf.</h2>
             </div>
             <Radio size={18} color="var(--muted)" />
           </div>
           <p className="site-toys__intro">
-            Hidden toys are skipped by the horizontal drawer and its lazy loader. Order follows the
-            list below; every visible pair becomes a column.
+            A live miniature of the public bento shelf. Drag tiles to rearrange them like a phone
+            home screen — everything reflows to the next free slot. Drag a tile out to the tray to
+            hide it from the public drawer.
           </p>
-          <div className="site-toys__grid">
-            {DEFAULT_TOY_ORDER.map((id, index) => {
-              const on = config.toys.visible[id] !== false;
-              return (
-                <label className={cx('site-toy-toggle', on && 'is-on')} key={id}>
-                  <input type="checkbox" checked={on} onChange={() => toggleToy(id)} />
-                  <span className="site-toy-toggle__index mono">{String(index + 1).padStart(2, '0')}</span>
-                  <span className="site-toy-toggle__name">{TOY_LABELS[id] ?? id}</span>
-                  <span className="site-toy-toggle__state mono">{on ? 'VISIBLE' : 'HIDDEN'}</span>
-                </label>
-              );
-            })}
-          </div>
+          <ToyShelfEditor
+            order={config.toys.order}
+            visible={config.toys.visible}
+            onChange={(order, visible) =>
+              setConfig((current) => ({
+                ...current,
+                toys: { order, visible },
+              }))
+            }
+          />
         </section>
 
         <section className="admin-card site-publish">

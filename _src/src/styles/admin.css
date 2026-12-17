@@ -4018,3 +4018,202 @@ button.dash-stat:hover {
 html[data-theme='light'] .editor-preview__editable *:hover {
   outline-color: color-mix(in srgb, var(--accent) 28%, transparent);
 }
+
+/* ---------- Graphical toy shelf editor ---------- */
+
+.shelf-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+  user-select: none;
+}
+
+.shelf-editor__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.shelf-editor__toolbar div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shelf-editor__toolbar strong {
+  font-size: 11px;
+  color: var(--text);
+}
+
+.shelf-editor__toolbar span {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.shelf-editor__viewport {
+  overflow-x: auto;
+  padding: 4px 2px 8px;
+  scrollbar-width: thin;
+}
+
+.shelf-editor__canvas-wrap {
+  position: relative;
+}
+
+.shelf-editor__canvas {
+  display: grid;
+  gap: 8px;
+}
+
+.shelf-tile {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(var(--accent-rgb), 0.12), transparent 55%),
+    var(--surface);
+  color: var(--text);
+  cursor: grab;
+  touch-action: none;
+  transition: border-color 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+}
+
+.shelf-tile:hover {
+  border-color: var(--accent);
+}
+
+.shelf-tile.is-wide {
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(var(--accent-3-rgb, 230, 184, 164), 0.18), transparent 55%),
+    var(--surface);
+}
+
+.shelf-tile.is-mid {
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(var(--accent-2-rgb, 211, 185, 217), 0.16), transparent 55%),
+    var(--surface);
+}
+
+.shelf-tile.is-dragging {
+  opacity: 0.25;
+}
+
+.shelf-tile.is-near {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.shelf-tile svg,
+.shelf-chip svg {
+  flex: none;
+  opacity: 0.45;
+  margin-top: 1px;
+}
+
+.shelf-tile__name {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shelf-tile__span {
+  position: absolute;
+  right: 6px;
+  bottom: 5px;
+  color: var(--dim);
+  font-size: 7px;
+}
+
+.shelf-editor__tray {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  background: var(--bg-2);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.shelf-editor__tray.is-over {
+  border-color: var(--accent-3);
+  background: color-mix(in srgb, var(--accent-3) 8%, var(--bg-2));
+}
+
+.shelf-editor__tray-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shelf-editor__tray-head strong {
+  font-size: 10.5px;
+}
+
+.shelf-editor__tray-head span {
+  color: var(--muted);
+  font-size: 9.5px;
+}
+
+.shelf-editor__tray-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 28px;
+  align-items: center;
+}
+
+.shelf-editor__tray-empty {
+  color: var(--dim);
+  font-size: 8.5px;
+}
+
+.shelf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 10px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.shelf-chip:hover {
+  border-color: var(--accent);
+}
+
+.shelf-ghost {
+  position: fixed;
+  z-index: 999;
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 8px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--bg-2);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+  opacity: 0.94;
+  transform: rotate(-1.2deg) scale(1.02);
+  font-size: 10px;
+  font-weight: 600;
+}

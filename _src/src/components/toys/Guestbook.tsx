@@ -9,6 +9,7 @@ import {
 } from '@/lib/backend';
 import type { Lang } from '@/types';
 import { loadToyState, saveToyState } from './storage';
+import { loadProfile, saveProfile } from './profile';
 import { useToyText } from './text';
 import type { ToyProps } from './types';
 import './Guestbook.css';
@@ -153,8 +154,9 @@ export function Guestbook({ active }: ToyProps) {
   const L = GUESTBOOK_TEXT[lang];
 
   const [messages, setMessages] = useState<GuestbookMessage[]>(() => readLocalMessages());
-  const [qq, setQq] = useState('');
-  const [nickname, setNickname] = useState('');
+  const initialProfile = useRef(loadProfile());
+  const [qq, setQq] = useState(initialProfile.current.qq);
+  const [nickname, setNickname] = useState(initialProfile.current.nickname);
   const [message, setMessage] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
   const [loading, setLoading] = useState(true);
@@ -229,6 +231,7 @@ export function Guestbook({ active }: ToyProps) {
 
     const trimmedQQ = qq.trim();
     const trimmedNick = nickname.trim().slice(0, MAX_NICKNAME);
+    saveProfile({ qq: trimmedQQ, nickname: trimmedNick });
     const trimmedMessage = message.trim();
     const input = {
       qq: trimmedQQ,

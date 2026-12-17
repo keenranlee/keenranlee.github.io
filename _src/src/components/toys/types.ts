@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { ShelfSpan } from './layout';
 
 export interface ToyProps {
   /** True only when the whole card is visible inside the horizontal drawer. */
@@ -7,21 +8,13 @@ export interface ToyProps {
   onGameOver?: (score: number, extra?: Record<string, unknown>) => void;
 }
 
-export interface ToyFrame {
-  /** Preferred column width in vh, so proportions scale with the shelf height. */
-  widthVh: number;
-  /** Upper bound in px on very tall screens. */
-  maxWidth: number;
-  /** Share of the column height when the column holds two cards. */
-  grow: number;
-}
-
 export interface ToyDefinition {
   id: string;
   title: string;
   subtitle: string;
   kind: 'game' | 'widget';
-  frame: ToyFrame;
+  /** Bento grid footprint on desktop and on narrow touch screens. */
+  span: { desktop: ShelfSpan; mobile: ShelfSpan };
   icon: ReactNode;
   render: (props: ToyProps) => ReactNode;
 }
