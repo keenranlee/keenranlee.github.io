@@ -56,7 +56,6 @@ export const DEFAULT_TOY_ORDER = [
   'watermelon',
   'planewar',
   'jump',
-  'signal',
 ];
 
 export interface SiteConfig {
@@ -198,7 +197,13 @@ export function normalizeSiteConfig(input: unknown): SiteConfig {
 
   const rawToys = (raw as { toys?: Partial<ToysConfig> }).toys ?? {};
   const order = Array.isArray(rawToys.order)
-    ? rawToys.order.filter((id): id is string => typeof id === 'string')
+    ? Array.from(
+        new Set(
+          rawToys.order.filter(
+            (id): id is string => typeof id === 'string' && DEFAULT_TOY_ORDER.includes(id),
+          ),
+        ),
+      )
     : [...DEFAULT_TOY_ORDER];
   for (const id of DEFAULT_TOY_ORDER) {
     if (!order.includes(id)) order.push(id);

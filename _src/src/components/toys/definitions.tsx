@@ -10,7 +10,6 @@ import {
   Music2,
   Piano as PianoIcon,
   Plane,
-  Radio,
   Sparkles,
 } from 'lucide-react';
 import type { Lang } from '@/types';
@@ -29,9 +28,6 @@ const Guestbook = lazy(() => import('./Guestbook').then((m) => ({ default: m.Gue
 const Watermelon = lazy(() => import('./Watermelon').then((m) => ({ default: m.Watermelon })));
 const PlaneWar = lazy(() => import('./PlaneWar').then((m) => ({ default: m.PlaneWar })));
 const JumpGame = lazy(() => import('./JumpGame').then((m) => ({ default: m.JumpGame })));
-const SignalWidget = lazy(() =>
-  import('@/components/SignalWidget').then((m) => ({ default: m.SignalWidget })),
-);
 
 type Copy = { title: string; subtitle: string };
 
@@ -48,7 +44,6 @@ const COPY: Record<Lang, Record<string, Copy>> = {
     watermelon: { title: 'Watermelon', subtitle: 'DROP · MERGE · BIG FRUIT' },
     planewar: { title: 'Plane War', subtitle: 'DODGE · SHOOT · SURVIVE' },
     jump: { title: 'Jump Jump', subtitle: 'HOLD · CHARGE · HOP' },
-    signal: { title: 'Daily Signal', subtitle: 'A LINE FOR TODAY' },
   },
   yue: {
     minesweeper: { title: '掃雷', subtitle: '經典 · 插旗 · 10 粒雷' },
@@ -62,7 +57,6 @@ const COPY: Record<Lang, Record<string, Copy>> = {
     watermelon: { title: '合成大西瓜', subtitle: '掉落 · 合成 · 大西瓜' },
     planewar: { title: '飛機大戰', subtitle: '閃避 · 射擊 · 生存' },
     jump: { title: '跳一跳', subtitle: '按住 · 蓄力 · 跳' },
-    signal: { title: '每日訊號', subtitle: '今日嘅一句話' },
   },
   zh: {
     minesweeper: { title: '扫雷', subtitle: '经典 · 插旗 · 10 颗雷' },
@@ -76,7 +70,6 @@ const COPY: Record<Lang, Record<string, Copy>> = {
     watermelon: { title: '合成大西瓜', subtitle: '掉落 · 合成 · 大西瓜' },
     planewar: { title: '飞机大战', subtitle: '闪避 · 射击 · 生存' },
     jump: { title: '跳一跳', subtitle: '按住 · 蓄力 · 跳' },
-    signal: { title: '每日信号', subtitle: '今天的一句话' },
   },
 };
 
@@ -88,6 +81,7 @@ export function useToyDefinitions(lang: Lang) {
         id: 'minesweeper',
         ...copy('minesweeper'),
         kind: 'game',
+        frame: { widthVh: 43, maxWidth: 470, grow: 52 },
         icon: <Bomb size={16} />,
         render: (props) => <Minesweeper {...props} />,
       },
@@ -95,6 +89,7 @@ export function useToyDefinitions(lang: Lang) {
         id: 'music',
         ...copy('music'),
         kind: 'widget',
+        frame: { widthVh: 44, maxWidth: 480, grow: 48 },
         icon: <Music2 size={16} />,
         render: (props) => <ToyMusic {...props} />,
       },
@@ -102,6 +97,7 @@ export function useToyDefinitions(lang: Lang) {
         id: 'flappy',
         ...copy('flappy'),
         kind: 'game',
+        frame: { widthVh: 37, maxWidth: 410, grow: 52 },
         icon: <Bird size={16} />,
         render: (props) => <FlappyBird {...props} />,
       },
@@ -109,6 +105,7 @@ export function useToyDefinitions(lang: Lang) {
         id: 'game2048',
         ...copy('game2048'),
         kind: 'game',
+        frame: { widthVh: 37, maxWidth: 410, grow: 48 },
         icon: <LayoutGrid size={16} />,
         render: (props) => <Game2048 {...props} />,
       },
@@ -116,6 +113,7 @@ export function useToyDefinitions(lang: Lang) {
         id: 'piano',
         ...copy('piano'),
         kind: 'widget',
+        frame: { widthVh: 50, maxWidth: 560, grow: 40 },
         icon: <PianoIcon size={16} />,
         render: (props) => <Piano {...props} />,
       },
@@ -123,6 +121,7 @@ export function useToyDefinitions(lang: Lang) {
         id: 'fireworks',
         ...copy('fireworks'),
         kind: 'widget',
+        frame: { widthVh: 50, maxWidth: 560, grow: 60 },
         icon: <Sparkles size={16} />,
         render: (props) => <Fireworks {...props} />,
       },
@@ -130,6 +129,7 @@ export function useToyDefinitions(lang: Lang) {
         id: 'beatpad',
         ...copy('beatpad'),
         kind: 'widget',
+        frame: { widthVh: 46, maxWidth: 520, grow: 43 },
         icon: <Drum size={16} />,
         render: (props) => <BeatPad active={props.active} />,
       },
@@ -137,6 +137,7 @@ export function useToyDefinitions(lang: Lang) {
         id: 'guestbook',
         ...copy('guestbook'),
         kind: 'widget',
+        frame: { widthVh: 46, maxWidth: 520, grow: 57 },
         icon: <MessageCircle size={16} />,
         render: (props) => <Guestbook {...props} />,
       },
@@ -144,6 +145,7 @@ export function useToyDefinitions(lang: Lang) {
         id: 'watermelon',
         ...copy('watermelon'),
         kind: 'game',
+        frame: { widthVh: 39, maxWidth: 430, grow: 52 },
         icon: <Cherry size={16} />,
         render: (props) => <Watermelon {...props} />,
       },
@@ -151,6 +153,7 @@ export function useToyDefinitions(lang: Lang) {
         id: 'planewar',
         ...copy('planewar'),
         kind: 'game',
+        frame: { widthVh: 39, maxWidth: 430, grow: 48 },
         icon: <Plane size={16} />,
         render: (props) => <PlaneWar {...props} />,
       },
@@ -158,15 +161,9 @@ export function useToyDefinitions(lang: Lang) {
         id: 'jump',
         ...copy('jump'),
         kind: 'game',
+        frame: { widthVh: 43, maxWidth: 460, grow: 100 },
         icon: <ArrowUpFromLine size={16} />,
         render: (props) => <JumpGame {...props} />,
-      },
-      signal: {
-        id: 'signal',
-        ...copy('signal'),
-        kind: 'widget',
-        icon: <Radio size={16} />,
-        render: () => <SignalWidget />,
       },
     };
     return defs;

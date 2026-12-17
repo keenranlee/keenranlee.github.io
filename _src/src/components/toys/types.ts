@@ -7,11 +7,21 @@ export interface ToyProps {
   onGameOver?: (score: number, extra?: Record<string, unknown>) => void;
 }
 
+export interface ToyFrame {
+  /** Preferred column width in vh, so proportions scale with the shelf height. */
+  widthVh: number;
+  /** Upper bound in px on very tall screens. */
+  maxWidth: number;
+  /** Share of the column height when the column holds two cards. */
+  grow: number;
+}
+
 export interface ToyDefinition {
   id: string;
   title: string;
   subtitle: string;
   kind: 'game' | 'widget';
+  frame: ToyFrame;
   icon: ReactNode;
   render: (props: ToyProps) => ReactNode;
 }

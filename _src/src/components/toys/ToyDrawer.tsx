@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useSiteConfig } from '@/lib/site-config';
 import { useI18n } from '@/i18n';
@@ -39,10 +47,18 @@ export function ToyDrawer() {
   }, [config.toys, definitions]);
 
   const columns = useMemo(() => {
-    const cols: string[][] = [];
-    for (let i = 0; i < visible.length; i += 2) cols.push(visible.slice(i, i + 2));
+    const cols: { ids: string[]; widthVh: number; maxWidth: number }[] = [];
+    for (let i = 0; i < visible.length; i += 2) {
+      const ids = visible.slice(i, i + 2);
+      const frames = ids.map((id) => definitions[id].frame);
+      cols.push({
+        ids,
+        widthVh: Math.max(...frames.map((frame) => frame.widthVh)),
+        maxWidth: Math.max(...frames.map((frame) => frame.maxWidth)),
+      });
+    }
     return cols;
-  }, [visible]);
+  }, [visible, definitions]);
 
   // Enough cloned sets to cover the viewport plus one set on either side for
   // the wrap-around jump, whatever the current card size is.
@@ -84,11 +100,34 @@ export function ToyDrawer() {
 
   const nudge = (direction: -1 | 1) => {
     const el = scrollRef.current;
-    if (!el) return;
-    const col = el.querySelector<HTMLElement>('.toy-drawer__column');
-    const step = (col?.offsetWidth ?? 360) + GAP;
-    el.scrollBy({ left: direction * step, behavior: 'smooth' });
-    window.setTimeout(onScroll, 360);
+    const set = setRef.current;
+    if (!el || !set || !setWidth) return;
+    const columns = Array.from(set.querySelectorAll<HTMLElement>('.toy-drawer__column'));
+    if (!columns.length) return;
+    const setLeft = set.getBoundingClientRect().left;
+    const starts = columns.map((column) => column.getBoundingClientRect().left - setLeft);
+    const current = el.scrollLeft;
+    const copy = Math.floor(current / setWidth);
+    const rel = current - copy * setWidth;
+    let target: number | null = null;
+    if (direction > 0) {
+      const next = starts.find((start) => start > rel + 12);
+      if (next !== undefined) target = current - rel + next;
+    } else {
+      for (let i = starts.length - 1; i >= 0; i--) {
+        if (starts[i] < rel - 12) {
+          target = current - rel + starts[i];
+          break;
+        }
+      }
+    }
+    if (target === null) {
+      // Loop to the edge of the same copy so the jump is visually seamless.
+      const edge = direction > 0 ? starts[0] : starts[starts.length - 1];
+      el.scrollTo({ left: setWidth + edge, behavior: 'auto' });
+      return;
+    }
+    el.scrollTo({ left: target, behavior: 'smooth' });
   };
 
   const endDrag = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -128,8 +167,16 @@ export function ToyDrawer() {
   const renderSet = (setIndex: number) => (
     <div className="toy-drawer__set" key={setIndex} ref={setIndex === 1 ? setRef : undefined}>
       {columns.map((column, columnIndex) => (
-        <div className="toy-drawer__column" key={`${setIndex}-${columnIndex}`}>
-          {column.map((id) => (
+        <div
+          className={`toy-drawer__column${column.ids.length === 1 ? ' is-solo' : ''}`}
+          key={`${setIndex}-${columnIndex}`}
+          style={
+            {
+              '--toy-col-width': `min(calc(${column.widthVh} * 1vh), ${column.maxWidth}px, calc(100cqw - 6px))`,
+            } as CSSProperties
+          }
+        >
+          {column.ids.map((id) => (
             <ToyCard
               key={`${setIndex}-${id}`}
               definition={definitions[id]}

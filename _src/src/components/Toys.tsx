@@ -1,5 +1,6 @@
 import { useI18n } from '@/i18n';
 import { Reveal } from '@/components/Reveal';
+import { SignalWidget } from '@/components/SignalWidget';
 import { ToyDrawer } from '@/components/toys/ToyDrawer';
 
 export function Toys() {
@@ -21,6 +22,10 @@ export function Toys() {
 
         <Reveal delay={0.08}>
           <ToyDrawer />
+        </Reveal>
+
+        <Reveal delay={0.1} className="toys-signal">
+          <SignalWidget />
         </Reveal>
       </div>
     </section>

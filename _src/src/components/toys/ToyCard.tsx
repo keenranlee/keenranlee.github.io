@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Trophy } from 'lucide-react';
 import type { ToyDefinition, ToyProps } from './types';
 import { useToyText } from './text';
@@ -36,6 +36,7 @@ export function ToyCard({ definition, onGameOver, onOpenLeaderboard }: ToyCardPr
       ref={cardRef}
       className={`toy-drawer-card${active ? ' is-active' : ''}`}
       data-toy={definition.id}
+      style={{ '--toy-grow': definition.frame.grow } as CSSProperties}
     >
       <header className="toy-drawer-card__head">
         <span className="toy-drawer-card__icon" aria-hidden="true">{definition.icon}</span>
