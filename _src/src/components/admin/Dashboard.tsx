@@ -12,6 +12,7 @@ import type { DraftPost, Post } from '@/types';
 import { getTranslation, postReadingTime, postUrl } from '@/lib/posts';
 import { formatDateForAdmin, preferredLang, relativeTime, titleOf } from '@/admin/utils';
 import { AdminPageHead } from '@/components/admin/AdminUI';
+import { NextNotesCard } from '@/components/admin/NextNotesCard';
 import { GithubIcon } from '@/components/icons';
 import { coverStyle } from '@/lib/posts';
 
@@ -60,11 +61,11 @@ export function Dashboard({
       <AdminPageHead
         eyebrow="Overview / private studio"
         title={greeting()}
-        subtitle="This is where the quiet work happens. Draft something, import an old note, or just check that the lights are still on."
+        subtitle="Draft a note, import a Word document, or check what needs doing next."
         actions={
           <>
             <button type="button" className="admin-btn admin-btn--ghost" onClick={onImport}>
-              <UploadCloud size={15} /> Import
+              <UploadCloud size={15} /> Import Word
             </button>
             <button type="button" className="admin-btn admin-btn--primary" onClick={onNew}>
               <Plus size={15} /> New note
@@ -173,26 +174,15 @@ export function Dashboard({
             </p>
             <div className="connection-card__target">
               <span className="mono">TARGET</span>
-              <strong>keenranlee.github.io</strong>
-              <span className="mono">BRANCH / main · posts.json</span>
+              <strong>keenranlee/site-data</strong>
+              <span className="mono">BRANCH / main · posts.json · site.json</span>
             </div>
             <button type="button" className="admin-btn admin-btn--ghost connection-card__button" onClick={onSettings}>
               <Settings size={14} /> {tokenReady ? 'Publishing settings' : 'Connect GitHub'}
             </button>
           </section>
 
-          <section className="admin-card next-card">
-            <span className="eyebrow eyebrow--small">NEXT / NOTES TO SELF</span>
-            <ul>
-              <li><span className="next-card__dot" /> Fill in X / TikTok links</li>
-              <li><span className="next-card__dot" /> Add an RSS feed</li>
-              <li><span className="next-card__dot" /> Move old PMSS notes across</li>
-              <li><span className="next-card__dot" /> Sleep before 3am. Maybe.</li>
-            </ul>
-            <a href="/" target="_blank" rel="noreferrer" className="next-card__link">
-              <ArrowUpRight size={13} /> Open the live site
-            </a>
-          </section>
+          <NextNotesCard tokenReady={tokenReady} />
         </aside>
       </div>
 

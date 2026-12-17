@@ -69,5 +69,19 @@ export function packShelf(
     cols = Math.max(cols, x + w);
   }
 
+  // A card with no neighbour sharing its horizontal range floats centred in
+  // the shelf instead of leaving an awkward empty strip underneath.
+  for (const placement of placements) {
+    const sharesRange = placements.some(
+      (other) =>
+        other.id !== placement.id &&
+        other.x < placement.x + placement.w &&
+        other.x + other.w > placement.x,
+    );
+    if (!sharesRange) {
+      placement.y = Math.floor((SHELF_ROWS - placement.h) / 2);
+    }
+  }
+
   return { placements, cols };
 }

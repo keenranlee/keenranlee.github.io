@@ -6,7 +6,6 @@ import {
   Check,
   Code2,
   Copy,
-  Download,
   Eye,
   EyeOff,
   FileUp,
@@ -43,14 +42,14 @@ import {
   coverStyle,
   isImageCover,
 } from '@/lib/posts';
-import { downloadFile, readingTime, slugify } from '@/lib/utils';
+import { readingTime, slugify } from '@/lib/utils';
 import { renderMarkdown } from '@/lib/markdown';
 import {
   fromDateTimeLocal,
   toDateTimeLocal,
   validateDraft,
 } from '@/admin/utils';
-import { exportButterflyMarkdown, exportFilename, parseButterflyMarkdown } from '@/admin/import';
+import { parseButterflyMarkdown } from '@/admin/import';
 import { uploadAsset, type AssetKind } from '@/admin/github';
 import { docxToMarkdown, htmlToMarkdown } from '@/admin/convert';
 import { hasTranslateKey, translateText } from '@/admin/translate';
@@ -568,13 +567,6 @@ export function Editor({
     onBack();
   };
 
-  const downloadMarkdown = () => {
-    const latest = directEdit ? applyDirectEdit() : latestDraft();
-    const markdown = exportButterflyMarkdown(latest, activeLang);
-    downloadFile(exportFilename(latest), markdown, 'text/markdown');
-    notify('Butterfly Markdown exported.');
-  };
-
   const previewContent = translation.content.trim()
     ? rendered
     : { html: '<p class="editor-preview-empty">Start writing to see the preview.</p>', toc: [] };
@@ -1000,9 +992,6 @@ export function Editor({
                 event.target.value = '';
               }}
             />
-            <button type="button" className="editor-side-action" onClick={downloadMarkdown}>
-              <Download size={15} /><span>Export Butterfly .md</span><ArrowUpRight size={13} />
-            </button>
             {livePost && (
               <button type="button" className="editor-side-action" onClick={() => onOpenLive(livePost)}>
                 <ArrowUpRight size={15} /><span>Open live note</span><ArrowUpRight size={13} />

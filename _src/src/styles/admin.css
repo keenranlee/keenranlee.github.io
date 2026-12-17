@@ -4217,3 +4217,57 @@ html[data-theme='light'] .editor-preview__editable *:hover {
   font-size: 10px;
   font-weight: 600;
 }
+
+/* ---------- Editable NEXT / NOTES TO SELF ---------- */
+
+.next-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.next-card__tools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.next-card__hint {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 9.5px;
+  line-height: 1.45;
+}
+
+.next-card__input {
+  width: 100%;
+  margin-top: 9px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.6;
+  resize: vertical;
+  min-height: 110px;
+}
+
+.next-card__input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.next-card__empty,
+.next-card__status,
+.next-card__error {
+  margin-top: 8px;
+  font-size: 9.5px;
+  line-height: 1.45;
+}
+
+.next-card__empty { color: var(--dim); }
+.next-card__status { color: var(--accent); }
+.next-card__error { color: var(--accent-3); }

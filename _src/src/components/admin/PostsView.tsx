@@ -157,7 +157,7 @@ export function PostsView({
         <AdminEmpty
           icon={<FileText size={26} />}
           title={query ? 'No notes match that.' : 'Nothing here yet.'}
-          body={query ? 'Try a different title, slug or tag.' : 'Start a new note, or import an old Butterfly Markdown file.'}
+          body={query ? 'Try a different title, slug or tag.' : 'Start a new note, or import a .docx Word document.'}
           action={
             <button type="button" className="admin-btn admin-btn--primary" onClick={onNew}>
               <Plus size={14} /> New note

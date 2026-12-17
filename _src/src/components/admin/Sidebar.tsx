@@ -1,5 +1,4 @@
 import {
-  BookOpen,
   ExternalLink,
   FileText,
   LayoutDashboard,
@@ -10,7 +9,6 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { GithubIcon } from '@/components/icons';
 import { BrandMark } from '@/components/BrandMark';
 import { cx } from '@/lib/utils';
 
@@ -40,7 +38,7 @@ export function Sidebar({
   const nav = [
     { key: 'dashboard' as const, label: 'Overview', icon: LayoutDashboard },
     { key: 'posts' as const, label: 'Notes', icon: FileText, count: postCount },
-    { key: 'import' as const, label: 'Import', icon: UploadCloud },
+    { key: 'import' as const, label: 'Word import', icon: UploadCloud },
     { key: 'site' as const, label: 'Site & music', icon: Radio },
     { key: 'settings' as const, label: 'Settings', icon: Settings },
   ];
@@ -90,13 +88,7 @@ export function Sidebar({
 
       <div className="sidebar-links">
         <a href="/" target="_blank" rel="noreferrer">
-          <ExternalLink size={14} aria-hidden="true" /> View site
-        </a>
-        <a href="/blog.html" target="_blank" rel="noreferrer">
-          <BookOpen size={14} aria-hidden="true" /> View blog
-        </a>
-        <a href="https://github.com/keenranlee/keenranlee.github.io" target="_blank" rel="noreferrer">
-          <GithubIcon size={14} /> Repository
+          <ExternalLink size={14} aria-hidden="true" /> View live site
         </a>
       </div>
 
