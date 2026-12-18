@@ -15,6 +15,9 @@ export function ToyCard({ definition, placement }: ToyCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [mountKey, setMountKey] = useState(0);
+  const activeRef = useRef(false);
+  const everActiveRef = useRef(false);
   const [board, setBoard] = useState<{
     score?: { value: number; extra?: Record<string, unknown> } | null;
   } | null>(null);
@@ -32,7 +35,22 @@ export function ToyCard({ definition, placement }: ToyCardProps) {
         const ratio = entry.intersectionRatio ?? 0;
         const intersects = Boolean(entry.isIntersecting && ratio > 0);
         if (intersects) setLoaded(true);
-        setActive(Boolean(intersects && ratio >= 0.999));
+        const full = Boolean(intersects && ratio >= 0.999);
+        if (full) {
+          // Coming back after a pause: remount so the game/toy restores from
+          // localStorage and waits for a manual Continue instead of resuming
+          // itself automatically.
+          if (!activeRef.current && everActiveRef.current) {
+            setMountKey((key) => key + 1);
+            setBoard(null);
+          }
+          everActiveRef.current = true;
+          activeRef.current = true;
+          setActive(true);
+        } else {
+          activeRef.current = false;
+          setActive(false);
+        }
       },
       { threshold: [0, 0.01, 0.1, 0.5, 0.9, 0.97, 0.985, 0.995, 0.999, 1] },
     );
@@ -85,7 +103,9 @@ export function ToyCard({ definition, placement }: ToyCardProps) {
               </div>
             }
           >
-            {definition.render({ active: active && !board, onGameOver: handleGameOver })}
+            <div key={mountKey} className="toy-drawer-card__instance">
+              {definition.render({ active: active && !board, onGameOver: handleGameOver })}
+            </div>
           </Suspense>
         ) : (
           <div className="toy-drawer-card__preview">
