@@ -179,6 +179,11 @@
 
 .toy-drawer-card:not(.is-active) .toy-drawer-card__body {
   cursor: grab;
+  pointer-events: none;
+}
+
+.toy-drawer-card:not(.is-active) .toy-drawer-card__trophy {
+  pointer-events: none;
 }
 
 .toy-drawer-card__preview-icon {
@@ -886,4 +891,54 @@
   color: var(--dim);
   font-size: 8px;
   text-align: right;
+}
+
+.ms-diff {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.ms-diff__btn {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: clamp(8.5px, 2.2cqw, 11px);
+  cursor: pointer;
+  transition: color .18s ease, border-color .18s ease, background .18s ease;
+}
+
+.ms-diff__btn:hover { color: var(--text); border-color: var(--line-strong); }
+.ms-diff__btn.is-active {
+  color: var(--accent-ink, #0b0d14);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.ms-board[data-size="12"] .ms-cell { font-size: clamp(10px, calc(38cqw / 12), 16px); }
+.ms-board[data-size="16"] .ms-cell { font-size: clamp(8px, calc(38cqw / 16), 13px); }
+.ms-board[data-size="12"] .ms-cell svg,
+.ms-board[data-size="16"] .ms-cell svg { width: .86em; height: .86em; }
+
+/* Paused cards keep their content visible: drop the heavy blur/scrim, keep the pill. */
+.toy-drawer-card .toy-music__slide,
+.toy-drawer-card .toy-guestbook__slide,
+.toy-drawer-card .toy-fireworks__slide,
+.toy-drawer-card .toy-planewar__slide,
+.toy-drawer-card .ms-inactive,
+.toy-drawer-card .g2048-inactive,
+.toy-drawer-card .piano-inactive,
+.toy-drawer-card .aim-inactive,
+.toy-drawer-card .tt-inactive,
+.toy-drawer-card .tf-overlay--paused,
+.toy-drawer-card .wm-overlay--paused,
+.toy-drawer-card .jg-overlay--paused {
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }

@@ -10,8 +10,9 @@ const W = 360;
 const H = 360;
 const GROUND_Y = 296;
 const BIRD_X = 96;
-const BIRD_R = 12;
-const PIPE_W = 56;
+const BIRD_R = 3;
+const BIRD_SCALE = 0.2;
+const PIPE_W = 34;
 const PIPE_SPACING = 204;
 const GRAVITY = 1500;
 const FLAP_V = -395;
@@ -208,6 +209,9 @@ function drawBird(ctx: CanvasRenderingContext2D, pal: Palette, run: Run, fx: Fx,
   ctx.save();
   ctx.translate(BIRD_X, run.birdY);
   ctx.rotate(tilt);
+  // Bird artwork is drawn at 1/5 of its original size; pipes keep the same
+  // gap height, only their width changed below.
+  ctx.scale(BIRD_SCALE, BIRD_SCALE);
 
   // Glow
   ctx.fillStyle = rgba(pal.accent3, 0.18);

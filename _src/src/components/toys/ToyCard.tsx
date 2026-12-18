@@ -14,6 +14,7 @@ export function ToyCard({ definition, placement }: ToyCardProps) {
   const { s } = useToyText();
   const cardRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [board, setBoard] = useState<{
     score?: { value: number; extra?: Record<string, unknown> } | null;
   } | null>(null);
@@ -21,15 +22,19 @@ export function ToyCard({ definition, placement }: ToyCardProps) {
   useEffect(() => {
     const node = cardRef.current;
     if (!node) return;
-    // The viewport root accounts for both the horizontal drawer scroller and
-    // the vertical page, so a card pauses as soon as it is clipped anywhere.
+    // Load once any part of the card enters the viewport; pause unless the
+    // entire card is visible. Content always stays rendered so paused cards
+    // never collapse into a blank placeholder.
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        const ratio = entry?.intersectionRatio ?? 0;
-        setActive(Boolean(entry?.isIntersecting && ratio >= 0.999));
+        if (!entry) return;
+        const ratio = entry.intersectionRatio ?? 0;
+        const intersects = Boolean(entry.isIntersecting && ratio > 0);
+        if (intersects) setLoaded(true);
+        setActive(Boolean(intersects && ratio >= 0.999));
       },
-      { threshold: [0, 0.5, 0.9, 0.97, 0.985, 0.995, 0.999, 1] },
+      { threshold: [0, 0.01, 0.1, 0.5, 0.9, 0.97, 0.985, 0.995, 0.999, 1] },
     );
     observer.observe(node);
     return () => observer.disconnect();
@@ -47,7 +52,7 @@ export function ToyCard({ definition, placement }: ToyCardProps) {
   return (
     <article
       ref={cardRef}
-      className={`toy-drawer-card${active ? ' is-active' : ''}`}
+      className={`toy-drawer-card${active ? ' is-active' : ''}${loaded ? ' is-loaded' : ''}`}
       data-toy={definition.id}
       style={style}
     >
@@ -71,7 +76,7 @@ export function ToyCard({ definition, placement }: ToyCardProps) {
       </header>
 
       <div className="toy-drawer-card__body">
-        {active ? (
+        {loaded ? (
           <Suspense
             fallback={
               <div className="toy-drawer-card__preview is-loading" role="status">
@@ -89,7 +94,7 @@ export function ToyCard({ definition, placement }: ToyCardProps) {
           </div>
         )}
 
-        {active && board && (
+        {board && (
           <div className="toy-drawer-card__board">
             <LeaderboardModal
               game={definition.id}

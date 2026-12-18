@@ -179,8 +179,8 @@
   max-width: 100%;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
-  grid-template-rows: repeat(9, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--ms-size, 9), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--ms-size, 9), minmax(0, 1fr));
   gap: clamp(2px, 0.95cqw, 5px);
   padding: clamp(5px, 1.7cqw, 8px);
   border-radius: clamp(10px, 3.6cqw, 18px);

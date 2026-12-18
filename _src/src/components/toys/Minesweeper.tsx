@@ -1,27 +1,32 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
   ReactNode,
 } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bomb, Clock, Flag, Play, RotateCcw, Trophy, X } from 'lucide-react';
 import { clearToyState, loadToyState, saveToyState } from './storage';
 import { useToyText } from './text';
 import type { ToyProps } from './types';
 import './Minesweeper.css';
 
-const SIZE = 9;
-const CELLS = SIZE * SIZE;
-const MINES = 10;
+type DifficultyId = 'easy' | 'medium' | 'hard';
+type Phase = 'menu' | 'playing' | 'won' | 'lost';
+type RunStatus = 'playing' | 'won' | 'lost';
+
+const DIFFICULTIES: Record<DifficultyId, { size: number; mines: number; base: number }> = {
+  easy: { size: 9, mines: 10, base: 1000 },
+  medium: { size: 12, mines: 24, base: 1600 },
+  hard: { size: 16, mines: 40, base: 2600 },
+};
+const DIFFICULTY_IDS: DifficultyId[] = ['easy', 'medium', 'hard'];
 const STORAGE_ID = 'minesweeper';
 const LONG_PRESS_MS = 500;
 const MOVE_TOLERANCE = 10;
 
-type Phase = 'menu' | 'playing' | 'won' | 'lost';
-type RunStatus = 'playing' | 'won' | 'lost';
-
 interface SavedMinesweeper {
-  v: 1;
+  v: 2;
+  difficulty: DifficultyId;
   status: RunStatus;
   started: boolean;
   mines: number[];
@@ -33,6 +38,7 @@ interface SavedMinesweeper {
 }
 
 interface BoardState {
+  difficulty: DifficultyId;
   status: RunStatus;
   started: boolean;
   mines: number[];
@@ -51,23 +57,34 @@ interface PressState {
   fired: boolean;
 }
 
-const NEIGHBORS: number[][] = Array.from({ length: CELLS }, (_, i) => {
-  const row = Math.floor(i / SIZE);
-  const col = i % SIZE;
+const cfgFor = (difficulty: DifficultyId) => DIFFICULTIES[difficulty];
+
+function neighborsOf(index: number, size: number): number[] {
+  const row = Math.floor(index / size);
+  const col = index % size;
   const list: number[] = [];
   for (let dr = -1; dr <= 1; dr += 1) {
     for (let dc = -1; dc <= 1; dc += 1) {
       if (dr === 0 && dc === 0) continue;
       const nr = row + dr;
       const nc = col + dc;
-      if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE) list.push(nr * SIZE + nc);
+      if (nr >= 0 && nr < size && nc >= 0 && nc < size) list.push(nr * size + nc);
     }
   }
   return list;
-});
+}
 
-function emptyBoard(): BoardState {
+function makeAdjacency(size: number, mines: number[]): number[] {
+  const adj = new Array<number>(size * size).fill(0);
+  for (const mine of mines) {
+    for (const n of neighborsOf(mine, size)) adj[n] += 1;
+  }
+  return adj;
+}
+
+function emptyBoard(difficulty: DifficultyId): BoardState {
   return {
+    difficulty,
     status: 'playing',
     started: false,
     mines: [],
@@ -78,71 +95,58 @@ function emptyBoard(): BoardState {
   };
 }
 
-function computeAdjacency(mines: number[]): number[] {
-  const adj = new Array<number>(CELLS).fill(0);
-  for (const mine of mines) {
-    for (const n of NEIGHBORS[mine]) adj[n] += 1;
+/** Pick mines while keeping the first clicked cell and its neighbours safe. */
+function generateMines(safeIndex: number, size: number, mines: number): number[] {
+  const blocked = new Set<number>([safeIndex, ...neighborsOf(safeIndex, size)]);
+  let pool: number[] = [];
+  for (let i = 0; i < size * size; i += 1) if (!blocked.has(i)) pool.push(i);
+  if (pool.length < mines) {
+    // Very dense boards: fall back to only protecting the clicked cell.
+    pool = [];
+    for (let i = 0; i < size * size; i += 1) if (i !== safeIndex) pool.push(i);
   }
-  return adj;
-}
-
-/** Pick MINES cells while keeping the clicked cell and its neighbours safe. */
-function generateMines(safeIndex: number): number[] {
-  const blocked = new Set<number>([safeIndex, ...NEIGHBORS[safeIndex]]);
-  const pool: number[] = [];
-  for (let i = 0; i < CELLS; i += 1) {
-    if (!blocked.has(i)) pool.push(i);
-  }
-  for (let i = 0; i < MINES; i += 1) {
+  for (let i = 0; i < mines; i += 1) {
     const j = i + Math.floor(Math.random() * (pool.length - i));
-    const tmp = pool[i];
-    pool[i] = pool[j];
-    pool[j] = tmp;
+    [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return pool.slice(0, MINES).sort((a, b) => a - b);
-}
-
-function isCellIndex(value: unknown): value is number {
-  return (
-    typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value >= 0 &&
-    value < CELLS
-  );
+  return pool.slice(0, mines).sort((a, b) => a - b);
 }
 
 function parseSaved(raw: unknown): SavedMinesweeper | null {
   if (!raw || typeof raw !== 'object') return null;
   const o = raw as Record<string, unknown>;
-  if (o.v !== 1) return null;
+  const legacy = o.v === 1;
+  if (o.v !== 1 && o.v !== 2) return null;
+  const difficulty: DifficultyId = legacy
+    ? 'easy'
+    : DIFFICULTY_IDS.includes(o.difficulty as DifficultyId)
+      ? (o.difficulty as DifficultyId)
+      : 'easy';
+  const cfg = cfgFor(difficulty);
+  const cells = cfg.size * cfg.size;
   if (o.status !== 'playing' && o.status !== 'won' && o.status !== 'lost') return null;
   if (typeof o.started !== 'boolean') return null;
-  if (!Array.isArray(o.mines) || !o.mines.every(isCellIndex)) return null;
-  if (!Array.isArray(o.revealed) || !o.revealed.every(isCellIndex)) return null;
-  if (!Array.isArray(o.flagged) || !o.flagged.every(isCellIndex)) return null;
-
+  const validIndex = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < cells;
+  if (!Array.isArray(o.mines) || !o.mines.every(validIndex)) return null;
+  if (!Array.isArray(o.revealed) || !o.revealed.every(validIndex)) return null;
+  if (!Array.isArray(o.flagged) || !o.flagged.every(validIndex)) return null;
   const mines = Array.from(new Set(o.mines));
   const revealed = Array.from(new Set(o.revealed));
   const flagged = Array.from(new Set(o.flagged));
-
   if (revealed.some((i) => flagged.includes(i))) return null;
   if (mines.length === 0) {
-    // Only a run that has not been revealed yet may have no mines.
     if (o.status !== 'playing' || o.started || revealed.length > 0) return null;
-  } else if (mines.length !== MINES) {
-    return null;
-  }
-
+  } else if (mines.length !== cfg.mines) return null;
   const elapsedMs =
     typeof o.elapsedMs === 'number' && Number.isFinite(o.elapsedMs) && o.elapsedMs >= 0
       ? o.elapsedMs
       : 0;
-  const score =
-    typeof o.score === 'number' && Number.isFinite(o.score) && o.score >= 0 ? o.score : 0;
-  const exploded = o.status === 'lost' && isCellIndex(o.exploded) ? o.exploded : null;
-
+  const score = typeof o.score === 'number' && Number.isFinite(o.score) && o.score >= 0 ? o.score : 0;
+  const exploded = o.status === 'lost' && validIndex(o.exploded) ? o.exploded : null;
   return {
-    v: 1,
+    v: 2,
+    difficulty,
     status: o.status,
     started: o.started,
     mines,
@@ -156,7 +160,8 @@ function parseSaved(raw: unknown): SavedMinesweeper | null {
 
 function toSaved(board: BoardState, elapsedMs: number): SavedMinesweeper {
   return {
-    v: 1,
+    v: 2,
+    difficulty: board.difficulty,
     status: board.status,
     started: board.started,
     mines: board.mines,
@@ -170,10 +175,10 @@ function toSaved(board: BoardState, elapsedMs: number): SavedMinesweeper {
 
 function loadInitial(): { board: BoardState; phase: Phase; hasSaved: boolean; elapsedMs: number } {
   const saved = parseSaved(loadToyState<unknown>(STORAGE_ID, null));
-  if (!saved) {
-    return { board: emptyBoard(), phase: 'menu', hasSaved: false, elapsedMs: 0 };
-  }
+  if (!saved) return { board: emptyBoard('easy'), phase: 'menu', hasSaved: false, elapsedMs: 0 };
+  const cfg = cfgFor(saved.difficulty);
   const board: BoardState = {
+    difficulty: saved.difficulty,
     status: saved.status,
     started: saved.started,
     mines: saved.mines,
@@ -182,7 +187,11 @@ function loadInitial(): { board: BoardState; phase: Phase; hasSaved: boolean; el
     exploded: saved.exploded,
     score: saved.score,
   };
+  // A saved winning/losing board should show its finished panel.
   const phase: Phase = saved.status === 'won' ? 'won' : saved.status === 'lost' ? 'lost' : 'menu';
+  if (cfg.mines !== saved.mines.length && saved.mines.length > 0) {
+    return { board: emptyBoard(saved.difficulty), phase: 'menu', hasSaved: false, elapsedMs: 0 };
+  }
   return { board, phase, hasSaved: true, elapsedMs: saved.elapsedMs };
 }
 
@@ -191,6 +200,8 @@ export function Minesweeper({ active, onGameOver }: ToyProps) {
   const [initial] = useState(loadInitial);
   const [board, setBoard] = useState<BoardState>(initial.board);
   const [phase, setPhase] = useState<Phase>(initial.phase);
+  const [hasSaved, setHasSaved] = useState(initial.hasSaved);
+  const [difficulty, setDifficulty] = useState<DifficultyId>(initial.board.difficulty);
   const [flagMode, setFlagMode] = useState(false);
   const [displayMs, setDisplayMs] = useState(initial.elapsedMs);
 
@@ -200,10 +211,12 @@ export function Minesweeper({ active, onGameOver }: ToyProps) {
   activeRef.current = active;
   phaseRef.current = phase;
 
-  // Timer: elapsedRef keeps finished time; tickStartRef is set only while the clock runs.
   const elapsedRef = useRef(initial.elapsedMs);
   const tickStartRef = useRef<number | null>(null);
   const pressRef = useRef<PressState | null>(null);
+
+  const cfg = cfgFor(board.difficulty);
+  const cellsTotal = cfg.size * cfg.size;
 
   const readElapsed = () => {
     if (tickStartRef.current != null) {
@@ -213,11 +226,9 @@ export function Minesweeper({ active, onGameOver }: ToyProps) {
     }
     return elapsedRef.current;
   };
-
   const startClock = () => {
     if (tickStartRef.current == null) tickStartRef.current = performance.now();
   };
-
   const stopClock = () => {
     readElapsed();
     tickStartRef.current = null;
@@ -231,17 +242,17 @@ export function Minesweeper({ active, onGameOver }: ToyProps) {
   };
 
   const finishRun = (next: BoardState, elapsedMs: number) => {
+    const nextPhase: Phase = next.status === 'won' ? 'won' : 'lost';
     boardRef.current = next;
+    phaseRef.current = nextPhase;
     setBoard(next);
     setDisplayMs(elapsedMs);
-    saveToyState(STORAGE_ID, toSaved(next, elapsedMs));
-    const nextPhase: Phase = next.status === 'won' ? 'won' : 'lost';
-    phaseRef.current = nextPhase;
     setPhase(nextPhase);
-    const seconds = Math.floor(elapsedMs / 1000);
+    saveToyState(STORAGE_ID, toSaved(next, elapsedMs));
     onGameOver?.(next.score, {
       result: next.status === 'won' ? 'win' : 'lose',
-      seconds,
+      seconds: Math.floor(elapsedMs / 1000),
+      difficulty: next.difficulty,
     });
   };
 
@@ -253,11 +264,8 @@ export function Minesweeper({ active, onGameOver }: ToyProps) {
     }
   }, []);
 
-  // Tick only while the run is live, started and the card is active.
   useEffect(() => {
-    if (!active || phase !== 'playing' || !board.started || board.status !== 'playing') {
-      return undefined;
-    }
+    if (!active || phase !== 'playing' || !board.started || board.status !== 'playing') return undefined;
     if (tickStartRef.current == null) tickStartRef.current = performance.now();
     setDisplayMs(elapsedRef.current);
     const id = window.setInterval(() => {
@@ -286,7 +294,6 @@ export function Minesweeper({ active, onGameOver }: ToyProps) {
   useEffect(() => {
     if (!active) clearPress();
   }, [active, clearPress]);
-
   useEffect(() => clearPress, [clearPress]);
 
   const revealAt = (index: number) => {
@@ -294,49 +301,35 @@ export function Minesweeper({ active, onGameOver }: ToyProps) {
     const cur = boardRef.current;
     if (cur.status !== 'playing') return;
     if (cur.revealed.includes(index) || cur.flagged.includes(index)) return;
-
+    const { size, mines: mineCount, base } = cfgFor(cur.difficulty);
     let mines = cur.mines;
     let started = cur.started;
-
     if (!started) {
-      mines = generateMines(index);
+      mines = generateMines(index, size, mineCount);
       started = true;
       elapsedRef.current = 0;
       tickStartRef.current = null;
-      startClock();
       setDisplayMs(0);
     }
-
     const mineSet = new Set(mines);
-
     if (mineSet.has(index)) {
       stopClock();
-      const next: BoardState = {
-        status: 'lost',
-        started,
-        mines,
-        revealed: cur.revealed,
-        flagged: cur.flagged,
-        exploded: index,
-        score: 0,
-      };
-      finishRun(next, elapsedRef.current);
+      finishRun(
+        { ...cur, status: 'lost', started, mines, exploded: index, score: 0 },
+        elapsedRef.current,
+      );
       return;
     }
-
-    // Flood fill from the revealed cell; flags block auto-expansion.
-    const adj = computeAdjacency(mines);
+    const adj = makeAdjacency(size, mines);
     const revealedSet = new Set(cur.revealed);
     const flaggedSet = new Set(cur.flagged);
     const stack: number[] = [index];
     revealedSet.add(index);
-    const opened: number[] = [];
     while (stack.length > 0) {
       const cell = stack.pop() as number;
       if (mineSet.has(cell)) continue;
-      opened.push(cell);
       if (adj[cell] === 0) {
-        for (const n of NEIGHBORS[cell]) {
+        for (const n of neighborsOf(cell, size)) {
           if (!revealedSet.has(n) && !flaggedSet.has(n)) {
             revealedSet.add(n);
             stack.push(n);
@@ -344,41 +337,24 @@ export function Minesweeper({ active, onGameOver }: ToyProps) {
         }
       }
     }
-
-    const revealed = [...cur.revealed, ...opened];
-    if (revealed.length === CELLS - MINES) {
+    const revealed = Array.from(revealedSet);
+    if (revealed.length === size * size - mineCount) {
       stopClock();
       const totalMs = elapsedRef.current;
       const seconds = Math.floor(totalMs / 1000);
       let flaggedMines = 0;
-      for (const f of cur.flagged) {
-        if (mineSet.has(f)) flaggedMines += 1;
-      }
-      const score = Math.max(0, 1000 - seconds) + flaggedMines * 5;
-      const next: BoardState = {
-        status: 'won',
-        started,
-        mines,
-        revealed,
-        flagged: cur.flagged,
-        exploded: null,
-        score,
-      };
-      finishRun(next, totalMs);
+      for (const f of cur.flagged) if (mineSet.has(f)) flaggedMines += 1;
+      const score = Math.max(0, base - seconds * 2) + flaggedMines * 5;
+      finishRun({ ...cur, status: 'won', started, mines, revealed, exploded: null, score }, totalMs);
       return;
     }
-
-    const elapsed = readElapsed();
-    const next: BoardState = {
-      status: 'playing',
-      started,
-      mines,
-      revealed,
-      flagged: cur.flagged,
-      exploded: null,
-      score: 0,
-    };
-    commit(next, elapsed);
+    // Start the clock only after a safe first click; the first click itself can
+    // reveal a large flood-fill region, so start it once we know the game lives.
+    if (!cur.started) startClock();
+    commit(
+      { ...cur, status: 'playing', started, mines, revealed, exploded: null, score: 0 },
+      cur.started ? readElapsed() : 0,
+    );
   };
 
   const toggleFlagAt = (index: number) => {
@@ -386,26 +362,27 @@ export function Minesweeper({ active, onGameOver }: ToyProps) {
     const cur = boardRef.current;
     if (cur.status !== 'playing' || cur.revealed.includes(index)) return;
     const has = cur.flagged.includes(index);
-    if (!has && cur.flagged.length >= MINES) return;
+    if (!has && cur.flagged.length >= cfgFor(cur.difficulty).mines) return;
     const flagged = has ? cur.flagged.filter((i) => i !== index) : [...cur.flagged, index];
     const elapsed = cur.started ? readElapsed() : elapsedRef.current;
     commit({ ...cur, flagged }, elapsed);
   };
 
-  const startFresh = (goPlaying: boolean) => {
+  const startFresh = (goPlaying: boolean, nextDifficulty: DifficultyId = difficulty) => {
     if (!activeRef.current) return;
     clearPress();
     tickStartRef.current = null;
     elapsedRef.current = 0;
-    const fresh = emptyBoard();
+    const fresh = emptyBoard(nextDifficulty);
     boardRef.current = fresh;
+    phaseRef.current = goPlaying ? 'playing' : 'menu';
     setBoard(fresh);
+    setDifficulty(nextDifficulty);
+    setHasSaved(false);
     setDisplayMs(0);
     setFlagMode(false);
+    setPhase(goPlaying ? 'playing' : 'menu');
     clearToyState(STORAGE_ID);
-    const nextPhase: Phase = goPlaying ? 'playing' : 'menu';
-    phaseRef.current = nextPhase;
-    setPhase(nextPhase);
   };
 
   const continueRun = () => {
@@ -427,9 +404,13 @@ export function Minesweeper({ active, onGameOver }: ToyProps) {
       }
       return;
     }
-    // Touch / pen: tap reveals (or flags in flag mode); long press toggles a flag.
     if (e.button !== 0 || pressRef.current) return;
     e.preventDefault();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // pointer capture is best-effort
+    }
     const pointerId = e.pointerId;
     const timer = window.setTimeout(() => {
       const press = pressRef.current;
@@ -439,17 +420,10 @@ export function Minesweeper({ active, onGameOver }: ToyProps) {
       try {
         if (typeof navigator.vibrate === 'function') navigator.vibrate(12);
       } catch {
-        // vibration is a nice-to-have only
+        // ignore
       }
     }, LONG_PRESS_MS);
-    pressRef.current = {
-      id: pointerId,
-      index,
-      x: e.clientX,
-      y: e.clientY,
-      timer,
-      fired: false,
-    };
+    pressRef.current = { id: pointerId, index, x: e.clientX, y: e.clientY, timer, fired: false };
   };
 
   const onCellPointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
@@ -489,28 +463,26 @@ export function Minesweeper({ active, onGameOver }: ToyProps) {
   const mineSet = useMemo(() => new Set(board.mines), [board.mines]);
   const revealedSet = useMemo(() => new Set(board.revealed), [board.revealed]);
   const flaggedSet = useMemo(() => new Set(board.flagged), [board.flagged]);
-  const adj = useMemo(() => computeAdjacency(board.mines), [board.mines]);
+  const adj = useMemo(() => makeAdjacency(cfg.size, board.mines), [board.mines, cfg.size]);
   const flaggedMines = useMemo(
     () => board.flagged.reduce((count, i) => count + (mineSet.has(i) ? 1 : 0), 0),
     [board.flagged, mineSet],
   );
 
-  const lost = board.status === 'lost';
   const finished = board.status === 'won' || board.status === 'lost';
   const won = board.status === 'won';
   const seconds = Math.floor(displayMs / 1000);
   const timeLabel = String(Math.min(999, seconds)).padStart(3, '0');
-  const remaining = Math.max(0, MINES - board.flagged.length);
+  const remaining = Math.max(0, cfg.mines - board.flagged.length);
 
   const cells: ReactNode[] = [];
-  for (let i = 0; i < CELLS; i += 1) {
+  for (let i = 0; i < cellsTotal; i += 1) {
     const isRevealed = revealedSet.has(i);
     const isFlagged = flaggedSet.has(i);
     const isMine = mineSet.has(i);
-    const showMine = lost && isMine && !isFlagged;
+    const showMine = board.status === 'lost' && isMine && !isFlagged;
     const wrongFlag = finished && isFlagged && !isMine;
-    const exploded = lost && board.exploded === i;
-
+    const exploded = board.status === 'lost' && board.exploded === i;
     const cls = ['ms-cell'];
     if (isRevealed) cls.push('is-revealed');
     if (isFlagged) cls.push('is-flagged');
@@ -518,14 +490,12 @@ export function Minesweeper({ active, onGameOver }: ToyProps) {
     if (exploded) cls.push('is-exploded');
     if (wrongFlag) cls.push('is-wrong');
     if (isRevealed && adj[i] > 0) cls.push(`ms-n${adj[i]}`);
-
     let content: ReactNode = null;
     if (showMine) content = <Bomb size="1em" aria-hidden="true" />;
     else if (isFlagged) content = <Flag size="1em" aria-hidden="true" />;
     else if (isRevealed && adj[i] > 0) content = <span className="ms-num">{adj[i]}</span>;
-
-    const row = Math.floor(i / SIZE) + 1;
-    const col = (i % SIZE) + 1;
+    const row = Math.floor(i / cfg.size) + 1;
+    const col = (i % cfg.size) + 1;
     cells.push(
       <button
         key={i}
@@ -544,21 +514,26 @@ export function Minesweeper({ active, onGameOver }: ToyProps) {
     );
   }
 
+  const diffLabels: Record<DifficultyId, string> =
+    lang === 'zh'
+      ? { easy: '简单 9×9', medium: '中等 12×12', hard: '困难 16×16' }
+      : lang === 'yue'
+        ? { easy: '簡單 9×9', medium: '中等 12×12', hard: '困難 16×16' }
+        : { easy: 'Easy 9×9', medium: 'Medium 12×12', hard: 'Hard 16×16' };
   const t = {
     name: lang === 'zh' ? '扫雷' : lang === 'yue' ? '掃雷' : 'Minesweeper',
     tagline:
-      lang === 'zh' ? '9 × 9 · 10 颗雷' : lang === 'yue' ? '9 × 9 · 10 粒雷' : '9 × 9 · 10 mines',
+      `${cfg.size} × ${cfg.size} · ${cfg.mines} ` +
+      (lang === 'zh' ? '颗雷' : lang === 'yue' ? '粒雷' : 'mines'),
     flagMode: lang === 'zh' ? '插旗模式' : lang === 'yue' ? '插旗模式' : 'Flag mode',
-    flagOn:
-      lang === 'zh' ? '插旗模式：开' : lang === 'yue' ? '插旗模式：開' : 'Flag mode: on',
-    flagOff:
-      lang === 'zh' ? '插旗模式：关' : lang === 'yue' ? '插旗模式：關' : 'Flag mode: off',
+    flagOn: lang === 'zh' ? '插旗模式：开' : lang === 'yue' ? '插旗模式：開' : 'Flag mode: on',
+    flagOff: lang === 'zh' ? '插旗模式：关' : lang === 'yue' ? '插旗模式：關' : 'Flag mode: off',
     winMeta: (sec: number) =>
       lang === 'zh' ? `用时 ${sec} 秒` : lang === 'yue' ? `用咗 ${sec} 秒` : `in ${sec}s`,
-    loseMeta:
-      lang === 'zh' ? '踩到地雷了' : lang === 'yue' ? '踩中地雷喇' : 'You hit a mine',
+    loseMeta: lang === 'zh' ? '踩到地雷了' : lang === 'yue' ? '踩中地雷' : 'You hit a mine',
     flagCount: lang === 'zh' ? '命中雷数' : lang === 'yue' ? '中雷數' : 'Flagged mines',
   };
+  const sameSavedDifficulty = hasSaved && board.difficulty === difficulty;
 
   return (
     <div className={`toy-game toy-minesweeper${active ? '' : ' is-inactive'}`}>
@@ -605,6 +580,8 @@ export function Minesweeper({ active, onGameOver }: ToyProps) {
             className="ms-board"
             role="group"
             aria-label={t.name}
+            data-size={cfg.size}
+            style={{ ['--ms-size' as string]: cfg.size }}
             onContextMenu={(e) => e.preventDefault()}
           >
             {cells}
@@ -614,28 +591,37 @@ export function Minesweeper({ active, onGameOver }: ToyProps) {
             <div className="ms-overlay">
               <div className="ms-panel" role="group" aria-label={t.name}>
                 <div className="ms-panel-icon">
-                  {initial.hasSaved ? (
-                    <Play size="1em" aria-hidden="true" />
-                  ) : (
-                    <Bomb size="1em" aria-hidden="true" />
-                  )}
+                  {hasSaved ? <Play size="1em" aria-hidden="true" /> : <Bomb size="1em" aria-hidden="true" />}
                 </div>
                 <div className="ms-panel-title">{t.name}</div>
+                <div className="ms-diff" role="group" aria-label="Difficulty">
+                  {DIFFICULTY_IDS.map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className={`ms-diff__btn${difficulty === id ? ' is-active' : ''}`}
+                      aria-pressed={difficulty === id}
+                      onClick={() => setDifficulty(id)}
+                    >
+                      {diffLabels[id]}
+                    </button>
+                  ))}
+                </div>
                 <div className="ms-panel-sub">{t.tagline}</div>
                 <button
                   type="button"
                   className="ms-primary"
                   disabled={!active}
-                  onClick={initial.hasSaved ? continueRun : () => startFresh(true)}
+                  onClick={sameSavedDifficulty ? continueRun : () => startFresh(true, difficulty)}
                 >
-                  {!active ? s.slide : initial.hasSaved ? s.continue : s.start}
+                  {!active ? s.slide : sameSavedDifficulty ? s.continue : s.start}
                 </button>
-                {initial.hasSaved && (
+                {sameSavedDifficulty && (
                   <button
                     type="button"
                     className="ms-ghost"
                     disabled={!active}
-                    onClick={() => startFresh(true)}
+                    onClick={() => startFresh(true, difficulty)}
                   >
                     {s.newGame}
                   </button>
@@ -648,11 +634,7 @@ export function Minesweeper({ active, onGameOver }: ToyProps) {
             <div className="ms-overlay">
               <div className="ms-panel" role="group" aria-label={s.gameOver}>
                 <div className={`ms-panel-icon${won ? ' is-win' : ' is-lose'}`}>
-                  {won ? (
-                    <Trophy size="1em" aria-hidden="true" />
-                  ) : (
-                    <Bomb size="1em" aria-hidden="true" />
-                  )}
+                  {won ? <Trophy size="1em" aria-hidden="true" /> : <Bomb size="1em" aria-hidden="true" />}
                 </div>
                 <div className="ms-panel-eyebrow">{s.gameOver}</div>
                 <div className="ms-panel-title">{won ? s.win : s.lose}</div>
@@ -662,20 +644,38 @@ export function Minesweeper({ active, onGameOver }: ToyProps) {
                 </div>
                 <div className="ms-panel-meta">
                   <span>{t.winMeta(seconds)}</span>
-                  <span className="ms-panel-meta-sep" aria-hidden="true">
-                    ·
-                  </span>
-                  <span>
-                    {won ? `${t.flagCount} ${flaggedMines}/${MINES}` : t.loseMeta}
-                  </span>
+                  <span className="ms-panel-meta-sep" aria-hidden="true">·</span>
+                  <span>{won ? `${t.flagCount} ${flaggedMines}/${cfg.mines}` : t.loseMeta}</span>
                 </div>
                 <button
                   type="button"
                   className="ms-primary"
                   disabled={!active}
-                  onClick={() => startFresh(true)}
+                  onClick={() => startFresh(true, board.difficulty)}
                 >
                   {active ? s.playAgain : s.slide}
+                </button>
+                <button
+                  type="button"
+                  className="ms-ghost"
+                  disabled={!active}
+                  onClick={() => {
+                    if (!activeRef.current) return;
+                    clearPress();
+                    tickStartRef.current = null;
+                    elapsedRef.current = 0;
+                    const fresh = emptyBoard(board.difficulty);
+                    boardRef.current = fresh;
+                    phaseRef.current = 'menu';
+                    setBoard(fresh);
+                    setDifficulty(board.difficulty);
+                    setHasSaved(false);
+                    setDisplayMs(0);
+                    setPhase('menu');
+                    clearToyState(STORAGE_ID);
+                  }}
+                >
+                  {lang === 'zh' ? '更换难度' : lang === 'yue' ? '換難度' : 'Change difficulty'}
                 </button>
               </div>
             </div>
