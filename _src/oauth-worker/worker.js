@@ -169,12 +169,18 @@ async function notifyEmail(secrets, subject, text, options = {}) {
   const env = options.env || {};
   const cfg = secrets?.email || {};
   const apiKey = env.RESEND_API_KEY || cfg.resendApiKey || '';
-  const to = env.NOTIFY_TO || cfg.notifyTo || 'keenranlee@yeah.net';
-  if (!apiKey || !to) return { ok: false, error: 'Resend API key or notifyTo missing.' };
+  const toRaw = env.NOTIFY_TO || cfg.notifyTo || 'keenranlee@yeah.net,keenranlee@gmail.com';
+  const recipients = [...new Set(
+    String(toRaw)
+      .split(/[,;\s]+/)
+      .map((value) => value.trim())
+      .filter(Boolean),
+  )];
+  if (!apiKey || recipients.length === 0) return { ok: false, error: 'Resend API key or notifyTo missing.' };
   try {
     const payload = {
-      from: env.RESEND_FROM || cfg.from || 'Keenran Site <onboarding@resend.dev>',
-      to: [to],
+      from: env.RESEND_FROM || cfg.from || 'Keenran Studio <studio@keenran.top>',
+      to: recipients,
       subject,
       text,
       ...(options.html ? { html: options.html } : {}),
@@ -1007,7 +1013,7 @@ async function handleSecurity(request, env, url) {
       }, 'chore(security): access request');
       if (status === 'pending') {
         const approveUrl = `${url.origin}/security/approve?id=${encodeURIComponent(approval.id)}&token=${encodeURIComponent(token)}`;
-        const notifyTo = env.NOTIFY_TO || 'keenranlee@yeah.net';
+        const notifyTo = env.NOTIFY_TO || 'keenranlee@yeah.net,keenranlee@gmail.com';
         emailResult = await sendSecurityEmail(
           env,
           '[Keenran Security] 新设备/新 IP 访问审批',

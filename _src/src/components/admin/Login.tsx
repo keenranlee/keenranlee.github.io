@@ -416,7 +416,7 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
               : '这个设备或 IP 不在白名单内。已向你的邮箱发送审批邮件（30 分钟内有效，仅一次）。点击邮件里的同意链接后，再点下面的按钮。'}
           </p>
           <div className="sec-facts">
-            <span><MailCheck size={14} aria-hidden="true" /> 收件邮箱：keenranlee@yeah.net</span>
+            <span><MailCheck size={14} aria-hidden="true" /> 收件邮箱：keenranlee@yeah.net、keenranlee@gmail.com</span>
             {pending?.deviceId && <span className="mono">设备：{pending.deviceId}</span>}
             {pending?.requestId && <span className="mono">请求：{pending.requestId}</span>}
             {pending?.emailSent === false && (
