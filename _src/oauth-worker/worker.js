@@ -875,14 +875,14 @@ async function verifySession(env, request, body, { recordMismatch = true } = {})
             detail: `stored=${session.ipHash.slice(0, 12)} current=${ipHash.slice(0, 12)} deviceMatch=${session.deviceId === deviceId}`,
           });
           if (device) device.status = device.status === 'approved' ? 'approved' : device.status;
-          emailText = `会话令牌与当前 IP/设备不一致，已拒绝访问并注销会话。\n设备: ${session.deviceId}\n原 IP 哈希: ${session.ipHash}\n当前 IP 哈希: ${ipHash}`;
+          emailText = `Session token does not match the current IP/device. Access was rejected.\nDevice: ${session.deviceId}\nStored IP hash: ${session.ipHash}\nCurrent IP hash: ${ipHash}`;
           return trimSecurity(data);
         }, 'chore(security): reject session with mismatched IP');
       } catch {
         // ignore write errors on mismatch audit
       }
       if (emailText) {
-        await sendSecurityEmail(env, '[Keenran Security] 会话 IP 不一致，已拒绝访问', emailText);
+        await sendSecurityEmail(env, '[Keenran Studio] Session IP/device mismatch - access rejected', emailText);
       }
     }
     return { ok: false, reason: 'mismatch' };
@@ -1016,10 +1016,10 @@ async function handleSecurity(request, env, url) {
         const notifyTo = env.NOTIFY_TO || 'keenranlee@yeah.net,keenranlee@gmail.com';
         emailResult = await sendSecurityEmail(
           env,
-          '[Keenran Security] 新设备/新 IP 访问审批',
-          `有人请求访问后台安全演示。\n\n设备 ID: ${deviceId}\n档案 ID: ${profileId}\nIP 哈希: ${ipHash}\nUA: ${meta.ua}\n语言: ${meta.lang} · 时区: ${meta.timezone} · 屏幕: ${meta.screen} · 平台: ${meta.platform}\n请求 ID: ${approval.id}\n\n请点击以下链接同意访问（30 分钟内有效，仅一次）：\n${approveUrl}\n\n如果这不是你本人操作，请忽略这封邮件。`,
+          '[Keenran Studio] Approve admin access request',
+          `A device requested access to the Keenran Studio admin security demo.\n\nDevice ID: ${deviceId}\nProfile ID: ${profileId}\nIP hash: ${ipHash}\nUser agent: ${meta.ua}\nClient: ${meta.lang} / ${meta.timezone} / ${meta.screen} / ${meta.platform}\nRequest ID: ${approval.id}\n\nClick this link to approve access (valid 30 minutes, one-time use):\n${approveUrl}\n\nIf this was not you, ignore this email.`,
           {
-            html: `<p>有人请求访问后台安全演示。</p><ul><li>设备 ID: <code>${escapeHtml(deviceId)}</code></li><li>档案 ID: <code>${escapeHtml(profileId)}</code></li><li>IP 哈希: <code>${escapeHtml(ipHash)}</code></li><li>UA: ${escapeHtml(meta.ua)}</li><li>${escapeHtml(meta.lang)} · ${escapeHtml(meta.timezone)} · ${escapeHtml(meta.screen)} · ${escapeHtml(meta.platform)}</li></ul><p><a href="${escapeHtml(approveUrl)}">点击同意访问（30 分钟有效）</a></p><p>如果不是你本人操作，请忽略。</p>`,
+            html: `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;padding:24px;background:#0b0d14;color:#f4f1e7;font-family:Arial,Helvetica,sans-serif"><div style="max-width:560px;margin:0 auto;padding:24px;border:1px solid #2d3345;border-radius:16px;background:#121622"><h2 style="margin:0 0 12px;font-size:20px">Approve admin access request</h2><p style="margin:0 0 16px;color:#c7cedd;line-height:1.6">A device requested access to the Keenran Studio admin security demo.</p><table cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:13px;color:#c7cedd"><tr><td><b>Device ID</b></td><td>${escapeHtml(deviceId)}</td></tr><tr><td><b>Profile ID</b></td><td>${escapeHtml(profileId)}</td></tr><tr><td><b>IP hash</b></td><td>${escapeHtml(ipHash)}</td></tr><tr><td><b>User agent</b></td><td>${escapeHtml(meta.ua)}</td></tr><tr><td><b>Client</b></td><td>${escapeHtml(meta.lang)} / ${escapeHtml(meta.timezone)} / ${escapeHtml(meta.screen)} / ${escapeHtml(meta.platform)}</td></tr><tr><td><b>Request ID</b></td><td>${escapeHtml(approval.id)}</td></tr></table><p style="margin:24px 0"><a href="${escapeHtml(approveUrl)}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#b8c7e6;color:#0b0d14;text-decoration:none;font-weight:bold;font-size:15px">Approve access</a></p><p style="margin:0 0 8px;color:#8d95a8;font-size:12px;word-break:break-all">This link is valid for 30 minutes and can be used once:<br>${escapeHtml(approveUrl)}</p><p style="margin:0;color:#8d95a8;font-size:12px">If this was not you, ignore this email.</p></div></body></html>`,
           },
         );
         if (!emailResult.ok) {
@@ -1080,20 +1080,20 @@ async function handleSecurity(request, env, url) {
         return trimSecurity(data);
       }, `chore(security): ${type}`);
       const labels = {
-        camera_captured: '摄像头授权拍照',
-        camera_denied: '拒绝摄像头权限',
-        camera_unavailable: '摄像头不可用',
-        decoy_visit: '进入诱饵注册演示页',
-        decoy_submit: '提交了诱饵演示表单（未采集真实内容）',
-        recovery_visit: '访问恢复入口',
+        camera_captured: 'Consent camera capture',
+        camera_denied: 'Camera permission declined',
+        camera_unavailable: 'Camera unavailable',
+        decoy_visit: 'Decoy signup page visited',
+        decoy_submit: 'Decoy demo form submitted (no real data collected)',
+        recovery_visit: 'Recovery entry visited',
       };
       const attachments = photoRecord
         ? [{ filename: `capture-${photoRecord.id}.jpg`, content: photoRecord.image.split(',')[1] }]
         : undefined;
       emailResult = await sendSecurityEmail(
         env,
-        `[Keenran Security] ${labels[type] || type}`,
-        `事件: ${labels[type] || type}\n时间: ${new Date(now).toISOString()}\n设备: ${deviceId}\n档案: ${profileId}\nIP 哈希: ${ipHash}\nUA: ${meta.ua}\n说明: 诱饵页不会上传真实账号/密码/手机号/邮箱；仅记录事件元数据。${photoRecord ? `\n照片 ID: ${photoRecord.id}` : ''}`,
+        `[Keenran Studio] ${labels[type] || type}`,
+        `Event: ${labels[type] || type}\nTime: ${new Date(now).toISOString()}\nDevice: ${deviceId}\nProfile: ${profileId}\nIP hash: ${ipHash}\nUser agent: ${meta.ua}\nNote: The decoy page never uploads real usernames, passwords, phone numbers or emails; only event metadata is logged.${photoRecord ? `\nPhoto ID: ${photoRecord.id}` : ''}`,
         { attachments },
       );
       return json({ ok: true, profileId, emailSent: emailResult.ok, emailError: emailResult.ok ? undefined : emailResult.error });
@@ -1148,8 +1148,8 @@ async function handleSecurity(request, env, url) {
           return trimSecurity(data);
         }, 'chore(security): admin login success');
         response = { ok: true, status: 'ok', token: sessionToken, deviceId, profileId, expiresIn: SESSION_MS / 1000 };
-        emailSubject = '[Keenran Security] 后台登录成功';
-        emailText = `管理员账号已成功登录。\n时间: ${new Date(now).toISOString()}\n设备: ${deviceId}\n档案: ${profileId}\nIP 哈希: ${ipHash}\nUA: ${meta.ua}`;
+        emailSubject = '[Keenran Studio] Admin login succeeded';
+        emailText = `Admin login succeeded.\nTime: ${new Date(now).toISOString()}\nDevice: ${deviceId}\nProfile: ${profileId}\nIP hash: ${ipHash}\nUser agent: ${meta.ua}`;
         await sendSecurityEmail(env, emailSubject, emailText);
         return json(response, request, 200, { 'Set-Cookie': securityCookie(sessionToken) });
       }
@@ -1174,8 +1174,8 @@ async function handleSecurity(request, env, url) {
         if (lockNow) ensured.device.status = ensured.device.status || 'approved';
         return trimSecurity(data);
       }, 'chore(security): login failure audit');
-      emailSubject = lockNow ? '[Keenran Security] 登录失败已达 3 次，已进入锁定/诱饵流程' : `[Keenran Security] 后台登录失败（${nextAttempts}/3）`;
-      emailText = `管理员登录失败。\n时间: ${new Date(now).toISOString()}\n设备: ${deviceId}\n档案: ${profileId}\nIP 哈希: ${ipHash}\nUA: ${meta.ua}\n已失败: ${nextAttempts}/${MAX_ATTEMPTS}\n输入的用户名: ${username || '(空)'}\n明文密码不记录、不发送。${lockNow ? '\n已锁定 15 分钟，并展示诱饵注册演示页。' : ''}`;
+      emailSubject = lockNow ? '[Keenran Studio] Login failed 3 times - locked / decoy flow triggered' : `[Keenran Studio] Admin login failed (${nextAttempts}/3)`;
+      emailText = `Admin login failed.\nTime: ${new Date(now).toISOString()}\nDevice: ${deviceId}\nProfile: ${profileId}\nIP hash: ${ipHash}\nUser agent: ${meta.ua}\nFailures: ${nextAttempts}/${MAX_ATTEMPTS}\nUsername entered: ${username || '(empty)'}\nPlaintext password is never stored or emailed.${lockNow ? '\nLocked for 15 minutes and the decoy signup demo page is shown.' : ''}`;
       await sendSecurityEmail(env, emailSubject, emailText);
       if (lockNow) {
         return json({ ok: false, status: 'decoy', attempts: nextAttempts, lockedUntil: now + LOCK_MS }, request, 401);
@@ -1260,9 +1260,9 @@ async function handleSecurity(request, env, url) {
       const approveUrl = `${url.origin}/security/approve?id=${encodeURIComponent(approval.id)}&token=${encodeURIComponent(token)}`;
       const emailResult = await sendSecurityEmail(
         env,
-        '[Keenran Security] 恢复入口访问审批',
-        `有人请求进入恢复入口（/admin.html?recovery=1）。\n\n设备: ${deviceId}\n档案: ${profileId}\nIP 哈希: ${ipHash}\nUA: ${meta.ua}\n\n点击以下链接同意恢复入口访问（30 分钟有效，仅一次）：\n${approveUrl}\n\n进入恢复页面后每次尝试都会记录并邮件通知。`,
-        { html: `<p>有人请求进入恢复入口。</p><ul><li>设备: <code>${escapeHtml(deviceId)}</code></li><li>档案: <code>${escapeHtml(profileId)}</code></li><li>IP 哈希: <code>${escapeHtml(ipHash)}</code></li><li>UA: ${escapeHtml(meta.ua)}</li></ul><p><a href="${escapeHtml(approveUrl)}">同意进入恢复入口（30 分钟有效）</a></p>` },
+        '[Keenran Studio] Approve recovery access request',
+        `Someone requested access to the recovery entry (/admin.html?recovery=1).\n\nDevice ID: ${deviceId}\nProfile ID: ${profileId}\nIP hash: ${ipHash}\nUser agent: ${meta.ua}\n\nClick this link to approve recovery access (valid 30 minutes, one-time use):\n${approveUrl}\n\nEvery recovery code attempt is logged and emailed.`,
+        { html: `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;padding:24px;background:#0b0d14;color:#f4f1e7;font-family:Arial,Helvetica,sans-serif"><div style="max-width:560px;margin:0 auto;padding:24px;border:1px solid #2d3345;border-radius:16px;background:#121622"><h2 style="margin:0 0 12px;font-size:20px">Approve recovery access request</h2><p style="margin:0 0 16px;color:#c7cedd;line-height:1.6">Someone requested access to the recovery entry.</p><p style="margin:0 0 4px;font-size:13px;color:#c7cedd"><b>Device ID:</b> ${escapeHtml(deviceId)}</p><p style="margin:0 0 4px;font-size:13px;color:#c7cedd"><b>Profile ID:</b> ${escapeHtml(profileId)}</p><p style="margin:0 0 4px;font-size:13px;color:#c7cedd"><b>IP hash:</b> ${escapeHtml(ipHash)}</p><p style="margin:0 0 16px;font-size:13px;color:#c7cedd"><b>User agent:</b> ${escapeHtml(meta.ua)}</p><p style="margin:24px 0"><a href="${escapeHtml(approveUrl)}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#b8c7e6;color:#0b0d14;text-decoration:none;font-weight:bold;font-size:15px">Approve recovery access</a></p><p style="margin:0;color:#8d95a8;font-size:12px;word-break:break-all">Valid for 30 minutes, one-time use:<br>${escapeHtml(approveUrl)}</p></div></body></html>` },
       );
       return json({ status: 'pending', requestId: approval.id, deviceId, emailSent: emailResult.ok, emailError: emailResult.ok ? undefined : emailResult.error }, request);
     } catch (error) {
@@ -1323,8 +1323,8 @@ async function handleSecurity(request, env, url) {
       }, ok ? 'chore(security): recovery success audit' : 'chore(security): recovery failed audit');
       await sendSecurityEmail(
         env,
-        ok ? '[Keenran Security] 恢复入口登录成功' : '[Keenran Security] 恢复入口验证失败',
-        `恢复入口尝试（无论成功失败都通知）。\n时间: ${new Date(now).toISOString()}\n设备: ${deviceId}\n档案: ${profileId}\nIP 哈希: ${ipHash}\nUA: ${meta.ua}\n结果: ${ok ? '成功' : '失败'}\n说明: 恢复码本身不记录、不发送。`,
+        ok ? '[Keenran Studio] Recovery entry succeeded' : '[Keenran Studio] Recovery entry failed',
+        `Recovery entry attempt (both success and failure are notified).\nTime: ${new Date(now).toISOString()}\nDevice: ${deviceId}\nProfile: ${profileId}\nIP hash: ${ipHash}\nUser agent: ${meta.ua}\nResult: ${ok ? 'success' : 'failed'}\nNote: The recovery code itself is never logged or emailed.`,
       );
       if (!ok) return json({ ok: false, status: 'wrong', error: '恢复码不正确，可继续尝试。' }, request, 401);
       return json({ ok: true, status: 'ok', token: sessionToken, deviceId, profileId, expiresIn: SESSION_MS / 1000 }, request, 200, { 'Set-Cookie': securityCookie(sessionToken) });
