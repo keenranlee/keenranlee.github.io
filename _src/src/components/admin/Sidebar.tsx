@@ -6,13 +6,14 @@ import {
   PenLine,
   Radio,
   Settings,
+  ShieldCheck,
   UploadCloud,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { BrandMark } from '@/components/BrandMark';
 import { cx } from '@/lib/utils';
 
-export type AdminView = 'dashboard' | 'posts' | 'import' | 'site' | 'settings';
+export type AdminView = 'dashboard' | 'posts' | 'import' | 'site' | 'security' | 'settings';
 
 interface SidebarProps {
   view: AdminView;
@@ -40,6 +41,7 @@ export function Sidebar({
     { key: 'posts' as const, label: 'Notes', icon: FileText, count: postCount },
     { key: 'import' as const, label: 'Word import', icon: UploadCloud },
     { key: 'site' as const, label: 'Site & music', icon: Radio },
+    { key: 'security' as const, label: 'Security', icon: ShieldCheck },
     { key: 'settings' as const, label: 'Settings', icon: Settings },
   ];
 

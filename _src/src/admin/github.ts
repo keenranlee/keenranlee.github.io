@@ -1,7 +1,10 @@
 import type { PostIndex } from '@/types';
 import { normalizePostsData } from '@/lib/posts';
-import { getPostsData } from '@/lib/backend';
+import { backendBase, getPostsData } from '@/lib/backend';
 import { base64FromBytes, base64ToUtf8, utf8ToBase64 } from '@/lib/utils';
+import { getDeviceId, getSecuritySession } from '@/admin/security';
+
+export const WORKER_SESSION_TOKEN = '__worker_security_session__';
 
 export const REPO_OWNER = 'keenranlee';
 /** Public site repo — only used for binary uploads that Pages serves. */
@@ -41,6 +44,7 @@ export class GitHubError extends Error {
 }
 
 export function getToken(): string | null {
+  if (getSecuritySession()) return WORKER_SESSION_TOKEN;
   try {
     return sessionStorage.getItem(TOKEN_SESSION) ?? localStorage.getItem(TOKEN_LOCAL);
   } catch {
@@ -49,6 +53,7 @@ export function getToken(): string | null {
 }
 
 export function tokenStorageKind(): 'session' | 'local' | null {
+  if (getSecuritySession()) return 'session';
   try {
     if (sessionStorage.getItem(TOKEN_SESSION)) return 'session';
     if (localStorage.getItem(TOKEN_LOCAL)) return 'local';
@@ -102,8 +107,23 @@ async function api<T>(
   const headers = new Headers(options.headers);
   headers.set('Accept', 'application/vnd.github+json');
   headers.set('X-GitHub-Api-Version', '2022-11-28');
-  if (token) headers.set('Authorization', `Bearer ${token}`);
-  const response = await fetch(`${API}${path}`, { ...options, headers });
+  const useWorker = token === WORKER_SESSION_TOKEN || (!token && Boolean(getSecuritySession()));
+  let response: Response;
+  if (useWorker) {
+    const base = await backendBase();
+    if (!base) throw new GitHubError('安全后端 Worker 尚未配置，无法代理 GitHub。', 503);
+    headers.set('X-Security-Token', getSecuritySession());
+    headers.set('X-Device-Id', getDeviceId());
+    response = await fetch(`${base}/admin/github${path}`, {
+      ...options,
+      headers,
+      credentials: 'include',
+      cache: 'no-store',
+    });
+  } else {
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    response = await fetch(`${API}${path}`, { ...options, headers });
+  }
   if (!response.ok) {
     throw new GitHubError(await readError(response), response.status);
   }

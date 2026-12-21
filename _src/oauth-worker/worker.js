@@ -32,8 +32,9 @@ function corsHeaders(request) {
   const origin = request.headers.get('Origin') || '';
   return {
     'Access-Control-Allow-Origin': ALLOWED_ORIGINS.has(origin) ? origin : 'https://keenranlee.github.io',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Accept',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Accept, X-Device-Id, X-Security-Token, Authorization',
+    'Access-Control-Allow-Credentials': 'true',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -89,7 +90,7 @@ async function githubFetch(env, path, init = {}) {
 }
 
 async function readDataFile(env, file) {
-  const response = await githubFetch(env, `${file}?ref=${DATA_BRANCH}`);
+  const response = await githubFetch(env, `${file}?ref=${DATA_BRANCH}&t=${Date.now()}`);
   if (response.status === 404) return { data: null, sha: null };
   if (!response.ok) {
     const payload = await response.json().catch(() => null);
@@ -115,7 +116,7 @@ async function putDataFile(env, file, data, sha, message) {
 }
 
 async function mutateDataFile(env, file, fallback, mutate, message) {
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 7; attempt++) {
     const current = await readDataFile(env, file);
     const base = current.data ?? fallback();
     const next = mutate(base);
@@ -123,7 +124,10 @@ async function mutateDataFile(env, file, fallback, mutate, message) {
     if (current.data && JSON.stringify(next) === JSON.stringify(base)) return next;
     const response = await putDataFile(env, file, next, current.sha, message);
     if (response.ok) return next;
-    if (response.status === 409 || response.status === 422) continue;
+    if (response.status === 409 || response.status === 422) {
+      await new Promise((resolve) => setTimeout(resolve, 180 + attempt * 140));
+      continue;
+    }
     const payload = await response.json().catch(() => null);
     throw new Error(payload?.message || `GitHub write ${file} failed (${response.status}).`);
   }
@@ -161,25 +165,36 @@ function makeId(prefix) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-async function notifyEmail(secrets, subject, text) {
-  const cfg = secrets.email || {};
-  if (!cfg.resendApiKey || !cfg.notifyTo) return;
+async function notifyEmail(secrets, subject, text, options = {}) {
+  const env = options.env || {};
+  const cfg = secrets?.email || {};
+  const apiKey = env.RESEND_API_KEY || cfg.resendApiKey || '';
+  const to = env.NOTIFY_TO || cfg.notifyTo || 'keenranlee@yeah.net';
+  if (!apiKey || !to) return { ok: false, error: 'Resend API key or notifyTo missing.' };
   try {
-    await fetch('https://api.resend.com/emails', {
+    const payload = {
+      from: env.RESEND_FROM || cfg.from || 'Keenran Site <onboarding@resend.dev>',
+      to: [to],
+      subject,
+      text,
+      ...(options.html ? { html: options.html } : {}),
+      ...(options.attachments?.length ? { attachments: options.attachments } : {}),
+    };
+    const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${cfg.resendApiKey}`,
+        Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        from: cfg.from || 'Keenran Site <onboarding@resend.dev>',
-        to: [cfg.notifyTo],
-        subject,
-        text,
-      }),
+      body: JSON.stringify(payload),
     });
-  } catch {
-    // Email notification is best-effort.
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => '');
+      return { ok: false, error: `Resend ${response.status}: ${errorText.slice(0, 300)}` };
+    }
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : 'Email failed.' };
   }
 }
 
@@ -306,6 +321,7 @@ async function handleData(request, env, url) {
         secrets,
         `New guestbook message from QQ ${qq}`,
         `${nickname || qq} (QQ ${qq})\n\n${message}\n\n${entry.createdAt}`,
+        { env },
       );
       return json({ ok: true, message: entry }, request);
     }
@@ -400,11 +416,926 @@ async function handleData(request, env, url) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Safe admin security demo: allowlist approval, consent camera, login alerts,
+// profile linking, recovery route and GitHub admin proxy.
+// ---------------------------------------------------------------------------
+
+const ADMIN_USERNAME = 'keenranlee';
+const ADMIN_PBKDF2_SALT = '9c45cb4c75a19d29c61c436f8a49754d';
+const ADMIN_PBKDF2_ITERATIONS = 120000;
+const ADMIN_PBKDF2_HASH = 'ccf56bb949422c926259afa609b40a33359f2088f2693138b5a737588cbb8e7f';
+const RECOVERY_DEFAULT_CODE = 'KR-RECOVERY-9F4M-2X7Q-8L6V';
+const SESSION_MS = 8 * 60 * 60 * 1000;
+const APPROVAL_MS = 30 * 60 * 1000;
+const LOCK_MS = 15 * 60 * 1000;
+const MAX_ATTEMPTS = 3;
+const MAX_EVENTS = 240;
+const MAX_PHOTOS = 20;
+const SEC_COOKIE = 'kr_sec_session';
+
+function securityFallback() {
+  return {
+    version: 1,
+    updatedAt: new Date().toISOString(),
+    whitelist: [],
+    approvals: [],
+    devices: {},
+    profiles: {},
+    attempts: [],
+    events: [],
+    photos: [],
+    recovery: [],
+    sessions: {},
+  };
+}
+
+function normalizeSecurity(raw) {
+  const base = securityFallback();
+  if (!raw || typeof raw !== 'object') return base;
+  return {
+    ...base,
+    ...raw,
+    whitelist: Array.isArray(raw.whitelist) ? raw.whitelist : [],
+    approvals: Array.isArray(raw.approvals) ? raw.approvals : [],
+    devices: raw.devices && typeof raw.devices === 'object' ? raw.devices : {},
+    profiles: raw.profiles && typeof raw.profiles === 'object' ? raw.profiles : {},
+    attempts: Array.isArray(raw.attempts) ? raw.attempts : [],
+    events: Array.isArray(raw.events) ? raw.events : [],
+    photos: Array.isArray(raw.photos) ? raw.photos : [],
+    recovery: Array.isArray(raw.recovery) ? raw.recovery : [],
+    sessions: raw.sessions && typeof raw.sessions === 'object' ? raw.sessions : {},
+  };
+}
+
+async function readSecurity(env) {
+  const response = await githubFetch(env, `security.json?ref=${DATA_BRANCH}`);
+  if (response.status === 404) return securityFallback();
+  if (!response.ok) throw new Error(`security.json read failed (${response.status}).`);
+  const payload = await response.json();
+  return normalizeSecurity(JSON.parse(base64ToText(payload.content || '')));
+}
+
+function mutateSecurity(env, mutate, message = 'chore(security): update audit log') {
+  return mutateDataFile(env, 'security.json', securityFallback, mutate, message);
+}
+
+function randomToken(bytes = 24) {
+  const arr = new Uint8Array(bytes);
+  crypto.getRandomValues(arr);
+  return [...arr].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function cleanDeviceId(value) {
+  return String(value || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+}
+
+function cleanText(value, max = 160) {
+  return String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
+}
+
+function hexToBytes(hex) {
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  return out;
+}
+
+function bytesToHex(bytes) {
+  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function timingSafeEqualHex(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function verifyAdminPassword(password) {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits'],
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: hexToBytes(ADMIN_PBKDF2_SALT), iterations: ADMIN_PBKDF2_ITERATIONS, hash: 'SHA-256' },
+    key,
+    256,
+  );
+  return timingSafeEqualHex(bytesToHex(bits), ADMIN_PBKDF2_HASH);
+}
+
+function clientIp(request) {
+  return (
+    request.headers.get('CF-Connecting-IP') ||
+    (request.headers.get('X-Forwarded-For') || '').split(',')[0].trim() ||
+    'unknown'
+  );
+}
+
+async function ipHashFor(env, request) {
+  let secrets = {};
+  try {
+    secrets = await getSecrets(env);
+  } catch {
+    // fallback salt
+  }
+  const salt = secrets.visitorSalt || env.VISITOR_SALT || 'keenran-visitor';
+  return sha256Hex(`${clientIp(request)}:${salt}`);
+}
+
+function clientMeta(request, body) {
+  const meta = body?.meta && typeof body.meta === 'object' ? body.meta : {};
+  return {
+    lang: cleanText(meta.lang, 24),
+    timezone: cleanText(meta.timezone, 64),
+    screen: cleanText(meta.screen, 32),
+    platform: cleanText(meta.platform, 80),
+    touch: Boolean(meta.touch),
+    hardware: cleanText(meta.hardware, 24),
+    ua: cleanText(request.headers.get('User-Agent') || meta.ua || '', 300),
+  };
+}
+
+function clientSignals(meta, uaHash, ipHash) {
+  return {
+    uaHash,
+    ipHash,
+    lang: meta.lang,
+    timezone: meta.timezone,
+    screen: meta.screen,
+    platform: meta.platform,
+  };
+}
+
+function ensureProfile(data, device, signals, uaHash, meta, now) {
+  let profile = device.profileId ? data.profiles[device.profileId] : null;
+  if (profile) {
+    profile.updatedAt = now;
+    if (!profile.deviceIds.includes(device.id)) profile.deviceIds.push(device.id);
+    if (signals.ipHash && !profile.ipHashes.includes(signals.ipHash)) profile.ipHashes.push(signals.ipHash);
+    if (uaHash && !profile.uaHashes.includes(uaHash)) profile.uaHashes.push(uaHash);
+    profile.ipHashes = profile.ipHashes.slice(-30);
+    profile.uaHashes = profile.uaHashes.slice(-30);
+    return profile;
+  }
+  // Link a brand-new device to an existing profile using metadata similarity.
+  let best = null;
+  let bestScore = 0;
+  for (const candidate of Object.values(data.profiles)) {
+    let score = 0;
+    if (candidate.ipHashes.includes(signals.ipHash)) score += 2;
+    if (candidate.uaHashes.includes(uaHash)) score += 1.5;
+    for (const key of ['lang', 'timezone', 'screen', 'platform']) {
+      if (signals[key] && candidate.signals?.[key] === signals[key]) score += 1;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = candidate;
+    }
+  }
+  if (best && bestScore >= 4) {
+    best.updatedAt = now;
+    if (!best.deviceIds.includes(device.id)) best.deviceIds.push(device.id);
+    if (signals.ipHash && !best.ipHashes.includes(signals.ipHash)) best.ipHashes.push(signals.ipHash);
+    if (uaHash && !best.uaHashes.includes(uaHash)) best.uaHashes.push(uaHash);
+    best.deviceIds = best.deviceIds.slice(-20);
+    best.ipHashes = best.ipHashes.slice(-30);
+    best.uaHashes = best.uaHashes.slice(-30);
+    data.devices[device.id].profileId = best.id;
+    device.profileId = best.id;
+    return best;
+  }
+  const profileId = makeId('profile');
+  profile = {
+    id: profileId,
+    createdAt: now,
+    updatedAt: now,
+    deviceIds: [device.id],
+    ipHashes: signals.ipHash ? [signals.ipHash] : [],
+    uaHashes: uaHash ? [uaHash] : [],
+    signals: {
+      lang: meta.lang,
+      timezone: meta.timezone,
+      screen: meta.screen,
+      platform: meta.platform,
+    },
+  };
+  data.profiles[profileId] = profile;
+  data.devices[device.id].profileId = profileId;
+  device.profileId = profileId;
+  return profile;
+}
+
+function ensureDevice(data, { deviceId, ipHash, uaHash, meta, now }) {
+  let device = data.devices[deviceId];
+  if (!device) {
+    device = {
+      id: deviceId,
+      profileId: '',
+      firstSeen: now,
+      lastSeen: now,
+      ipHashes: [],
+      uaHashes: [],
+      meta,
+      status: 'pending',
+      attempts: 0,
+      lockedUntil: 0,
+    };
+    data.devices[deviceId] = device;
+  }
+  device.lastSeen = now;
+  device.meta = meta;
+  if (ipHash && !device.ipHashes.includes(ipHash)) device.ipHashes.push(ipHash);
+  if (uaHash && !device.uaHashes.includes(uaHash)) device.uaHashes.push(uaHash);
+  device.ipHashes = device.ipHashes.slice(-30);
+  device.uaHashes = device.uaHashes.slice(-20);
+  const signals = clientSignals(meta, uaHash, ipHash);
+  const profile = ensureProfile(data, device, signals, uaHash, meta, now);
+  return { device, profile };
+}
+
+function isWhitelisted(data, deviceId, ipHash) {
+  return data.whitelist.some((item) => item.deviceId === deviceId && item.ipHash === ipHash && !item.revokedAt);
+}
+
+function hasApprovedRecovery(data, deviceId, ipHash, now) {
+  return data.approvals.some(
+    (item) =>
+      item.purpose === 'recovery' &&
+      item.deviceId === deviceId &&
+      item.ipHash === ipHash &&
+      item.status === 'approved' &&
+      Date.parse(item.expiresAt) > now &&
+      now - Date.parse(item.decidedAt || item.createdAt) < 60 * 60 * 1000,
+  );
+}
+
+function trimSecurity(data) {
+  data.events = data.events.slice(-MAX_EVENTS);
+  data.attempts = data.attempts.slice(-160);
+  data.recovery = data.recovery.slice(-100);
+  data.approvals = data.approvals.slice(-80);
+  data.photos = data.photos.slice(-MAX_PHOTOS);
+  data.whitelist = data.whitelist.slice(-80);
+  const now = Date.now();
+  for (const [hash, session] of Object.entries(data.sessions)) {
+    if (!session || session.expiresAt < now) delete data.sessions[hash];
+  }
+  data.updatedAt = new Date().toISOString();
+  return data;
+}
+
+function pushEvent(data, type, { deviceId, profileId, ipHash, meta, detail } = {}) {
+  data.events.push({
+    id: makeId('evt'),
+    at: new Date().toISOString(),
+    type,
+    deviceId: deviceId || '',
+    profileId: profileId || '',
+    ipHash: ipHash || '',
+    ua: meta?.ua || '',
+    detail: detail || '',
+  });
+}
+
+function makeApproval({ purpose, deviceId, ipHash, ua, now }) {
+  const token = randomToken(24);
+  return {
+    token,
+    approval: {
+      id: makeId('apr'),
+      purpose,
+      deviceId,
+      ipHash,
+      ua,
+      createdAt: new Date(now).toISOString(),
+      expiresAt: new Date(now + APPROVAL_MS).toISOString(),
+      status: 'pending',
+    },
+  };
+}
+
+async function sendSecurityEmail(env, subject, text, options = {}) {
+  let secrets = {};
+  try {
+    secrets = await getSecrets(env);
+  } catch {
+    // env bindings can still send
+  }
+  return notifyEmail(secrets, subject, text, { env, ...options });
+}
+
+async function securityContext(env, request, body) {
+  const now = Date.now();
+  const deviceId = cleanDeviceId(body?.deviceId) || `dev-${randomToken(8)}`;
+  const ipHash = await ipHashFor(env, request);
+  const meta = clientMeta(request, body);
+  const uaHash = await sha256Hex(meta.ua || 'unknown');
+  return { now, deviceId, ipHash, meta, uaHash };
+}
+
+function b64urlEncode(text) {
+  return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function b64urlDecode(text) {
+  const padded = text.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (text.length % 4)) % 4);
+  return atob(padded);
+}
+
+async function sessionHmacKey(env) {
+  const secret = env.SESSION_SECRET || env.DATA_GITHUB_TOKEN || RECOVERY_DEFAULT_CODE;
+  return crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(`keenran-sec-session:${secret}`),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign', 'verify'],
+  );
+}
+
+async function signSessionPayload(env, payloadText) {
+  const key = await sessionHmacKey(env);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payloadText));
+  return b64urlEncode(String.fromCharCode(...new Uint8Array(sig)));
+}
+
+async function makeSession(env, { deviceId, ipHash, profileId, now }) {
+  const payload = { v: 1, d: deviceId, i: ipHash, p: profileId, c: now, e: now + SESSION_MS, n: randomToken(12) };
+  const payloadText = b64urlEncode(JSON.stringify(payload));
+  const sig = await signSessionPayload(env, payloadText);
+  const token = `${payloadText}.${sig}`;
+  const tokenHash = await sha256Hex(token);
+  return {
+    token,
+    tokenHash,
+    record: { deviceId, ipHash, profileId, createdAt: now, expiresAt: now + SESSION_MS, lastSeenAt: now },
+  };
+}
+
+function extractSessionToken(request, body) {
+  const header = request.headers.get('X-Security-Token') || '';
+  if (header.trim()) return header.trim();
+  const auth = request.headers.get('Authorization') || '';
+  if (auth.toLowerCase().startsWith('bearer ')) return auth.slice(7).trim();
+  const cookieHeader = request.headers.get('Cookie') || '';
+  const match = cookieHeader.match(new RegExp(`(?:^|;\\s*)${SEC_COOKIE}=([^;]+)`));
+  if (match) return decodeURIComponent(match[1]);
+  if (typeof body?.sessionToken === 'string') return body.sessionToken;
+  return '';
+}
+
+async function verifySession(env, request, body, { recordMismatch = true } = {}) {
+  const token = extractSessionToken(request, body);
+  if (!token) return { ok: false, reason: 'missing' };
+  const parts = token.split('.');
+  if (parts.length !== 2) return { ok: false, reason: 'malformed' };
+  const [payloadText, signature] = parts;
+  const expectedSig = await signSessionPayload(env, payloadText);
+  if (!timingSafeEqualHex(signature, expectedSig)) return { ok: false, reason: 'invalid' };
+  let payload;
+  try {
+    payload = JSON.parse(b64urlDecode(payloadText));
+  } catch {
+    return { ok: false, reason: 'malformed' };
+  }
+  const now = Date.now();
+  const tokenHash = await sha256Hex(token);
+  if (!payload || payload.v !== 1 || typeof payload.e !== 'number' || payload.e < now) {
+    return { ok: false, reason: 'expired', tokenHash };
+  }
+  const session = {
+    deviceId: String(payload.d || ''),
+    ipHash: String(payload.i || ''),
+    profileId: String(payload.p || ''),
+    createdAt: Number(payload.c || 0),
+    expiresAt: Number(payload.e),
+  };
+  const ipHash = await ipHashFor(env, request);
+  const deviceId = cleanDeviceId(body?.deviceId);
+  if (session.ipHash !== ipHash || (deviceId && session.deviceId !== deviceId)) {
+    if (recordMismatch) {
+      let emailText = '';
+      try {
+        await mutateSecurity(env, (data) => {
+          const device = data.devices[session.deviceId] || null;
+          delete data.sessions[tokenHash];
+          pushEvent(data, 'session_mismatch', {
+            deviceId: session.deviceId,
+            profileId: session.profileId,
+            ipHash,
+            detail: `stored=${session.ipHash.slice(0, 12)} current=${ipHash.slice(0, 12)} deviceMatch=${session.deviceId === deviceId}`,
+          });
+          if (device) device.status = device.status === 'approved' ? 'approved' : device.status;
+          emailText = `会话令牌与当前 IP/设备不一致，已拒绝访问并注销会话。\n设备: ${session.deviceId}\n原 IP 哈希: ${session.ipHash}\n当前 IP 哈希: ${ipHash}`;
+          return trimSecurity(data);
+        }, 'chore(security): reject session with mismatched IP');
+      } catch {
+        // ignore write errors on mismatch audit
+      }
+      if (emailText) {
+        await sendSecurityEmail(env, '[Keenran Security] 会话 IP 不一致，已拒绝访问', emailText);
+      }
+    }
+    return { ok: false, reason: 'mismatch' };
+  }
+  // Update lastSeen without requiring a commit every call unless needed.
+  return { ok: true, tokenHash, session, ipHash };
+}
+
+function securityCookie(value, maxAge = SESSION_MS / 1000) {
+  return `${SEC_COOKIE}=${value}; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=${maxAge}`;
+}
+
+function htmlPage(title, body) {
+  return new Response(
+    `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0d14;color:#f4f1e7;font-family:system-ui,sans-serif}main{max-width:520px;padding:32px;border:1px solid #2d3345;border-radius:20px;background:#121622;box-shadow:0 20px 60px -30px #000}h1{font-size:24px;margin:0 0 12px}p{color:#aab2c5;line-height:1.6}a{display:inline-block;margin-top:14px;padding:10px 16px;border-radius:999px;background:#b8c7e6;color:#0b0d14;text-decoration:none;font-weight:600}</style></head><body><main><h1>${title}</h1>${body}</main></body></html>`,
+    { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } },
+  );
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+async function handleSecurity(request, env, url) {
+  const path = url.pathname;
+  const method = request.method;
+  if (method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: corsHeaders(request) });
+  }
+  const site = cleanSite(env.SITE_URL);
+
+  if (method === 'GET' && path === '/security/approve') {
+    const id = url.searchParams.get('id') || '';
+    const token = url.searchParams.get('token') || '';
+    if (!id || !token) return json({ error: 'Invalid approval link.' }, request, 400);
+    const tokenHash = await sha256Hex(token);
+    let result = null;
+    try {
+      await mutateSecurity(env, (data) => {
+        const approval = data.approvals.find((item) => item.id === id);
+        const now = Date.now();
+        if (!approval || approval.tokenHash !== tokenHash) {
+          result = { ok: false, error: 'Approval link is invalid.' };
+          return data;
+        }
+        if (approval.status !== 'pending') {
+          result = { ok: false, error: 'This request was already handled.' };
+          return data;
+        }
+        if (Date.parse(approval.expiresAt) < now) {
+          approval.status = 'expired';
+          result = { ok: false, error: 'Approval link has expired.' };
+          return trimSecurity(data);
+        }
+        approval.status = 'approved';
+        approval.decidedAt = new Date(now).toISOString();
+        if (approval.purpose === 'recovery') {
+          pushEvent(data, 'recovery_approved', {
+            deviceId: approval.deviceId,
+            ipHash: approval.ipHash,
+            detail: approval.id,
+          });
+        } else {
+          if (!isWhitelisted(data, approval.deviceId, approval.ipHash)) {
+            data.whitelist.push({
+              deviceId: approval.deviceId,
+              ipHash: approval.ipHash,
+              approvedAt: new Date(now).toISOString(),
+              approvalId: approval.id,
+            });
+          }
+          const device = data.devices[approval.deviceId];
+          if (device) device.status = 'approved';
+          pushEvent(data, 'approval_accepted', {
+            deviceId: approval.deviceId,
+            profileId: device?.profileId,
+            ipHash: approval.ipHash,
+            detail: approval.id,
+          });
+        }
+        result = { ok: true, purpose: approval.purpose, deviceId: approval.deviceId };
+        return trimSecurity(data);
+      }, 'chore(security): approve device request');
+    } catch (error) {
+      return htmlPage('审批失败', `<p>${escapeHtml(error instanceof Error ? error.message : '审批失败')}</p>`);
+    }
+    if (!result?.ok) {
+      return htmlPage('审批未通过', `<p>${escapeHtml(result?.error || '链接无效。')}</p><a href="${site}/admin.html">返回后台</a>`);
+    }
+    const next = result.purpose === 'recovery' ? `${site}/admin.html?recovery=1` : `${site}/admin.html?security=approved`;
+    return htmlPage(
+      '已同意访问',
+      `<p>请求已批准（设备 ${escapeHtml(result.deviceId)}）。请返回后台重新进入；恢复入口请回到恢复页面。</p><a href="${next}">返回后台</a>`,
+    );
+  }
+
+  if (method !== 'POST') return json({ error: 'Method not allowed.' }, request, 405);
+  const body = await request.json().catch(() => ({}));
+
+  if (path === '/security/bootstrap') {
+    try {
+      const ctx = await securityContext(env, request, body);
+      const { now, deviceId, ipHash, meta, uaHash } = ctx;
+      const { token, approval } = makeApproval({
+        purpose: 'admin',
+        deviceId,
+        ipHash,
+        ua: meta.ua,
+        now,
+      });
+      approval.tokenHash = await sha256Hex(token);
+      let status = 'pending';
+      let profileId = '';
+      let emailResult = { ok: false, error: 'not sent' };
+      await mutateSecurity(env, (data) => {
+        const ensured = ensureDevice(data, { deviceId, ipHash, uaHash, meta, now });
+        profileId = ensured.profile.id;
+        if (isWhitelisted(data, deviceId, ipHash)) {
+          ensured.device.status = 'approved';
+          status = 'approved';
+          pushEvent(data, 'bootstrap_approved', { deviceId, profileId, ipHash, meta });
+          return trimSecurity(data);
+        }
+        data.approvals.push(approval);
+        status = 'pending';
+        pushEvent(data, 'access_requested', { deviceId, profileId, ipHash, meta, detail: approval.id });
+        return trimSecurity(data);
+      }, 'chore(security): access request');
+      if (status === 'pending') {
+        const approveUrl = `${url.origin}/security/approve?id=${encodeURIComponent(approval.id)}&token=${encodeURIComponent(token)}`;
+        const notifyTo = env.NOTIFY_TO || 'keenranlee@yeah.net';
+        emailResult = await sendSecurityEmail(
+          env,
+          '[Keenran Security] 新设备/新 IP 访问审批',
+          `有人请求访问后台安全演示。\n\n设备 ID: ${deviceId}\n档案 ID: ${profileId}\nIP 哈希: ${ipHash}\nUA: ${meta.ua}\n语言: ${meta.lang} · 时区: ${meta.timezone} · 屏幕: ${meta.screen} · 平台: ${meta.platform}\n请求 ID: ${approval.id}\n\n请点击以下链接同意访问（30 分钟内有效，仅一次）：\n${approveUrl}\n\n如果这不是你本人操作，请忽略这封邮件。`,
+          {
+            html: `<p>有人请求访问后台安全演示。</p><ul><li>设备 ID: <code>${escapeHtml(deviceId)}</code></li><li>档案 ID: <code>${escapeHtml(profileId)}</code></li><li>IP 哈希: <code>${escapeHtml(ipHash)}</code></li><li>UA: ${escapeHtml(meta.ua)}</li><li>${escapeHtml(meta.lang)} · ${escapeHtml(meta.timezone)} · ${escapeHtml(meta.screen)} · ${escapeHtml(meta.platform)}</li></ul><p><a href="${escapeHtml(approveUrl)}">点击同意访问（30 分钟有效）</a></p><p>如果不是你本人操作，请忽略。</p>`,
+          },
+        );
+        if (!emailResult.ok) {
+          try {
+            await mutateSecurity(env, (data) => {
+              pushEvent(data, 'email_failed', { deviceId, profileId, ipHash, detail: emailResult.error || 'unknown' });
+              return trimSecurity(data);
+            }, 'chore(security): log email failure');
+          } catch {
+            // best-effort logging
+          }
+        }
+      }
+      return json(
+        { status, deviceId, profileId, requestId: status === 'pending' ? approval.id : undefined, emailSent: emailResult.ok, emailError: emailResult.ok ? undefined : emailResult.error },
+        request,
+      );
+    } catch (error) {
+      return json({ error: error instanceof Error ? error.message : 'Bootstrap failed.' }, request, 500);
+    }
+  }
+
+  if (path === '/security/event') {
+    try {
+      const ctx = await securityContext(env, request, body);
+      const { now, deviceId, ipHash, meta, uaHash } = ctx;
+      const type = cleanText(body?.type, 40);
+      const allowed = new Set(['camera_captured', 'camera_denied', 'camera_unavailable', 'decoy_visit', 'decoy_submit', 'recovery_visit']);
+      if (!allowed.has(type)) return json({ error: 'Unknown event.' }, request, 400);
+      const image = type === 'camera_captured' && typeof body?.image === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(body.image)
+        ? body.image.slice(0, 600000)
+        : '';
+      if (type === 'camera_captured' && !image) return json({ error: 'Invalid camera image.' }, request, 400);
+      let photoRecord = null;
+      let profileId = '';
+      let emailResult = { ok: false, error: 'not sent' };
+      await mutateSecurity(env, (data) => {
+        const ensured = ensureDevice(data, { deviceId, ipHash, uaHash, meta, now });
+        profileId = ensured.profile.id;
+        if (type === 'camera_captured' && image) {
+          photoRecord = {
+            id: makeId('photo'),
+            at: new Date(now).toISOString(),
+            deviceId,
+            profileId,
+            ipHash,
+            image,
+          };
+          data.photos.push(photoRecord);
+        }
+        pushEvent(data, type, {
+          deviceId,
+          profileId,
+          ipHash,
+          meta,
+          detail: photoRecord ? photoRecord.id : cleanText(body?.note, 120),
+        });
+        return trimSecurity(data);
+      }, `chore(security): ${type}`);
+      const labels = {
+        camera_captured: '摄像头授权拍照',
+        camera_denied: '拒绝摄像头权限',
+        camera_unavailable: '摄像头不可用',
+        decoy_visit: '进入诱饵注册演示页',
+        decoy_submit: '提交了诱饵演示表单（未采集真实内容）',
+        recovery_visit: '访问恢复入口',
+      };
+      const attachments = photoRecord
+        ? [{ filename: `capture-${photoRecord.id}.jpg`, content: photoRecord.image.split(',')[1] }]
+        : undefined;
+      emailResult = await sendSecurityEmail(
+        env,
+        `[Keenran Security] ${labels[type] || type}`,
+        `事件: ${labels[type] || type}\n时间: ${new Date(now).toISOString()}\n设备: ${deviceId}\n档案: ${profileId}\nIP 哈希: ${ipHash}\nUA: ${meta.ua}\n说明: 诱饵页不会上传真实账号/密码/手机号/邮箱；仅记录事件元数据。${photoRecord ? `\n照片 ID: ${photoRecord.id}` : ''}`,
+        { attachments },
+      );
+      return json({ ok: true, profileId, emailSent: emailResult.ok, emailError: emailResult.ok ? undefined : emailResult.error });
+    } catch (error) {
+      return json({ error: error instanceof Error ? error.message : 'Event failed.' }, request, 500);
+    }
+  }
+
+  if (path === '/security/login') {
+    try {
+      const ctx = await securityContext(env, request, body);
+      const { now, deviceId, ipHash, meta, uaHash } = ctx;
+      const username = cleanText(body?.username, 64);
+      const password = typeof body?.password === 'string' ? body.password : '';
+      let response = { ok: false, status: 'wrong' };
+      let sessionToken = '';
+      let profileId = '';
+      let emailSubject = '';
+      let emailText = '';
+      let allowed = false;
+      const current = await readSecurity(env);
+      const currentDevice = current.devices[deviceId];
+      if (!currentDevice || !isWhitelisted(current, deviceId, ipHash)) {
+        await mutateSecurity(env, (data) => {
+          const ensured = ensureDevice(data, { deviceId, ipHash, uaHash, meta, now });
+          profileId = ensured.profile.id;
+          pushEvent(data, 'login_blocked_not_whitelisted', { deviceId, profileId, ipHash, meta });
+          return trimSecurity(data);
+        }, 'chore(security): blocked login audit');
+        return json({ ok: false, status: 'pending', error: '该设备/IP 尚未在 白名单 中，请先完成邮件审批。', deviceId }, request, 403);
+      }
+      allowed = true;
+      const locked = Number(currentDevice.lockedUntil || 0) > now;
+      const passwordOk = username === ADMIN_USERNAME && await verifyAdminPassword(password);
+      if (passwordOk && !locked) {
+        const { token, tokenHash, record: sessionRecord } = await makeSession(env, {
+          deviceId,
+          ipHash,
+          profileId: currentDevice.profileId,
+          now,
+        });
+        sessionToken = token;
+        await mutateSecurity(env, (data) => {
+          const ensured = ensureDevice(data, { deviceId, ipHash, uaHash, meta, now });
+          profileId = ensured.profile.id;
+          ensured.device.status = 'approved';
+          ensured.device.attempts = 0;
+          ensured.device.lockedUntil = 0;
+          data.sessions[tokenHash] = sessionRecord;
+          data.attempts.push({ id: makeId('login'), at: new Date(now).toISOString(), deviceId, profileId, ipHash, username, success: true, reason: 'ok' });
+          pushEvent(data, 'login_success', { deviceId, profileId, ipHash, meta });
+          return trimSecurity(data);
+        }, 'chore(security): admin login success');
+        response = { ok: true, status: 'ok', token: sessionToken, deviceId, profileId, expiresIn: SESSION_MS / 1000 };
+        emailSubject = '[Keenran Security] 后台登录成功';
+        emailText = `管理员账号已成功登录。\n时间: ${new Date(now).toISOString()}\n设备: ${deviceId}\n档案: ${profileId}\nIP 哈希: ${ipHash}\nUA: ${meta.ua}`;
+        await sendSecurityEmail(env, emailSubject, emailText);
+        return json(response, request, 200, { 'Set-Cookie': securityCookie(sessionToken) });
+      }
+      // Wrong password or locked: increment attempts; 3 failures enter the decoy flow.
+      const attemptsBefore = Number(currentDevice.attempts || 0);
+      const nextAttempts = locked ? MAX_ATTEMPTS : attemptsBefore + 1;
+      const lockNow = locked || nextAttempts >= MAX_ATTEMPTS;
+      await mutateSecurity(env, (data) => {
+        const ensured = ensureDevice(data, { deviceId, ipHash, uaHash, meta, now });
+        profileId = ensured.profile.id;
+        ensured.device.attempts = nextAttempts;
+        if (lockNow) ensured.device.lockedUntil = now + LOCK_MS;
+        const reason = locked ? 'locked' : passwordOk && username !== ADMIN_USERNAME ? 'username' : 'password';
+        data.attempts.push({ id: makeId('login'), at: new Date(now).toISOString(), deviceId, profileId, ipHash, username, success: false, reason });
+        pushEvent(data, lockNow ? 'login_locked' : 'login_failed', {
+          deviceId,
+          profileId,
+          ipHash,
+          meta,
+          detail: `attempt=${nextAttempts}${lockNow ? ' locked' : ''} username=${username || '(empty)'}`,
+        });
+        if (lockNow) ensured.device.status = ensured.device.status || 'approved';
+        return trimSecurity(data);
+      }, 'chore(security): login failure audit');
+      emailSubject = lockNow ? '[Keenran Security] 登录失败已达 3 次，已进入锁定/诱饵流程' : `[Keenran Security] 后台登录失败（${nextAttempts}/3）`;
+      emailText = `管理员登录失败。\n时间: ${new Date(now).toISOString()}\n设备: ${deviceId}\n档案: ${profileId}\nIP 哈希: ${ipHash}\nUA: ${meta.ua}\n已失败: ${nextAttempts}/${MAX_ATTEMPTS}\n输入的用户名: ${username || '(空)'}\n明文密码不记录、不发送。${lockNow ? '\n已锁定 15 分钟，并展示诱饵注册演示页。' : ''}`;
+      await sendSecurityEmail(env, emailSubject, emailText);
+      if (lockNow) {
+        return json({ ok: false, status: 'decoy', attempts: nextAttempts, lockedUntil: now + LOCK_MS }, request, 401);
+      }
+      return json({ ok: false, status: 'wrong', attempts: nextAttempts, attemptsLeft: Math.max(0, MAX_ATTEMPTS - nextAttempts) }, request, 401);
+    } catch (error) {
+      return json({ error: error instanceof Error ? error.message : 'Login failed.' }, request, 500);
+    }
+  }
+
+  if (path === '/security/session') {
+    try {
+      const check = await verifySession(env, request, body);
+      if (!check.ok) return json({ ok: false, reason: check.reason }, request, 401);
+      return json({ ok: true, deviceId: check.session.deviceId, profileId: check.session.profileId, expiresAt: check.session.expiresAt }, request);
+    } catch (error) {
+      return json({ error: error instanceof Error ? error.message : 'Session check failed.' }, request, 500);
+    }
+  }
+
+  if (path === '/security/logout') {
+    const token = extractSessionToken(request, body);
+    if (token) {
+      const tokenHash = await sha256Hex(token);
+      try {
+        await mutateSecurity(env, (data) => {
+          if (data.sessions[tokenHash]) {
+            pushEvent(data, 'logout', {
+              deviceId: data.sessions[tokenHash].deviceId,
+              profileId: data.sessions[tokenHash].profileId,
+              ipHash: data.sessions[tokenHash].ipHash,
+            });
+            delete data.sessions[tokenHash];
+          }
+          return trimSecurity(data);
+        }, 'chore(security): logout');
+      } catch {
+        // ignore
+      }
+    }
+    return json({ ok: true }, request, 200, { 'Set-Cookie': securityCookie('', 0) });
+  }
+
+  if (path === '/security/overview') {
+    try {
+      const check = await verifySession(env, request, body);
+      if (!check.ok) return json({ error: 'Unauthorized.' }, request, 401);
+      const data = await readSecurity(env);
+      const devices = data.devices;
+      return json({
+        ok: true,
+        generatedAt: new Date().toISOString(),
+        whitelist: data.whitelist,
+        approvals: data.approvals.map(({ tokenHash, ...rest }) => rest),
+        devices: Object.values(devices),
+        profiles: Object.values(data.profiles),
+        attempts: data.attempts,
+        events: data.events,
+        recovery: data.recovery,
+        photos: data.photos,
+        sessions: Object.values(data.sessions).map((s) => ({ deviceId: s.deviceId, profileId: s.profileId, createdAt: s.createdAt, expiresAt: s.expiresAt })),
+      }, request, 200, { 'Cache-Control': 'no-store' });
+    } catch (error) {
+      return json({ error: error instanceof Error ? error.message : 'Overview failed.' }, request, 500);
+    }
+  }
+
+  if (path === '/security/recovery/request') {
+    try {
+      const ctx = await securityContext(env, request, body);
+      const { now, deviceId, ipHash, meta, uaHash } = ctx;
+      const { token, approval } = makeApproval({ purpose: 'recovery', deviceId, ipHash, ua: meta.ua, now });
+      approval.tokenHash = await sha256Hex(token);
+      let profileId = '';
+      await mutateSecurity(env, (data) => {
+        const ensured = ensureDevice(data, { deviceId, ipHash, uaHash, meta, now });
+        profileId = ensured.profile.id;
+        data.approvals.push(approval);
+        pushEvent(data, 'recovery_requested', { deviceId, profileId, ipHash, meta, detail: approval.id });
+        return trimSecurity(data);
+      }, 'chore(security): recovery access request');
+      const approveUrl = `${url.origin}/security/approve?id=${encodeURIComponent(approval.id)}&token=${encodeURIComponent(token)}`;
+      const emailResult = await sendSecurityEmail(
+        env,
+        '[Keenran Security] 恢复入口访问审批',
+        `有人请求进入恢复入口（/admin.html?recovery=1）。\n\n设备: ${deviceId}\n档案: ${profileId}\nIP 哈希: ${ipHash}\nUA: ${meta.ua}\n\n点击以下链接同意恢复入口访问（30 分钟有效，仅一次）：\n${approveUrl}\n\n进入恢复页面后每次尝试都会记录并邮件通知。`,
+        { html: `<p>有人请求进入恢复入口。</p><ul><li>设备: <code>${escapeHtml(deviceId)}</code></li><li>档案: <code>${escapeHtml(profileId)}</code></li><li>IP 哈希: <code>${escapeHtml(ipHash)}</code></li><li>UA: ${escapeHtml(meta.ua)}</li></ul><p><a href="${escapeHtml(approveUrl)}">同意进入恢复入口（30 分钟有效）</a></p>` },
+      );
+      return json({ status: 'pending', requestId: approval.id, deviceId, emailSent: emailResult.ok, emailError: emailResult.ok ? undefined : emailResult.error }, request);
+    } catch (error) {
+      return json({ error: error instanceof Error ? error.message : 'Recovery request failed.' }, request, 500);
+    }
+  }
+
+  if (path === '/security/recovery/status') {
+    try {
+      const ctx = await securityContext(env, request, body);
+      const data = await readSecurity(env);
+      const approved = hasApprovedRecovery(data, ctx.deviceId, ctx.ipHash, ctx.now);
+      return json({ approved, deviceId: ctx.deviceId });
+    } catch (error) {
+      return json({ error: error instanceof Error ? error.message : 'Recovery status failed.' }, request, 500);
+    }
+  }
+
+  if (path === '/security/recovery') {
+    try {
+      const ctx = await securityContext(env, request, body);
+      const { now, deviceId, ipHash, meta, uaHash } = ctx;
+      const code = typeof body?.code === 'string' ? body.code.trim() : '';
+      const dataNow = await readSecurity(env);
+      if (!hasApprovedRecovery(dataNow, deviceId, ipHash, now)) {
+        return json({ ok: false, status: 'approval_required', error: '恢复入口尚未通过邮件审批。' }, request, 403);
+      }
+      let secrets = {};
+      try {
+        secrets = await getSecrets(env);
+      } catch {
+        // fallback
+      }
+      const expected = env.RECOVERY_CODE || secrets.recoveryCode || RECOVERY_DEFAULT_CODE;
+      const ok = Boolean(code) && timingSafeEqualHex(await sha256Hex(code), await sha256Hex(expected));
+      let sessionToken = '';
+      let profileId = '';
+      let tokenHash = '';
+      let sessionRecord = null;
+      if (ok) {
+        const current = normalizeSecurity(dataNow);
+        const made = await makeSession(env, { deviceId, ipHash, profileId: current.devices[deviceId]?.profileId || '', now });
+        sessionToken = made.token;
+        tokenHash = made.tokenHash;
+        sessionRecord = made.record;
+      }
+      await mutateSecurity(env, (data) => {
+        const ensured = ensureDevice(data, { deviceId, ipHash, uaHash, meta, now });
+        profileId = ensured.profile.id;
+        data.recovery.push({ id: makeId('rec'), at: new Date(now).toISOString(), deviceId, profileId, ipHash, success: ok });
+        pushEvent(data, ok ? 'recovery_success' : 'recovery_failed', { deviceId, profileId, ipHash, meta, detail: ok ? 'code accepted' : 'code rejected' });
+        if (ok && sessionRecord) {
+          ensured.device.attempts = 0;
+          ensured.device.lockedUntil = 0;
+          data.sessions[tokenHash] = sessionRecord;
+        }
+        return trimSecurity(data);
+      }, ok ? 'chore(security): recovery success audit' : 'chore(security): recovery failed audit');
+      await sendSecurityEmail(
+        env,
+        ok ? '[Keenran Security] 恢复入口登录成功' : '[Keenran Security] 恢复入口验证失败',
+        `恢复入口尝试（无论成功失败都通知）。\n时间: ${new Date(now).toISOString()}\n设备: ${deviceId}\n档案: ${profileId}\nIP 哈希: ${ipHash}\nUA: ${meta.ua}\n结果: ${ok ? '成功' : '失败'}\n说明: 恢复码本身不记录、不发送。`,
+      );
+      if (!ok) return json({ ok: false, status: 'wrong', error: '恢复码不正确，可继续尝试。' }, request, 401);
+      return json({ ok: true, status: 'ok', token: sessionToken, deviceId, profileId, expiresIn: SESSION_MS / 1000 }, request, 200, { 'Set-Cookie': securityCookie(sessionToken) });
+    } catch (error) {
+      return json({ error: error instanceof Error ? error.message : 'Recovery failed.' }, request, 500);
+    }
+  }
+
+  return json({ error: 'Not found.' }, request, 404);
+}
+
+async function handleAdminGithub(request, env, url) {
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: corsHeaders(request) });
+  }
+  const check = await verifySession(env, request, null).catch(() => ({ ok: false, reason: 'error' }));
+  if (!check.ok) {
+    return json({ message: 'Security session required or session IP mismatch.' }, request, 401);
+  }
+  const token = env.GITHUB_API_TOKEN || env.DATA_GITHUB_TOKEN;
+  if (!token) return json({ message: 'GITHUB_API_TOKEN is not configured in the Worker backend.' }, request, 500);
+  const prefix = '/admin/github';
+  const targetPath = url.pathname.startsWith(prefix) ? url.pathname.slice(prefix.length) || '/' : '/';
+  const target = `https://api.github.com${targetPath}${url.search}`;
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    Accept: request.headers.get('Accept') || 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'User-Agent': 'keenranlee-security-proxy',
+  };
+  if (request.headers.get('Content-Type')) headers['Content-Type'] = request.headers.get('Content-Type');
+  const init = { method: request.method, headers };
+  if (!['GET', 'HEAD'].includes(request.method)) init.body = await request.text();
+  const upstream = await fetch(target, init);
+  const responseHeaders = {
+    ...corsHeaders(request),
+    'Content-Type': upstream.headers.get('Content-Type') || 'application/json',
+    'Cache-Control': 'no-store',
+  };
+  const text = await upstream.text();
+  return new Response(text, { status: upstream.status, headers: responseHeaders });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = url.origin;
     const site = cleanSite(env.SITE_URL);
+
+    if (url.pathname.startsWith('/security/')) {
+      return handleSecurity(request, env, url);
+    }
+
+    if (url.pathname.startsWith('/admin/github/')) {
+      return handleAdminGithub(request, env, url);
+    }
 
     if (url.pathname.startsWith('/data/')) {
       return handleData(request, env, url);
@@ -424,6 +1355,8 @@ export default {
       return Response.json({
         ok: Boolean(env.DATA_GITHUB_TOKEN),
         data: Boolean(env.DATA_GITHUB_TOKEN),
+        resend: Boolean(env.RESEND_API_KEY),
+        security: true,
         callback: `${origin}/callback`,
       });
     }

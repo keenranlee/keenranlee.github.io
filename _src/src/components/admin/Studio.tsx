@@ -6,6 +6,7 @@ import { PostsView } from '@/components/admin/PostsView';
 import { ImportView } from '@/components/admin/ImportView';
 import { SiteView } from '@/components/admin/SiteView';
 import { SettingsView } from '@/components/admin/SettingsView';
+import { SecurityView } from '@/components/admin/SecurityView';
 import { Editor } from '@/components/admin/Editor';
 import { ConfirmDialog } from '@/components/admin/AdminUI';
 import { ToastHost } from '@/components/Toast';
@@ -254,9 +255,7 @@ export function Studio({ onLogout }: StudioProps) {
   };
 
   const navigate = (next: AdminView) => {
-    if (next === 'posts' || next === 'dashboard' || next === 'import' || next === 'site' || next === 'settings') {
-      leaveEditor(next);
-    }
+    leaveEditor(next);
   };
 
   const activeView = editing ? 'posts' : view;
@@ -317,6 +316,10 @@ export function Studio({ onLogout }: StudioProps) {
           notify={notify}
         />
       );
+    }
+
+    if (view === 'security') {
+      return <SecurityView />;
     }
 
     if (view === 'settings') {
