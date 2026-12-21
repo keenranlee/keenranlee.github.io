@@ -410,6 +410,45 @@ async function handleData(request, env, url) {
       });
     }
 
+    if (method === 'POST' && path === '/data/comments') {
+      const body = await request.json().catch(() => null);
+      const slug = String(body?.slug ?? '').trim();
+      const qq = String(body?.qq ?? '').trim();
+      const nickname = String(body?.nickname ?? '').trim().slice(0, 24);
+      const message = String(body?.message ?? '').trim().slice(0, 500);
+      if (!SLUG_RE.test(slug)) return json({ error: 'Invalid post slug.' }, request, 400);
+      if (qq && !QQ_RE.test(qq)) return json({ error: 'Enter a valid QQ number or leave it blank.' }, request, 400);
+      if (!message) return json({ error: 'Comment cannot be empty.' }, request, 400);
+      const entry = {
+        id: makeId('cmt'),
+        slug,
+        qq: qq || undefined,
+        nickname: nickname || undefined,
+        avatar: qq ? qqAvatar(qq) : undefined,
+        message,
+        createdAt: new Date().toISOString(),
+      };
+      await mutateDataFile(
+        env,
+        'comments.json',
+        () => ({ version: 1, updatedAt: new Date().toISOString(), comments: [] }),
+        (data) => ({
+          ...data,
+          updatedAt: new Date().toISOString(),
+          comments: [...(Array.isArray(data.comments) ? data.comments : []), entry],
+        }),
+        'feat(comments): new blog comment',
+      );
+      const secrets = await getSecrets(env).catch(() => ({}));
+      await notifyEmail(
+        secrets,
+        `[Keenran Site] 新评论：${slug}`,
+        `${nickname || qq || '匿名访客'}${qq ? ` (QQ ${qq})` : ''}\n\n${message}\n\n${entry.createdAt}\n文章: ${slug}`,
+        { env },
+      );
+      return json({ ok: true, comment: entry }, request);
+    }
+
     return json({ error: 'Not found.' }, request, 404);
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : 'Data backend error.' }, request, 500);

@@ -112,6 +112,24 @@ export function submitScore(input: {
   return apiPost<{ ok: true; entry: LeaderboardEntry }>('/data/leaderboard', input);
 }
 
+export interface BlogComment {
+  id: string;
+  slug: string;
+  qq?: string;
+  nickname?: string;
+  avatar?: string;
+  message: string;
+  createdAt: string;
+}
+
+export function getComments(slug: string) {
+  return apiGet<{ comments: BlogComment[] }>(`/data/comments?slug=${encodeURIComponent(slug)}`);
+}
+
+export function submitComment(input: { slug: string; qq?: string; nickname?: string; message: string }) {
+  return apiPost<{ ok: true; comment: BlogComment }>('/data/comments', input);
+}
+
 export function recordVisitor(slug: string) {
   return apiPost<{ count: number }>('/data/visitor', { slug });
 }

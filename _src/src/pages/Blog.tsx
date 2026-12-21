@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useI18n, usePageMeta } from '@/i18n';
 import { VisitorCount } from '@/components/VisitorCount';
+import { BlogComments } from '@/components/BlogComments';
 import type { Post } from '@/types';
 import {
   availableLangs,
@@ -605,6 +606,8 @@ function ArticleView({ slug }: { slug: string }) {
                 </details>
 
                 <ArticleHTML html={rendered.html} />
+
+                <BlogComments slug={post.slug} />
 
                 <footer className="article-footer">
                   <div className="article-end">
