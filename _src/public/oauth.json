@@ -1,4 +1,4 @@
 {
-  "clientId": "",
-  "proxyUrl": ""
+    "proxyUrl":  "https://keenran-oauth.keenranlee.workers.dev",
+    "clientId":  ""
 }
