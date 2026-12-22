@@ -5,19 +5,28 @@ export class BackendOfflineError extends Error {
   }
 }
 
+/** Reachable public backend; used if oauth.json is stale or points at blocked workers.dev. */
+const FALLBACK_BACKEND = 'https://keenran-api.pages.dev';
+
 let basePromise: Promise<string> | null = null;
 let cachedBase = '';
 
 async function loadBase(): Promise<string> {
   try {
     const response = await fetch(`/oauth.json?v=${Date.now()}`, { cache: 'no-store' });
-    if (!response.ok) return '';
-    const data = (await response.json()) as { proxyUrl?: string };
-    cachedBase = String(data.proxyUrl ?? '').trim().replace(/\/+$/, '');
-    return cachedBase;
+    if (response.ok) {
+      const data = (await response.json()) as { proxyUrl?: string };
+      const url = String(data.proxyUrl ?? '').trim().replace(/\/+$/, '');
+      if (url && !/\.workers\.dev$/i.test(new URL(url).hostname)) {
+        cachedBase = url;
+        return cachedBase;
+      }
+    }
   } catch {
-    return '';
+    // fall through to the reachable Pages backend
   }
+  cachedBase = FALLBACK_BACKEND;
+  return cachedBase;
 }
 
 export function backendBaseSync() {

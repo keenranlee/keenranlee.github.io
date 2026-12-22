@@ -559,7 +559,8 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
             {error || notice || '请稍后重试。'}
           </p>
           <p className="sec-note">
-            当前网络可能拦截了 workers.dev 域名。请开启代理/VPN 后重试；现在所有后台入口都必须通过邮件审批，没有备用 Token 入口。
+            安全后端地址是 <code>https://keenran-api.pages.dev</code>。请确认浏览器能打开{' '}
+            <code>https://keenran-api.pages.dev/health</code> 后重试；现在所有后台入口都必须通过邮件审批，没有备用 Token 入口。
           </p>
           <div className="sec-actions">
             <button type="button" className="admin-submit login-oauth__btn" onClick={retryBootstrap} disabled={busy}>
