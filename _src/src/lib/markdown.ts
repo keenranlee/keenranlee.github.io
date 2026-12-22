@@ -4,6 +4,7 @@ import DOMPurify from 'dompurify';
 import hljs from 'highlight.js/lib/common';
 import 'katex/dist/katex.min.css';
 import { slugify } from '@/lib/utils';
+import { backendBaseSync } from '@/lib/backend';
 
 export interface TocItem {
   id: string;
@@ -78,7 +79,11 @@ export function renderMarkdown(markdown: string): RenderedMarkdown {
     },
   });
 
-  const raw = marked.parse(markdown, { async: false, gfm: true }) as string;
+  const base = backendBaseSync();
+  const source = base
+    ? markdown.replace(/(^|[^A-Za-z0-9:.])\/uploads\//g, (_match, prefix: string) => `${prefix}${base}/uploads/`)
+    : markdown;
+  const raw = marked.parse(source, { async: false, gfm: true }) as string;
   return { html: sanitize(raw), toc };
 }
 

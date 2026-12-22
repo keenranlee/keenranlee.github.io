@@ -40,7 +40,6 @@ const rootFiles = [
   'sitemap.xml',
   'avatar.jpg',
   'og.png',
-  'seed-posts.json',
   'oauth.json',
 ];
 
@@ -53,29 +52,15 @@ for (const file of rootFiles) {
   fs.copyFileSync(source, path.join(repoRoot, file));
 }
 
-// Merge uploads so admin-uploaded images survive a future deploy.
-if (fs.existsSync(path.join(dist, 'uploads'))) {
-  fs.cpSync(path.join(dist, 'uploads'), path.join(repoRoot, 'uploads'), {
-    recursive: true,
-    force: true,
-  });
-}
-
 // Keep the GitHub Pages bypass file. The custom domain currently has no
 // DNS record, so the site is intentionally served from keenranlee.github.io.
 fs.writeFileSync(path.join(repoRoot, '.nojekyll'), '');
 
-// If this is the very first deploy, seed the content files.
-const posts = path.join(repoRoot, 'posts.json');
-if (!fs.existsSync(posts)) {
-  fs.copyFileSync(path.join(srcRoot, 'seed', 'posts.json'), posts);
-  console.log('seeded posts.json');
-}
-const siteConfig = path.join(repoRoot, 'site.json');
-if (!fs.existsSync(siteConfig)) {
-  fs.copyFileSync(path.join(dist, 'site.json'), siteConfig);
-  console.log('seeded site.json');
+// The public frontend repo is framework-only: dynamic content (posts, site
+// config, uploads, comments, etc.) lives in the private site-data repo.
+for (const legacy of ['posts.json', 'seed-posts.json', 'site.json', 'uploads']) {
+  fs.rmSync(path.join(repoRoot, legacy), { recursive: true, force: true });
 }
 
-console.log('Deployed build to repository root.');
-console.log('Kept posts.json, site.json, uploads and _src intact.');
+console.log('Deployed framework build to repository root.');
+console.log('Dynamic data stays in keenranlee/site-data; removed legacy local data copies.');

@@ -65,7 +65,7 @@ export function SecurityView() {
       <AdminPageHead
         eyebrow="Security / safe demo archive"
         title="Who came in, and how."
-        subtitle="每次访问邮件审批、同意进入/拒绝拉黑、设备/IP 哈希档案、授权摄像头记录与恢复入口日志。只保存元数据与哈希，不保存明文密码；诱饵页不收集真实资料。"
+        subtitle="新设备/IP 首次访问邮件审批（同意一次加入白名单，以后免审批）、拒绝即拉黑、设备/IP 哈希档案、授权摄像头记录与备用入口日志。只保存元数据与哈希，不保存明文密码；诱饵页不收集真实资料。"
         actions={
           <button type="button" className="admin-btn admin-btn--primary" onClick={() => void load()} disabled={loading}>
             {loading ? <LoaderCircle size={14} className="spin" /> : <RefreshCw size={14} />}
@@ -87,7 +87,7 @@ export function SecurityView() {
       {data && (
         <>
           <div className="security-stats">
-            <div className="security-stat"><span>历史已批准</span><strong>{data.whitelist.length}</strong></div>
+            <div className="security-stat"><span>白名单</span><strong>{data.whitelist.length}</strong></div>
             <div className="security-stat"><span>黑名单</span><strong>{blacklist.length}</strong></div>
             <div className="security-stat"><span>待审批</span><strong>{pendingApprovals.length}</strong></div>
             <div className="security-stat"><span>设备</span><strong>{data.devices.length}</strong></div>
@@ -103,7 +103,7 @@ export function SecurityView() {
                 <ShieldCheck size={17} color="var(--muted)" />
               </div>
               <p className="security-footnote">
-                每一次访问都会发送审批邮件；点击 Approve access 仅本次有效，点击 Deny &amp; block device 会把该设备/IP 加入黑名单并踢下线。
+                新设备/IP 首次访问发送一次审批邮件；点击 Approve access 后加入白名单长期有效。三次输错密码、哈希与 IP 不匹配、或点击 Deny &amp; block device 都会永久拉黑该设备 ID（不封 IP），之后访问后台静默跳回首页；在下方黑名单列表点“恢复”可单独解除，恢复后该设备需重新走白名单审批。
               </p>
               <div className="security-subhead">黑名单（拒绝即拉黑）</div>
               <div className="security-list">
@@ -121,7 +121,7 @@ export function SecurityView() {
                       onClick={() => void unblock(item.deviceId)}
                       disabled={unblocking === item.deviceId}
                     >
-                      {unblocking === item.deviceId ? '解除中…' : '解除拉黑'}
+                      {unblocking === item.deviceId ? '恢复中…' : '恢复'}
                     </button>
                   </div>
                 ))}
@@ -139,7 +139,7 @@ export function SecurityView() {
                   </div>
                 ))}
               </div>
-              <div className="security-subhead">历史已批准组合（不再免审批）</div>
+              <div className="security-subhead">白名单（同意一次，永久免审批）</div>
               <div className="security-list">
                 {data.whitelist.length === 0 && <p className="security-muted">暂无。</p>}
                 {[...data.whitelist].reverse().map((item, index) => (
@@ -247,26 +247,26 @@ export function SecurityView() {
 
             <section className="admin-card security-card">
               <div className="admin-card__head">
-                <div><span className="eyebrow eyebrow--small">RECOVERY / AUDIT</span><h2>恢复入口记录</h2></div>
-                <span className="mono security-count">{data.recovery.length} ENTRIES</span>
+                <div><span className="eyebrow eyebrow--small">SESSION / ACCESS</span><h2>当前会话与备用入口</h2></div>
+                <span className="mono security-count">{data.sessions.length} SESSIONS</span>
               </div>
               <p className="security-footnote">
-                恢复入口只通过邮件审批进入，不需要恢复码；每次进入都需要重新审批。
+                备用入口：<code>/admin.html?backup=1</code>（兼容 <code>?recovery=1</code>）。流程与正常入口完全一致（白名单一次性审批 + 摄像头授权 + 账号密码），唯一区别是密码输错不限次数、不计数、不拉黑。
               </p>
               <div className="security-list">
-                {data.recovery.length === 0 && <p className="security-muted">还没有恢复入口记录。</p>}
-                {[...data.recovery].reverse().slice(0, 20).map((item) => (
-                  <div className="security-row" key={item.id}>
-                    <span className={`security-pill ${item.success ? 'is-approved' : 'is-denied'}`}>{item.success ? '已进入' : '失败'}</span>
+                {data.sessions.length === 0 && <p className="security-muted">当前没有活跃会话。</p>}
+                {[...data.sessions].reverse().map((item, index) => (
+                  <div className="security-row" key={`${item.deviceId}-${item.createdAt}-${index}`}>
+                    <span className="security-pill is-approved">ONLINE</span>
                     <div className="security-row__main">
                       <strong>{item.deviceId}</strong>
-                      <span className="mono">{fmt(item.at)} · IP {shortHash(item.ipHash, 12)}</span>
+                      <span className="mono">到期：{fmt(item.expiresAt)}</span>
                     </div>
                   </div>
                 ))}
               </div>
               <p className="security-footnote">
-                当前活跃会话：{data.sessions.length} 个 · 档案生成于 {fmt(data.generatedAt)}
+                档案生成于 {fmt(data.generatedAt)}
               </p>
             </section>
           </div>

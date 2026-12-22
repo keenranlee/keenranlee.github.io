@@ -7,7 +7,6 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  EMAIL_LINK,
   SOCIAL_ICON_OPTIONS,
   type SocialId,
   type SocialLink,
@@ -44,22 +43,6 @@ export interface ToysConfig {
   visible: Record<string, boolean>;
 }
 
-export const DEFAULT_TOY_ORDER = [
-  'minesweeper',
-  'music',
-  'flappy',
-  'game2048',
-  'piano',
-  'fireworks',
-  'beatpad',
-  'guestbook',
-  'watermelon',
-  'planewar',
-  'jump',
-  'aim',
-  'tetris',
-];
-
 export interface SiteConfig {
   version: number;
   updatedAt: string;
@@ -70,35 +53,23 @@ export interface SiteConfig {
   toys: ToysConfig;
 }
 
-const DEFAULT_LINKS: SocialConfigItem[] = [
-  { key: 'github', icon: 'github', label: 'GitHub', url: 'https://github.com/keenranlee', handle: '@keenranlee', color: '#f4f1e7' },
-  { key: 'x', icon: 'x', label: 'X / Twitter', url: 'https://x.com/keenranlee', handle: '@keenranlee', color: '#f4f1e7' },
-  { key: 'bilibili', icon: 'bilibili', label: 'Bilibili', url: 'https://space.bilibili.com/541864556', handle: '541864556', color: '#FB7299' },
-  { key: 'tiktok', icon: 'tiktok', label: 'TikTok', url: 'https://www.tiktok.com/@keenranlee', handle: '@keenranlee', color: '#25F4EE' },
-  { key: 'email', icon: 'email', label: 'Email', url: 'mailto:keenranlee@yeah.net', handle: 'keenranlee@yeah.net', color: '#b8c7e6' },
-];
-
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   version: 1,
   updatedAt: new Date(0).toISOString(),
   socials: {
-    links: DEFAULT_LINKS,
+    links: [],
   },
   music: {
     accountName: '',
     accountUrl: '',
     apiUrl: '',
     apiToken: '',
-    activePlaylistId: '13646500759',
-    playlists: [
-      { id: '13646500759', name: 'After Hours', note: 'Low light, warm headphones.' },
-      { id: '5021640150', name: 'Sleepy Cat', note: 'Soft songs for a slow afternoon.' },
-      { id: '17551620926', name: 'English', note: 'Words that sound good at 2am.' },
-    ],
+    activePlaylistId: '',
+    playlists: [],
   },
   toys: {
-    order: DEFAULT_TOY_ORDER,
-    visible: Object.fromEntries(DEFAULT_TOY_ORDER.map((id) => [id, true])),
+    order: [],
+    visible: {},
   },
 };
 
@@ -147,37 +118,6 @@ function normalizeLink(input: unknown, index: number, usedKeys: Set<string>): So
   return normalizeEmail(item);
 }
 
-function legacyLinks(raw: Record<string, unknown>): SocialConfigItem[] {
-  const links: SocialConfigItem[] = [];
-  const legacyOrder: SocialId[] = ['github', 'x', 'bilibili', 'tiktok'];
-  for (const icon of legacyOrder) {
-    const entry = raw[icon];
-    if (!entry || typeof entry !== 'object') continue;
-    const channel = entry as { url?: unknown; handle?: unknown };
-    links.push({
-      key: icon,
-      icon,
-      label: defaultLabel(icon),
-      url: typeof channel.url === 'string' ? channel.url.trim() : '',
-      handle: typeof channel.handle === 'string' ? channel.handle.trim() : '',
-      color: defaultColor(icon),
-    });
-  }
-  const email =
-    typeof raw.email === 'string' && raw.email.trim()
-      ? raw.email.trim()
-      : EMAIL_LINK.handle;
-  links.push({
-    key: 'email',
-    icon: 'email',
-    label: 'Email',
-    url: `mailto:${email}`,
-    handle: email,
-    color: defaultColor('email'),
-  });
-  return links;
-}
-
 export function normalizeSiteConfig(input: unknown): SiteConfig {
   const raw = (input ?? {}) as Partial<SiteConfig> & {
     socials?: Record<string, unknown>;
@@ -187,29 +127,16 @@ export function normalizeSiteConfig(input: unknown): SiteConfig {
 
   const socialsRaw = (raw.socials ?? {}) as Record<string, unknown>;
   const used = new Set<string>();
-  let links: SocialConfigItem[];
-
-  if (Array.isArray(socialsRaw.links)) {
-    links = socialsRaw.links
-      .map((item, index) => normalizeLink(item, index, used))
-      .filter((item): item is SocialConfigItem => Boolean(item));
-  } else {
-    links = legacyLinks(socialsRaw).map((item, index) => normalizeLink(item, index, used)!);
-  }
+  const links: SocialConfigItem[] = Array.isArray(socialsRaw.links)
+    ? socialsRaw.links
+        .map((item, index) => normalizeLink(item, index, used))
+        .filter((item): item is SocialConfigItem => Boolean(item))
+    : [];
 
   const rawToys = (raw as { toys?: Partial<ToysConfig> }).toys ?? {};
-  const order = Array.isArray(rawToys.order)
-    ? Array.from(
-        new Set(
-          rawToys.order.filter(
-            (id): id is string => typeof id === 'string' && DEFAULT_TOY_ORDER.includes(id),
-          ),
-        ),
-      )
-    : [...DEFAULT_TOY_ORDER];
-  for (const id of DEFAULT_TOY_ORDER) {
-    if (!order.includes(id)) order.push(id);
-  }
+  const order: string[] = Array.isArray(rawToys.order)
+    ? Array.from(new Set(rawToys.order.filter((id): id is string => typeof id === 'string' && Boolean(id.trim()))))
+    : [];
   const visible: Record<string, boolean> = {};
   for (const id of order) {
     visible[id] = rawToys.visible?.[id] !== false;
@@ -220,11 +147,11 @@ export function normalizeSiteConfig(input: unknown): SiteConfig {
         .filter((item) => item && typeof item.id === 'string')
         .map((item) => ({
           id: String(item.id).trim(),
-          name: String(item.name ?? 'Untitled playlist').trim(),
+          name: String(item.name ?? '').trim(),
           note: String(item.note ?? '').trim(),
         }))
         .filter((item) => item.id)
-    : defaults.music.playlists;
+    : [];
 
   return {
     version: typeof raw.version === 'number' ? raw.version : defaults.version,
@@ -241,7 +168,7 @@ export function normalizeSiteConfig(input: unknown): SiteConfig {
         typeof music.activePlaylistId === 'string' && playlists.some((item) => item.id === music.activePlaylistId)
           ? music.activePlaylistId
           : playlists[0]?.id ?? '',
-      playlists: playlists.length ? playlists : defaults.music.playlists,
+      playlists,
     },
     toys: {
       order,
@@ -266,39 +193,25 @@ export function SiteConfigProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 7000);
-
     const loadRemote = async () => {
       try {
         const data = await getSiteConfigData();
         if (data && Object.keys(data).length) return data;
       } catch {
-        // Backend not configured yet; use the public fallback.
+        // No local data fallback: the page stays empty if the backend is unreachable.
       }
-      const response = await fetch(`/site.json?v=${Date.now()}`, {
-        cache: 'no-store',
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error('site.json unavailable');
-      return response.json();
+      return null;
     };
 
     loadRemote()
       .then((data) => {
-        if (!cancelled) setConfig(normalizeSiteConfig(data));
-      })
-      .catch(() => {
-        if (!cancelled) setConfig(DEFAULT_SITE_CONFIG);
+        if (!cancelled) setConfig(data ? normalizeSiteConfig(data) : DEFAULT_SITE_CONFIG);
       })
       .finally(() => {
-        window.clearTimeout(timer);
         if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
-      controller.abort();
     };
   }, []);
 

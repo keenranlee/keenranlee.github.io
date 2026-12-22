@@ -23,13 +23,6 @@ export async function loadAdminSiteConfig(): Promise<SiteConfig> {
     // Worker not configured yet; fall through
   }
 
-  try {
-    const response = await fetch(`/site.json?v=${Date.now()}`, { cache: 'no-store' });
-    if (response.ok) return normalizeSiteConfig(await response.json());
-  } catch {
-    // use defaults
-  }
-
   return DEFAULT_SITE_CONFIG;
 }
 

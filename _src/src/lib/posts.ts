@@ -6,15 +6,11 @@ import type {
   ResolvedTranslation,
 } from '@/types';
 import { readingTime, safeViewName } from '@/lib/utils';
-import { getPostsData } from '@/lib/backend';
+import { backendBaseSync, getPostsData } from '@/lib/backend';
 import type { CSSProperties } from 'react';
 
-const CACHE_KEY = 'keenran-posts-cache-v1';
+const CACHE_KEY = 'keenran-posts-cache-v2';
 const CACHE_TTL = 1000 * 60 * 4;
-const LIVE_URL = '/posts.json';
-const DEV_URL =
-  'https://raw.githubusercontent.com/keenranlee/keenranlee.github.io/main/posts.json';
-const SEED_URL = '/seed-posts.json';
 
 const EMPTY: PostIndex = { version: 1, updatedAt: new Date(0).toISOString(), posts: [] };
 
@@ -44,22 +40,6 @@ export function normalizePostsData(data: unknown): PostIndex | null {
   };
 }
 
-async function request(url: string, timeout = 7000) {
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), timeout);
-  try {
-    const response = await fetch(url, {
-      cache: 'no-store',
-      headers: { Accept: 'application/json' },
-      signal: controller.signal,
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return await response.json();
-  } finally {
-    window.clearTimeout(timer);
-  }
-}
-
 function readCache(): { at: number; data: PostIndex } | null {
   try {
     const value = localStorage.getItem(CACHE_KEY);
@@ -80,6 +60,20 @@ function writeCache(data: PostIndex) {
   }
 }
 
+function rewriteUploadUrls(value: unknown, base: string): unknown {
+  if (!base) return value;
+  if (typeof value === 'string') {
+    return value.replace(/(^|[^A-Za-z0-9:.])\/uploads\//g, (_match, prefix: string) => `${prefix}${base}/uploads/`);
+  }
+  if (Array.isArray(value)) return value.map((item) => rewriteUploadUrls(item, base));
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) out[key] = rewriteUploadUrls(item, base);
+    return out;
+  }
+  return value;
+}
+
 export async function loadPosts(options: { force?: boolean } = {}): Promise<PostIndex> {
   const cached = readCache();
   if (!options.force && cached && Date.now() - cached.at < CACHE_TTL) return cached.data;
@@ -87,34 +81,12 @@ export async function loadPosts(options: { force?: boolean } = {}): Promise<Post
   try {
     const data = normalizePostsData(await getPostsData());
     if (data) {
-      writeCache(data);
-      return data;
+      const resolved = rewriteUploadUrls(data, backendBaseSync()) as PostIndex;
+      writeCache(resolved);
+      return resolved;
     }
   } catch {
-    // Backend not configured yet; fall back to the public copy.
-  }
-
-  const isDev = import.meta.env.DEV;
-  const liveUrl = isDev ? `${DEV_URL}?t=${Date.now()}` : `${LIVE_URL}?v=${Date.now()}`;
-
-  try {
-    const data = normalizePostsData(await request(liveUrl));
-    if (data) {
-      writeCache(data);
-      return data;
-    }
-  } catch {
-    // fall through to seed
-  }
-
-  try {
-    const data = normalizePostsData(await request(SEED_URL));
-    if (data) {
-      writeCache(data);
-      return data;
-    }
-  } catch {
-    // fall through to cached data
+    // Backend unavailable; keep the page empty unless a recent runtime cache exists.
   }
 
   if (cached) return cached.data;

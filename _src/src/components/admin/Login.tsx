@@ -19,26 +19,16 @@ import { beginSession } from '@/admin/auth';
 import { clearToken } from '@/admin/github';
 import {
   bootstrapSecurity,
-  checkRecoveryApproval,
   checkSecuritySession,
   getDeviceId,
   getSecuritySession,
   loginSecurity,
-  requestRecoveryApproval,
   securityEvent,
 } from '@/admin/security';
 import { BrandMark } from '@/components/BrandMark';
 import { ThemeToggle } from '@/components/ThemeToggle';
 
-type Stage =
-  | 'checking'
-  | 'pending'
-  | 'camera'
-  | 'login'
-  | 'decoy'
-  | 'error'
-  | 'blocked'
-  | 'recovery-pending';
+type Stage = 'checking' | 'pending' | 'camera' | 'login' | 'decoy' | 'error';
 
 interface PendingInfo {
   requestId?: string;
@@ -47,15 +37,15 @@ interface PendingInfo {
   deviceId: string;
 }
 
+function redirectHome() {
+  window.location.replace('/');
+}
+
 export function Login({ onSuccess }: { onSuccess: () => void }) {
-  const recoveryMode = new URLSearchParams(window.location.search).get('recovery') === '1';
-  const clearStoredSecuritySession = () => {
-    try {
-      sessionStorage.removeItem('keenran-security-session-v1');
-    } catch {
-      // ignore
-    }
-  };
+  const params = new URLSearchParams(window.location.search);
+  const backupMode = params.get('backup') === '1' || params.get('recovery') === '1';
+  const decoyMode = params.get('decoy') === '1';
+
   const [stage, setStage] = useState<Stage>('checking');
   const [pending, setPending] = useState<PendingInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -66,11 +56,9 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
   const [username, setUsername] = useState('keenranlee');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [visitToken, setVisitToken] = useState('');
 
   const [decoy, setDecoy] = useState({ username: '', password: '', phone: '', email: '' });
   const [decoyDone, setDecoyDone] = useState(false);
-
   const [attemptsLeft, setAttemptsLeft] = useState<number | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -87,9 +75,19 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
     window.setTimeout(onSuccess, 300);
   };
 
-  const goToLogin = () => {
-    setStage('login');
-    setError(null);
+  const enterDecoy = () => {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('decoy');
+      window.history.replaceState(null, '', `${url.pathname}${url.search}`);
+    } catch {
+      // ignore
+    }
+    setPending(null);
+    setDecoy({ username: '', password: '', phone: '', email: '' });
+    setDecoyDone(false);
+    setStage('decoy');
+    void securityEvent('decoy_visit').catch(() => undefined);
   };
 
   const stopCamera = () => {
@@ -106,16 +104,14 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
     setNotice(null);
     try {
       const data = await bootstrapSecurity('admin');
-      if (data.status === 'approved' && data.visitToken) {
-        setVisitToken(data.visitToken);
+      if (data.status === 'approved') {
         setPending(null);
         setStage('camera');
+      } else if (data.status === 'mismatch') {
+        enterDecoy();
       } else if (data.status === 'blocked') {
-        setVisitToken('');
-        setError(data.error || '此设备/IP 已被拒绝并加入黑名单。');
-        setStage('blocked');
+        redirectHome();
       } else {
-        setVisitToken('');
         setPending({ requestId: data.requestId, emailSent: data.emailSent, emailError: data.emailError, deviceId: data.deviceId });
         setStage('pending');
       }
@@ -128,87 +124,57 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
     }
   };
 
-  const checkRecovery = async (requestIfNeeded = true) => {
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-    try {
-      const status = await checkRecoveryApproval();
-      if (status.blocked) {
-        setError(status.error || '此设备/IP 已被拒绝并加入黑名单。');
-        setStage('blocked');
-        return;
-      }
-      if (status.approved) {
-        setPending(null);
-        finish();
-        return;
-      }
-      if (status.pending || !requestIfNeeded) {
-        setPending({ deviceId: status.deviceId || getDeviceId() });
-        setStage('recovery-pending');
-        return;
-      }
-      const data = await requestRecoveryApproval();
-      if (data.status === 'blocked') {
-        setError(data.error || '此设备/IP 已被拒绝并加入黑名单。');
-        setStage('blocked');
-        return;
-      }
-      setPending({ requestId: data.requestId, emailSent: data.emailSent, emailError: data.emailError, deviceId: data.deviceId });
-      setStage('recovery-pending');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '恢复入口检查失败。');
-      setStage('error');
-    } finally {
-      setBusy(false);
-    }
-  };
-
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
-    // Recovery entry always requires a fresh email approval for this visit.
-    if (recoveryMode) {
-      void checkRecovery();
+    if (decoyMode) {
+      enterDecoy();
       return;
     }
-    // If a valid security session exists in this tab, verify it (including IP binding).
-    const startFresh = () => {
-      void bootstrapAdmin();
-    };
     const stored = getSecuritySession();
     if (stored) {
       void checkSecuritySession()
         .then((data) => {
-          if (data.ok) finish();
-          else {
-            clearStoredSecuritySession();
-            startFresh();
+          if (data.ok) {
+            finish();
+            return;
           }
+          try {
+            sessionStorage.removeItem('keenran-security-session-v1');
+          } catch {
+            // ignore
+          }
+          if (data.reason === 'mismatch') {
+            window.location.replace(`/admin.html?decoy=1${backupMode ? '&backup=1' : ''}`);
+            return;
+          }
+          if (data.reason === 'blocked') {
+            redirectHome();
+            return;
+          }
+          void bootstrapAdmin();
         })
         .catch(() => {
-          // Network errors should not silently discard a session; surface them.
-          startFresh();
+          void bootstrapAdmin();
         });
       return;
     }
-    startFresh();
+    void bootstrapAdmin();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const retryBootstrap = () => {
-    if (recoveryMode) void checkRecovery();
-    else void bootstrapAdmin();
+    void bootstrapAdmin();
   };
 
   const captureAndContinue = async () => {
     setBusy(true);
     setError(null);
+    setNotice(null);
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
         await securityEvent('camera_unavailable', { note: 'getUserMedia unavailable' }).catch(() => undefined);
-        goToLogin();
+        setError('当前浏览器不支持摄像头，无法继续登录。请更换浏览器或开启摄像头权限后重试。');
         return;
       }
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -230,7 +196,8 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
       const image = canvas.toDataURL('image/jpeg', 0.72);
       await securityEvent('camera_captured', { image });
       stopCamera();
-      goToLogin();
+      setStage('login');
+      setError(null);
     } catch (err) {
       stopCamera();
       const name = (err as { name?: string })?.name || '';
@@ -239,20 +206,13 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
         note: err instanceof Error ? `${name || 'Error'}: ${err.message}`.slice(0, 140) : 'camera failed',
       }).catch(() => undefined);
       if (denied) {
-        setNotice('你未授权摄像头。已记录拒绝事件；可继续进入登录页（演示不采集照片）。');
+        setError('你拒绝了摄像头授权，无法登录后台。请在浏览器地址栏允许摄像头权限后点击“允许并拍照，继续”重试。');
       } else {
-        setNotice('摄像头不可用，已记录原因；可继续进入登录页。');
+        setError('摄像头不可用或拍照失败，无法登录后台。请检查摄像头设备后重试。');
       }
-      goToLogin();
     } finally {
       setBusy(false);
     }
-  };
-
-  const declineCamera = () => {
-    void securityEvent('camera_denied', { note: 'user declined consent button' }).catch(() => undefined);
-    setNotice('已记录拒绝摄像头授权；演示不采集照片，继续进入。');
-    goToLogin();
   };
 
   const submitLogin = async (event: React.FormEvent) => {
@@ -261,38 +221,36 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      const result = await loginSecurity(username.trim(), password, visitToken);
+      const result = await loginSecurity(username.trim(), password, backupMode);
       if (result.ok) {
         setPassword('');
-        setVisitToken('');
         finish();
         return;
       }
       if (result.status === 'decoy') {
         setPassword('');
-        setDecoy({ username: '', password: '', phone: '', email: '' });
-        setDecoyDone(false);
-        setStage('decoy');
-        void securityEvent('decoy_visit').catch(() => undefined);
+        enterDecoy();
+        return;
+      }
+      if (result.status === 'mismatch') {
+        setPassword('');
+        enterDecoy();
         return;
       }
       if (result.status === 'blocked') {
         setPassword('');
-        setVisitToken('');
-        setError(result.error || '此设备/IP 已被拒绝并加入黑名单。');
-        setStage('blocked');
+        redirectHome();
         return;
       }
       if (result.status === 'approval_required') {
         setPassword('');
-        setVisitToken('');
-        setNotice('本次访问审批已失效，正在重新发送审批邮件…');
+        setNotice('此设备/IP 还未通过白名单审批，正在重新检查审批邮件…');
         await bootstrapAdmin();
         return;
       }
       setPassword('');
       setAttemptsLeft(result.attemptsLeft ?? null);
-      setError(result.error || `账号或密码错误。还剩 ${result.attemptsLeft ?? 0} 次机会。`);
+      setError(result.error || (result.attemptsLeft != null ? `账号或密码错误。还剩 ${result.attemptsLeft} 次机会。` : '账号或密码错误。'));
     } catch (err) {
       setError(err instanceof Error ? err.message : '登录失败。');
     } finally {
@@ -320,8 +278,8 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
       <span className="eyebrow eyebrow--small">安全演示 / 摄像头授权</span>
       <h2>先确认摄像头权限。</h2>
       <p className="login-panel__intro">
-        进入登录前，本演示会先明确请求摄像头权限；只有你点击允许并在浏览器中同意后，才会拍摄一张
-        320×240 小图用于后台安全审计（仅你和老师查看）。拒绝授权不会采集照片，只会记录拒绝事件后继续。
+        必须允许摄像头并完成拍照才能继续登录。点击下方按钮并在浏览器中同意后，会拍摄一张
+        320×240 小图用于后台安全审计（仅你和老师查看）。拒绝授权或摄像头不可用将无法进入后台。
       </p>
       <video ref={videoRef} className="sec-video" muted playsInline aria-hidden="true" />
       <div className="sec-actions">
@@ -333,14 +291,6 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
         >
           {busy ? <LoaderCircle size={15} className="spin" /> : <Camera size={16} />}
           {busy ? '正在请求权限/拍照…' : '允许并拍照，继续'}
-        </button>
-        <button
-          type="button"
-          className="admin-btn admin-btn--ghost"
-          onClick={declineCamera}
-          disabled={busy || success}
-        >
-          不授权，直接继续
         </button>
       </div>
       {notice && <p className="sec-note">{notice}</p>}
@@ -363,43 +313,23 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
       );
     }
 
-    if (stage === 'blocked') {
-      return (
-        <div className="sec-panel">
-          <span className="eyebrow eyebrow--small">安全演示 / 已拉黑</span>
-          <h2>此设备/IP 已被拒绝访问。</h2>
-          <p className="login-panel__intro">
-            {error || '审批邮件里点击了拒绝，该设备/IP 已加入黑名单，无法继续进入后台。'}
-          </p>
-          <div className="sec-actions">
-            <button type="button" className="admin-btn admin-btn--ghost" onClick={() => { window.location.href = '/'; }}>
-              返回首页
-            </button>
-          </div>
-        </div>
-      );
-    }
-
     if (stage === 'checking') {
       return (
         <div className="sec-panel sec-panel--center">
           <LoaderCircle size={24} className="spin" />
-          <h2>正在检查访问审批…</h2>
-          <p className="login-panel__intro">每一次访问都需要邮件同意；正在检查当前设备/IP 的审批状态。</p>
+          <h2>正在检查白名单…</h2>
+          <p className="login-panel__intro">新设备/IP 首次访问需要邮件审批一次；已加入白名单的设备/IP 会直接进入下一步。</p>
         </div>
       );
     }
 
-    if (stage === 'pending' || stage === 'recovery-pending') {
-      const isRecovery = stage === 'recovery-pending';
+    if (stage === 'pending') {
       return (
         <div className="sec-panel">
-          <span className="eyebrow eyebrow--small">{isRecovery ? '恢复入口 / 邮件审批' : '每次访问 / 邮件审批'}</span>
+          <span className="eyebrow eyebrow--small">{backupMode ? '备用入口 / 白名单审批' : '白名单审批 / 仅首次'}</span>
           <h2>等待你在邮件里点击“Approve access”。</h2>
           <p className="login-panel__intro">
-            {isRecovery
-              ? '这是恢复入口访问请求。已向你的邮箱发送审批邮件（30 分钟内有效，仅一次）。每次进入恢复入口都需要重新审批；点击邮件里的同意链接后，再点下面的按钮即可直接进入后台（不需要任何恢复码）。若点击“Deny & block device”，该设备/IP 会被拉黑。'
-              : '这是一次新的访问。已向你的邮箱发送审批邮件（30 分钟内有效，仅一次）。每次访问都需要重新审批；点击邮件里的同意链接后，再点下面的按钮继续。若点击“Deny & block device”，该设备/IP 会被拉黑。'}
+            这个设备/IP 还没有加入白名单。白名单只需要审批一次：已向你的邮箱发送审批邮件（30 分钟内有效，仅一次）。点击 Approve access 后该设备/IP 会加入白名单，以后再登录不用再审批；若点击“Deny &amp; block device”，该设备/IP 会被拉黑。
           </p>
           <div className="sec-facts">
             <span><MailCheck size={14} aria-hidden="true" /> 收件邮箱：keenranlee@yeah.net、keenranlee@gmail.com</span>
@@ -434,10 +364,12 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
     if (stage === 'login') {
       return (
         <div className="sec-panel">
-          <span className="eyebrow eyebrow--small">安全演示 / 账号密码</span>
+          <span className="eyebrow eyebrow--small">{backupMode ? '备用入口 / 账号密码' : '安全演示 / 账号密码'}</span>
           <h2>输入账号和密码。</h2>
           <p className="login-panel__intro">
-            连续输错 3 次会进入锁定/诱饵注册演示页。密码不会以明文保存或发送。
+            {backupMode
+              ? '备用入口与正常入口流程相同，但没有三次输错限制；账号密码正确即可进入后台。'
+              : '连续输错 3 次会永久拉黑并进入诱饵页。密码不会以明文保存或发送。'}
           </p>
           <form className="login-form sec-form" onSubmit={submitLogin}>
             <label className="admin-field">
@@ -492,7 +424,7 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
           </form>
           <p className="login-owner-note">
             <ShieldCheck size={14} aria-hidden="true" />
-            <span>每次访问都需要邮件同意；登录前会请求摄像头授权，并发送登录成功/失败通知邮件。</span>
+            <span>白名单只需首次邮件同意；登录前必须允许摄像头授权，并会发送登录成功/失败通知邮件。</span>
           </p>
         </div>
       );
@@ -538,10 +470,7 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
             type="button"
             className="login-setup-link"
             onClick={() => {
-              setError(null);
-              setNotice(null);
-              setDecoyDone(false);
-              setStage('login');
+              window.location.href = `${window.location.pathname}${backupMode ? '?backup=1' : ''}`;
             }}
           >
             返回登录
@@ -599,7 +528,7 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
             entry<span>.</span>
           </h1>
           <p>
-            每次访问邮件审批、明确授权的摄像头拍照演示、登录失败告警、诱饵注册演示和邮件审批恢复入口。
+            首次邮件白名单审批、明确授权的摄像头拍照、登录失败告警、诱饵注册演示和备用入口。
           </p>
         </div>
         <div className="login-visual__bottom">

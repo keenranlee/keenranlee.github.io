@@ -21,7 +21,6 @@ export interface SecurityDevice {
   meta: SecurityMeta & { ua?: string };
   status: string;
   attempts: number;
-  lockedUntil: number;
 }
 
 export interface SecurityEvent {
@@ -47,6 +46,7 @@ export interface SecurityPhoto {
 export interface SecurityBlacklistEntry {
   deviceId: string;
   ipHash: string;
+  expectedIpHash?: string;
   ua?: string;
   blockedAt: string;
   reason?: string;
@@ -63,7 +63,7 @@ export interface SecurityOverview {
   profiles: Array<{ id: string; createdAt: string; updatedAt: string; deviceIds: string[]; ipHashes: string[]; uaHashes: string[]; signals?: Record<string, string> }>;
   attempts: Array<{ id: string; at: string; deviceId: string; profileId: string; ipHash: string; username: string; success: boolean; reason: string }>;
   events: SecurityEvent[];
-  recovery: Array<{ id: string; at: string; deviceId: string; profileId: string; ipHash: string; success: boolean }>;
+  recovery?: Array<{ id: string; at: string; deviceId: string; profileId: string; ipHash: string; success: boolean }>;
   photos: SecurityPhoto[];
   sessions: Array<{ deviceId: string; profileId: string; createdAt: number; expiresAt: number }>;
 }
@@ -184,7 +184,7 @@ async function securityRequest<T>(
       body: body === undefined ? undefined : JSON.stringify({ ...body, deviceId: getDeviceId(), meta: collectSecurityMeta() }),
     });
   } catch {
-    throw new SecurityApiError('无法连接安全后端 Worker，请检查网络或代理（workers.dev 可能被当前网络拦截）。', 0, {});
+    throw new SecurityApiError('无法连接安全后端，请检查网络后重试。', 0, {});
   }
   const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
   if (!response.ok && !(options.allowStatus ?? []).includes(response.status)) {
@@ -194,10 +194,10 @@ async function securityRequest<T>(
 }
 
 export interface BootstrapSecurityResult {
-  status: 'approved' | 'pending' | 'blocked';
+  status: 'approved' | 'pending' | 'blocked' | 'mismatch';
   deviceId: string;
   profileId: string;
-  visitToken?: string;
+  whitelisted?: boolean;
   requestId?: string;
   emailSent?: boolean;
   emailError?: string;
@@ -220,23 +220,22 @@ export function securityEvent(type: string, extra: Record<string, unknown> = {})
   );
 }
 
-export async function loginSecurity(username: string, password: string, visitToken: string) {
+export async function loginSecurity(username: string, password: string, backup = false) {
   const data = await securityRequest<{
     ok: boolean;
-    status: 'ok' | 'wrong' | 'decoy' | 'pending' | 'blocked' | 'approval_required';
+    status: 'ok' | 'wrong' | 'decoy' | 'pending' | 'blocked' | 'mismatch' | 'approval_required';
     token?: string;
     attempts?: number;
     attemptsLeft?: number;
-    lockedUntil?: number;
     error?: string;
     deviceId?: string;
-  }>('/security/login', { username, password, visitToken }, { allowStatus: [401, 403], includeSession: false });
+  }>('/security/login', { username, password, backup }, { allowStatus: [401, 403], includeSession: false });
   if (data.ok && data.token) saveSecuritySession(data.token);
   return data;
 }
 
 export function checkSecuritySession() {
-  return securityRequest<{ ok: boolean; deviceId?: string; expiresAt?: number; reason?: string }>(
+  return securityRequest<{ ok: boolean; deviceId?: string; expiresAt?: number; reason?: string; decoy?: boolean }>(
     '/security/session',
     {},
     { allowStatus: [401] },
@@ -253,45 +252,6 @@ export function getSecurityOverview() {
 
 export function unblockSecurityDevice(targetDeviceId: string) {
   return securityRequest<{ ok: boolean }>('/security/unblock', { targetDeviceId });
-}
-
-export interface RecoveryRequestResult {
-  status: 'pending' | 'blocked';
-  deviceId: string;
-  profileId?: string;
-  requestId?: string;
-  emailSent?: boolean;
-  emailError?: string;
-  error?: string;
-}
-
-export function requestRecoveryApproval() {
-  return securityRequest<RecoveryRequestResult>(
-    '/security/recovery/request',
-    {},
-    { includeSession: false, allowStatus: [403] },
-  );
-}
-
-export interface RecoveryStatusResult {
-  approved: boolean;
-  blocked?: boolean;
-  pending?: boolean;
-  deviceId: string;
-  token?: string;
-  profileId?: string;
-  expiresIn?: number;
-  error?: string;
-}
-
-export async function checkRecoveryApproval() {
-  const data = await securityRequest<RecoveryStatusResult>(
-    '/security/recovery/status',
-    {},
-    { includeSession: false, allowStatus: [403] },
-  );
-  if (data.approved && data.token) saveSecuritySession(data.token);
-  return data;
 }
 
 export function getNeteaseStatus() {

@@ -284,8 +284,15 @@ export async function uploadAsset(
   const stamp = Date.now().toString(36);
   const path = `uploads/${base}-${stamp}.${ext}`;
   const bytes = new Uint8Array(await file.arrayBuffer());
+  let apiBase = '';
+  try {
+    apiBase = (await backendBase()).replace(/\/+$/, '');
+  } catch {
+    apiBase = '';
+  }
+  if (!apiBase) throw new GitHubError('The data backend is not connected yet.', 503);
   const response = await api<PutResponse>(
-    `/repos/${REPO_OWNER}/${REPO_NAME}/contents/${path}`,
+    `/repos/${REPO_OWNER}/${DATA_REPO_NAME}/contents/${path}`,
     {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -300,7 +307,7 @@ export async function uploadAsset(
 
   return {
     path,
-    url: `/${path}`,
+    url: `${apiBase}/${path}`,
     commitUrl: response.commit?.html_url,
   };
 }
@@ -370,26 +377,7 @@ export async function loadRawPosts(): Promise<PostIndex> {
     const parsed = normalizePostsData(await getPostsData());
     if (parsed) return parsed;
   } catch {
-    // Backend not configured yet; try the public fallbacks below.
+    // fall through to error below
   }
-  const routes = [
-    `/posts.json?v=${Date.now()}`,
-    `/seed-posts.json`,
-    `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${REPO_BRANCH}/posts.json?t=${Date.now()}`,
-  ];
-  for (const route of routes) {
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 4500);
-    try {
-      const response = await fetch(route, { cache: 'no-store', signal: controller.signal });
-      if (!response.ok) continue;
-      const parsed = normalizePostsData(await response.json());
-      if (parsed) return parsed;
-    } catch {
-      // try the next source
-    } finally {
-      window.clearTimeout(timer);
-    }
-  }
-  throw new GitHubError('Could not load posts.json from GitHub Pages.');
+  throw new GitHubError('Could not load posts from the data backend.');
 }

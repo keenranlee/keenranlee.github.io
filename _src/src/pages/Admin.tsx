@@ -36,6 +36,14 @@ export function AdminPage() {
         if (!result.ok && !cancelled) {
           clearSecuritySession();
           endSession();
+          if (result.reason === 'mismatch') {
+            window.location.replace('/admin.html?decoy=1');
+            return;
+          }
+          if (result.reason === 'blocked') {
+            window.location.replace('/');
+            return;
+          }
           setAuthed(false);
         }
       } catch {
