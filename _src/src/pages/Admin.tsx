@@ -4,8 +4,18 @@ import { checkSecuritySession, clearSecuritySession, getSecuritySession, logoutS
 import { Login } from '@/components/admin/Login';
 import { Studio } from '@/components/admin/Studio';
 
+function initialAuthed() {
+  if (!hasSession()) return false;
+  // Every admin session must be backed by the Worker-issued security session.
+  if (!getSecuritySession()) {
+    endSession();
+    return false;
+  }
+  return true;
+}
+
 export function AdminPage() {
-  const [authed, setAuthed] = useState(() => hasSession());
+  const [authed, setAuthed] = useState(initialAuthed);
 
   useEffect(() => {
     document.title = 'Studio — Private';
@@ -15,11 +25,12 @@ export function AdminPage() {
     if (!authed) return;
     let cancelled = false;
     const verify = async () => {
-      if (!hasSession()) {
+      if (!hasSession() || !getSecuritySession()) {
+        clearSecuritySession();
+        endSession();
         setAuthed(false);
         return;
       }
-      if (!getSecuritySession()) return;
       try {
         const result = await checkSecuritySession();
         if (!result.ok && !cancelled) {
@@ -33,8 +44,13 @@ export function AdminPage() {
     };
     void verify();
     const interval = window.setInterval(() => {
-      if (!hasSession()) setAuthed(false);
-      else void verify();
+      if (!hasSession() || !getSecuritySession()) {
+        clearSecuritySession();
+        endSession();
+        setAuthed(false);
+      } else {
+        void verify();
+      }
     }, 30_000);
     return () => {
       cancelled = true;

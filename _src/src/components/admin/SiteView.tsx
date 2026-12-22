@@ -6,18 +6,27 @@ import {
   Download,
   ExternalLink,
   Link2,
-  LogIn,
   Plus,
+  QrCode,
   Radio,
   RefreshCw,
   Save,
   Trash2,
+  Unplug,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import QRCode from 'qrcode';
 import type { MusicPlaylistConfig, SiteConfig, SocialConfigItem } from '@/lib/site-config';
 import { DEFAULT_SITE_CONFIG, normalizeSiteConfig, socialLinksFromConfig } from '@/lib/site-config';
 import { SOCIAL_ICON_OPTIONS, type SocialId, type SocialLink } from '@/data/socials';
 import { loadAdminSiteConfig, publishAdminSiteConfig } from '@/admin/site';
+import {
+  createNeteaseQr,
+  getNeteaseStatus,
+  logoutNetease,
+  pollNeteaseQr,
+  type NeteaseStatus,
+} from '@/admin/security';
 import { downloadFile, utcDate } from '@/lib/utils';
 import { AdminPageHead } from '@/components/admin/AdminUI';
 import { ToyShelfEditor } from '@/components/admin/ToyShelfEditor';
@@ -50,6 +59,140 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [netease, setNetease] = useState<NeteaseStatus | null>(null);
+  const [qrState, setQrState] = useState<'idle' | 'loading' | 'waiting' | 'scanned' | 'expired' | 'error'>('idle');
+  const [qrImage, setQrImage] = useState('');
+  const [qrError, setQrError] = useState('');
+  const qrKeyRef = useRef('');
+  const qrPollRef = useRef<number | null>(null);
+
+  const stopQrPoll = () => {
+    if (qrPollRef.current !== null) {
+      window.clearInterval(qrPollRef.current);
+      qrPollRef.current = null;
+    }
+  };
+
+  useEffect(() => () => stopQrPoll(), []);
+
+  useEffect(() => {
+    if (!tokenReady) return;
+    let cancelled = false;
+    getNeteaseStatus()
+      .then((res) => {
+        if (!cancelled) setNetease(res);
+      })
+      .catch(() => {
+        // The QR button will show the error if the Worker session is unavailable.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tokenReady]);
+
+  const pollQr = async (key: string) => {
+    if (qrKeyRef.current !== key) return;
+    try {
+      const result = await pollNeteaseQr(key);
+      if (qrKeyRef.current !== key) return;
+      if (result.status === 'waiting') {
+        setQrState('waiting');
+        return;
+      }
+      if (result.status === 'scanned') {
+        setQrState('scanned');
+        return;
+      }
+      if (result.status === 'expired') {
+        stopQrPoll();
+        setQrState('expired');
+        return;
+      }
+      if (result.status === 'error') {
+        stopQrPoll();
+        setQrState('error');
+        setQrError(result.error || '网易云扫码登录失败。');
+        return;
+      }
+      if (result.status === 'success') {
+        stopQrPoll();
+        qrKeyRef.current = '';
+        setQrImage('');
+        setQrState('idle');
+        setNetease({ ok: true, loggedIn: true, account: result.account, updatedAt: result.updatedAt });
+        if (result.account?.nickname || result.account?.userId) {
+          setConfig((current) => ({
+            ...current,
+            music: {
+              ...current.music,
+              accountName: current.music.accountName || result.account?.nickname || '',
+              accountUrl:
+                current.music.accountUrl ||
+                (result.account?.userId ? `https://music.163.com/#/user/home?id=${result.account.userId}` : ''),
+            },
+          }));
+        }
+        notify('网易云扫码登录成功，Cookie 已保存到私有配置。', 'success');
+      }
+    } catch (err) {
+      if (qrKeyRef.current !== key) return;
+      stopQrPoll();
+      setQrState('error');
+      setQrError(err instanceof Error ? err.message : '网易云登录状态检查失败。');
+    }
+  };
+
+  const startQrLogin = async () => {
+    stopQrPoll();
+    qrKeyRef.current = '';
+    setQrError('');
+    setQrImage('');
+    setQrState('loading');
+    try {
+      const res = await createNeteaseQr();
+      if (!res.ok || !res.key || !res.url) throw new Error(res.error || '网易云二维码生成失败。');
+      const image = await QRCode.toDataURL(res.url, {
+        width: 240,
+        margin: 1,
+        errorCorrectionLevel: 'M',
+        color: { dark: '#0b0d14', light: '#f4f1e7' },
+      });
+      qrKeyRef.current = res.key;
+      setQrImage(image);
+      setQrState('waiting');
+      const key = res.key;
+      qrPollRef.current = window.setInterval(() => void pollQr(key), 2000);
+      void pollQr(key);
+    } catch (err) {
+      setQrState('error');
+      setQrError(err instanceof Error ? err.message : '网易云二维码生成失败。');
+    }
+  };
+
+  const cancelQr = () => {
+    stopQrPoll();
+    qrKeyRef.current = '';
+    setQrImage('');
+    setQrError('');
+    setQrState('idle');
+  };
+
+  const handleNeteaseLogout = async () => {
+    stopQrPoll();
+    qrKeyRef.current = '';
+    setQrImage('');
+    setQrState('loading');
+    setQrError('');
+    try {
+      await logoutNetease();
+      setNetease({ ok: true, loggedIn: false });
+      notify('已清除网易云登录 Cookie。', 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : '清除网易云登录失败。', 'error');
+    } finally {
+      setQrState('idle');
+    }
+  };
 
   const load = async () => {
     setLoading(true);
@@ -390,21 +533,80 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
 
           <div className="site-music__login">
             <div className="site-music__login-copy">
-              <span className="eyebrow eyebrow--small">NETEASE / ACCOUNT</span>
+              <span className="eyebrow eyebrow--small">NETEASE / QR LOGIN</span>
               <p>
-                Log in on NetEase, then paste a public playlist ID below. This studio never stores your
-                NetEase password or cookies.
+                后台通过网易云音乐 App 扫码登录。登录 Cookie 只保存在私有
+                <code> site-data/secrets.json</code>，供 Meting Worker 播放 VIP 歌曲，不会写入公开仓库或显示在网页里。
               </p>
             </div>
-            <a
-              className="admin-btn admin-btn--ghost"
-              href="https://music.163.com/#/login"
-              target="_blank"
-              rel="noreferrer"
-            >
-              <LogIn size={14} /> Log in / open NetEase <ExternalLink size={12} />
-            </a>
+            {netease?.loggedIn ? (
+              <div className="site-music__qr-account">
+                {netease.account?.avatarUrl && <img src={netease.account.avatarUrl} alt="" referrerPolicy="no-referrer" />}
+                <div>
+                  <strong>{netease.account?.nickname || '已登录网易云'}</strong>
+                  <span className="mono">
+                    COOKIE 已保存{netease.updatedAt ? ` · ${new Date(netease.updatedAt).toLocaleString('zh-CN', { hour12: false })}` : ''}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="admin-btn admin-btn--ghost"
+                  onClick={() => void handleNeteaseLogout()}
+                  disabled={qrState === 'loading'}
+                >
+                  <Unplug size={14} /> 退出登录
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="admin-btn admin-btn--ghost"
+                onClick={() => void startQrLogin()}
+                disabled={qrState === 'loading'}
+              >
+                {qrState === 'loading' ? <RefreshCw size={14} className="spin" /> : <QrCode size={14} />}
+                {qrState === 'loading' ? '生成二维码…' : '扫码登录网易云'}
+              </button>
+            )}
           </div>
+
+          {qrState !== 'idle' && (
+            <div className="site-music__qr">
+              <div className="site-music__qr-box">
+                {qrImage ? (
+                  <img src={qrImage} alt="网易云音乐登录二维码" />
+                ) : (
+                  <div className="site-music__qr-placeholder">
+                    <RefreshCw size={18} className="spin" />
+                  </div>
+                )}
+              </div>
+              <div className="site-music__qr-copy">
+                <strong>
+                  {qrState === 'waiting' && '请用网易云音乐 App 扫一扫'}
+                  {qrState === 'scanned' && '已扫码，请在手机上确认登录'}
+                  {qrState === 'expired' && '二维码已过期'}
+                  {qrState === 'error' && '扫码登录失败'}
+                  {qrState === 'loading' && '正在生成二维码…'}
+                </strong>
+                <p>
+                  {qrState === 'error'
+                    ? qrError
+                    : '打开网易云音乐 App → 右上角扫一扫。确认登录后 Cookie 会自动保存到私有配置。'}
+                </p>
+                <div className="site-music__qr-actions">
+                  {(qrState === 'expired' || qrState === 'error') && (
+                    <button type="button" className="admin-btn admin-btn--primary" onClick={() => void startQrLogin()}>
+                      <RefreshCw size={14} /> 重新生成二维码
+                    </button>
+                  )}
+                  <button type="button" className="admin-btn admin-btn--ghost" onClick={cancelQr}>
+                    收起
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="site-music__account">
             <label className="admin-field">
@@ -436,8 +638,7 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
                 spellCheck={false}
               />
               <span className="admin-hint">
-                Point this at a deployed Meting-API-Serverless Worker with your NetEase cookie to
-                let visitors play through your account. <a href="https://github.com/Warma10032/Meting-API-Serverless" target="_blank" rel="noreferrer">Deploy guide ↗</a>
+                指向已部署的 Meting Worker；扫码登录后 Cookie 已保存到私有配置，访客即可通过你的账号播放。
               </span>
             </label>
             <label className="admin-field site-music__api">

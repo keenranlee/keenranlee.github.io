@@ -44,10 +44,20 @@ export interface SecurityPhoto {
   image: string;
 }
 
+export interface SecurityBlacklistEntry {
+  deviceId: string;
+  ipHash: string;
+  ua?: string;
+  blockedAt: string;
+  reason?: string;
+  approvalId?: string;
+}
+
 export interface SecurityOverview {
   ok: boolean;
   generatedAt: string;
   whitelist: Array<{ deviceId: string; ipHash: string; approvedAt: string; approvalId?: string }>;
+  blacklist: SecurityBlacklistEntry[];
   approvals: Array<{ id: string; purpose: string; deviceId: string; ipHash: string; ua: string; createdAt: string; expiresAt: string; status: string; decidedAt?: string }>;
   devices: SecurityDevice[];
   profiles: Array<{ id: string; createdAt: string; updatedAt: string; deviceIds: string[]; ipHashes: string[]; uaHashes: string[]; signals?: Record<string, string> }>;
@@ -56,6 +66,36 @@ export interface SecurityOverview {
   recovery: Array<{ id: string; at: string; deviceId: string; profileId: string; ipHash: string; success: boolean }>;
   photos: SecurityPhoto[];
   sessions: Array<{ deviceId: string; profileId: string; createdAt: number; expiresAt: number }>;
+}
+
+export interface NeteaseAccount {
+  nickname: string;
+  userId: string;
+  avatarUrl: string;
+}
+
+export interface NeteaseStatus {
+  ok: boolean;
+  loggedIn: boolean;
+  account?: NeteaseAccount;
+  updatedAt?: string;
+}
+
+export interface NeteaseQrCreate {
+  ok: boolean;
+  key?: string;
+  url?: string;
+  error?: string;
+}
+
+export interface NeteaseQrPoll {
+  ok: boolean;
+  code?: number;
+  status?: 'waiting' | 'scanned' | 'expired' | 'error' | 'success';
+  loggedIn?: boolean;
+  account?: NeteaseAccount;
+  updatedAt?: string;
+  error?: string;
 }
 
 export class SecurityApiError extends Error {
@@ -144,7 +184,7 @@ async function securityRequest<T>(
       body: body === undefined ? undefined : JSON.stringify({ ...body, deviceId: getDeviceId(), meta: collectSecurityMeta() }),
     });
   } catch {
-    throw new SecurityApiError('无法连接安全后端 Worker，请检查部署与网络。', 0, {});
+    throw new SecurityApiError('无法连接安全后端 Worker，请检查网络或代理（workers.dev 可能被当前网络拦截）。', 0, {});
   }
   const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
   if (!response.ok && !(options.allowStatus ?? []).includes(response.status)) {
@@ -153,11 +193,22 @@ async function securityRequest<T>(
   return data as T;
 }
 
+export interface BootstrapSecurityResult {
+  status: 'approved' | 'pending' | 'blocked';
+  deviceId: string;
+  profileId: string;
+  visitToken?: string;
+  requestId?: string;
+  emailSent?: boolean;
+  emailError?: string;
+  error?: string;
+}
+
 export function bootstrapSecurity(purpose: 'admin' | 'recovery' = 'admin') {
-  return securityRequest<{ status: 'approved' | 'pending'; deviceId: string; profileId: string; requestId?: string; emailSent?: boolean; emailError?: string }>(
+  return securityRequest<BootstrapSecurityResult>(
     '/security/bootstrap',
     { purpose },
-    { includeSession: false },
+    { includeSession: false, allowStatus: [403] },
   );
 }
 
@@ -165,21 +216,21 @@ export function securityEvent(type: string, extra: Record<string, unknown> = {})
   return securityRequest<{ ok: boolean; profileId?: string; emailSent?: boolean; emailError?: string }>(
     '/security/event',
     { type, ...extra },
-    { includeSession: false },
+    { includeSession: false, allowStatus: [403] },
   );
 }
 
-export async function loginSecurity(username: string, password: string) {
+export async function loginSecurity(username: string, password: string, visitToken: string) {
   const data = await securityRequest<{
     ok: boolean;
-    status: 'ok' | 'wrong' | 'decoy' | 'pending';
+    status: 'ok' | 'wrong' | 'decoy' | 'pending' | 'blocked' | 'approval_required';
     token?: string;
     attempts?: number;
     attemptsLeft?: number;
     lockedUntil?: number;
     error?: string;
     deviceId?: string;
-  }>('/security/login', { username, password }, { allowStatus: [401, 403], includeSession: false });
+  }>('/security/login', { username, password, visitToken }, { allowStatus: [401, 403], includeSession: false });
   if (data.ok && data.token) saveSecuritySession(data.token);
   return data;
 }
@@ -200,28 +251,61 @@ export function getSecurityOverview() {
   return securityRequest<SecurityOverview>('/security/overview', {});
 }
 
+export function unblockSecurityDevice(targetDeviceId: string) {
+  return securityRequest<{ ok: boolean }>('/security/unblock', { targetDeviceId });
+}
+
+export interface RecoveryRequestResult {
+  status: 'pending' | 'blocked';
+  deviceId: string;
+  profileId?: string;
+  requestId?: string;
+  emailSent?: boolean;
+  emailError?: string;
+  error?: string;
+}
+
 export function requestRecoveryApproval() {
-  return securityRequest<{ status: string; deviceId: string; requestId?: string; emailSent?: boolean; emailError?: string }>(
+  return securityRequest<RecoveryRequestResult>(
     '/security/recovery/request',
     {},
-    { includeSession: false },
+    { includeSession: false, allowStatus: [403] },
   );
 }
 
-export function checkRecoveryApproval() {
-  return securityRequest<{ approved: boolean; deviceId: string }>(
+export interface RecoveryStatusResult {
+  approved: boolean;
+  blocked?: boolean;
+  pending?: boolean;
+  deviceId: string;
+  token?: string;
+  profileId?: string;
+  expiresIn?: number;
+  error?: string;
+}
+
+export async function checkRecoveryApproval() {
+  const data = await securityRequest<RecoveryStatusResult>(
     '/security/recovery/status',
     {},
-    { includeSession: false },
+    { includeSession: false, allowStatus: [403] },
   );
+  if (data.approved && data.token) saveSecuritySession(data.token);
+  return data;
 }
 
-export async function submitRecovery(code: string) {
-  const data = await securityRequest<{ ok: boolean; status?: string; token?: string; error?: string; deviceId?: string }>(
-    '/security/recovery',
-    { code },
-    { allowStatus: [401, 403], includeSession: false },
-  );
-  if (data.ok && data.token) saveSecuritySession(data.token);
-  return data;
+export function getNeteaseStatus() {
+  return securityRequest<NeteaseStatus>('/admin/netease/status', {});
+}
+
+export function createNeteaseQr() {
+  return securityRequest<NeteaseQrCreate>('/admin/netease/qr/create', {}, { allowStatus: [502] });
+}
+
+export function pollNeteaseQr(key: string) {
+  return securityRequest<NeteaseQrPoll>('/admin/netease/qr/poll', { key }, { allowStatus: [400, 502] });
+}
+
+export function logoutNetease() {
+  return securityRequest<{ ok: boolean; loggedIn?: boolean }>('/admin/netease/logout', {});
 }

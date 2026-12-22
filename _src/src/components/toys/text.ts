@@ -38,7 +38,8 @@ export const TOY_TEXT: Record<Lang, Record<string, string>> = {
     joinNo: 'No thanks',
     submitted: 'Score submitted!',
     noScore: 'No score yet',
-    offline: 'Backend not connected yet — saved locally.',
+    offline: 'Cannot reach the backend (your network may block workers.dev) — saved locally.',
+    retry: 'Retry',
   },
   yue: {
     start: '開始',
@@ -76,7 +77,8 @@ export const TOY_TEXT: Record<Lang, Record<string, string>> = {
     joinNo: '唔使喇',
     submitted: '分數已提交！',
     noScore: '仲未有分數',
-    offline: '後端未接通——已暫存喺本機。',
+    offline: '連唔到後端（網絡可能攔截咗 workers.dev）——已暫存喺本機。',
+    retry: '重試',
   },
   zh: {
     start: '开始',
@@ -114,7 +116,8 @@ export const TOY_TEXT: Record<Lang, Record<string, string>> = {
     joinNo: '不了',
     submitted: '分数已提交！',
     noScore: '还没有分数',
-    offline: '后端未接通——已暂存在本机。',
+    offline: '连不上后台（当前网络可能拦截了 workers.dev）——已暂存在本机。',
+    retry: '重试',
   },
 };
 

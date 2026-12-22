@@ -162,6 +162,7 @@ export function Guestbook({ active }: ToyProps) {
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
 
   // fetch only while the card is fully in view
@@ -186,7 +187,7 @@ export function Guestbook({ active }: ToyProps) {
     return () => {
       cancelled = true;
     };
-  }, [active]);
+  }, [active, reloadTick]);
 
   const scrollToTop = () => {
     window.requestAnimationFrame(() => {
@@ -395,6 +396,14 @@ export function Guestbook({ active }: ToyProps) {
           <p className="toy-guestbook__offline" role="status">
             <WifiOff size={12} aria-hidden="true" />
             <span>{s.offline}</span>
+            <button
+              type="button"
+              className="toy-guestbook__retry"
+              onClick={() => setReloadTick((value) => value + 1)}
+              disabled={loading || disabled}
+            >
+              {loading ? s.loading : s.retry}
+            </button>
           </p>
         )}
       </form>

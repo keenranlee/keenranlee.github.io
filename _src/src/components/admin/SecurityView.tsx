@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Camera, Clock3, LoaderCircle, RefreshCw, ShieldCheck } from 'lucide-react';
-import { getSecurityOverview, type SecurityOverview } from '@/admin/security';
+import { getSecurityOverview, unblockSecurityDevice, type SecurityOverview } from '@/admin/security';
 import { AdminPageHead } from '@/components/admin/AdminUI';
 
 function fmt(iso?: string | number) {
@@ -26,6 +26,7 @@ export function SecurityView() {
   const [data, setData] = useState<SecurityOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [unblocking, setUnblocking] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -43,14 +44,28 @@ export function SecurityView() {
     void load();
   }, [load]);
 
+  const unblock = async (deviceId: string) => {
+    setUnblocking(deviceId);
+    setError(null);
+    try {
+      await unblockSecurityDevice(deviceId);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '解除拉黑失败。');
+    } finally {
+      setUnblocking(null);
+    }
+  };
+
   const pendingApprovals = data?.approvals.filter((item) => item.status === 'pending') ?? [];
+  const blacklist = data?.blacklist ?? [];
 
   return (
     <div className="admin-view security-view">
       <AdminPageHead
         eyebrow="Security / safe demo archive"
         title="Who came in, and how."
-        subtitle="白名单审批、登录尝试、设备/IP 哈希档案、授权摄像头记录与恢复入口日志。只保存元数据与哈希，不保存明文密码；诱饵页不收集真实资料。"
+        subtitle="每次访问邮件审批、同意进入/拒绝拉黑、设备/IP 哈希档案、授权摄像头记录与恢复入口日志。只保存元数据与哈希，不保存明文密码；诱饵页不收集真实资料。"
         actions={
           <button type="button" className="admin-btn admin-btn--primary" onClick={() => void load()} disabled={loading}>
             {loading ? <LoaderCircle size={14} className="spin" /> : <RefreshCw size={14} />}
@@ -72,7 +87,8 @@ export function SecurityView() {
       {data && (
         <>
           <div className="security-stats">
-            <div className="security-stat"><span>白名单设备/IP</span><strong>{data.whitelist.length}</strong></div>
+            <div className="security-stat"><span>历史已批准</span><strong>{data.whitelist.length}</strong></div>
+            <div className="security-stat"><span>黑名单</span><strong>{blacklist.length}</strong></div>
             <div className="security-stat"><span>待审批</span><strong>{pendingApprovals.length}</strong></div>
             <div className="security-stat"><span>设备</span><strong>{data.devices.length}</strong></div>
             <div className="security-stat"><span>归并档案</span><strong>{data.profiles.length}</strong></div>
@@ -83,10 +99,35 @@ export function SecurityView() {
           <div className="security-grid">
             <section className="admin-card security-card">
               <div className="admin-card__head">
-                <div><span className="eyebrow eyebrow--small">WHITELIST / APPROVALS</span><h2>白名单与审批</h2></div>
+                <div><span className="eyebrow eyebrow--small">APPROVALS / ACCESS LISTS</span><h2>邮件审批与黑名单</h2></div>
                 <ShieldCheck size={17} color="var(--muted)" />
               </div>
+              <p className="security-footnote">
+                每一次访问都会发送审批邮件；点击 Approve access 仅本次有效，点击 Deny &amp; block device 会把该设备/IP 加入黑名单并踢下线。
+              </p>
+              <div className="security-subhead">黑名单（拒绝即拉黑）</div>
               <div className="security-list">
+                {blacklist.length === 0 && <p className="security-muted">当前没有被拉黑的设备/IP。</p>}
+                {[...blacklist].reverse().map((item, index) => (
+                  <div className="security-row" key={`${item.deviceId}-${item.blockedAt}-${index}`}>
+                    <span className="security-pill is-denied">BLOCKED</span>
+                    <div className="security-row__main">
+                      <strong>{item.deviceId}</strong>
+                      <span className="mono">IP {shortHash(item.ipHash, 16)} · {fmt(item.blockedAt)}{item.reason ? ` · ${item.reason}` : ''}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn--tiny admin-btn--ghost security-unblock"
+                      onClick={() => void unblock(item.deviceId)}
+                      disabled={unblocking === item.deviceId}
+                    >
+                      {unblocking === item.deviceId ? '解除中…' : '解除拉黑'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <div className="security-subhead">审批记录</div>
+              <div className="security-list security-list--scroll">
                 {data.approvals.length === 0 && <p className="security-muted">还没有审批请求。</p>}
                 {[...data.approvals].reverse().slice(0, 12).map((item) => (
                   <div className="security-row" key={item.id}>
@@ -98,7 +139,7 @@ export function SecurityView() {
                   </div>
                 ))}
               </div>
-              <div className="security-subhead">已批准组合</div>
+              <div className="security-subhead">历史已批准组合（不再免审批）</div>
               <div className="security-list">
                 {data.whitelist.length === 0 && <p className="security-muted">暂无。</p>}
                 {[...data.whitelist].reverse().map((item, index) => (
@@ -207,13 +248,16 @@ export function SecurityView() {
             <section className="admin-card security-card">
               <div className="admin-card__head">
                 <div><span className="eyebrow eyebrow--small">RECOVERY / AUDIT</span><h2>恢复入口记录</h2></div>
-                <span className="mono security-count">{data.recovery.length} ATTEMPTS</span>
+                <span className="mono security-count">{data.recovery.length} ENTRIES</span>
               </div>
+              <p className="security-footnote">
+                恢复入口只通过邮件审批进入，不需要恢复码；每次进入都需要重新审批。
+              </p>
               <div className="security-list">
-                {data.recovery.length === 0 && <p className="security-muted">还没有恢复入口尝试。</p>}
+                {data.recovery.length === 0 && <p className="security-muted">还没有恢复入口记录。</p>}
                 {[...data.recovery].reverse().slice(0, 20).map((item) => (
                   <div className="security-row" key={item.id}>
-                    <span className={`security-pill ${item.success ? 'is-approved' : 'is-denied'}`}>{item.success ? '成功' : '失败'}</span>
+                    <span className={`security-pill ${item.success ? 'is-approved' : 'is-denied'}`}>{item.success ? '已进入' : '失败'}</span>
                     <div className="security-row__main">
                       <strong>{item.deviceId}</strong>
                       <span className="mono">{fmt(item.at)} · IP {shortHash(item.ipHash, 12)}</span>

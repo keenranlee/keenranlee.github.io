@@ -143,7 +143,7 @@ export function SettingsView({
       <AdminPageHead
         eyebrow="Settings / private studio"
         title="Keys, backups & buttons."
-        subtitle="The token stays in this browser. The published content stays in your GitHub repo."
+        subtitle="Translation keys live in the private data repo. Publishing is proxied through the Worker security session."
       />
 
       <div className="settings-grid">
@@ -366,8 +366,8 @@ export function SettingsView({
           <div className="settings-note">
             <AlertTriangle size={15} />
             <p>
-              This studio is a static page with a client-side password gate. Treat the GitHub token as the real key.
-              Your password is stored only as a PBKDF2 hash; the token never appears in the public JavaScript.
+              This studio is protected by per-visit email approval, a Worker-verified password and a device/IP-bound
+              security session. GitHub writes are proxied through the Worker; no GitHub token is stored in the public site.
             </p>
           </div>
         </aside>
