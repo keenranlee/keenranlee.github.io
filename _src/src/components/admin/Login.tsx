@@ -24,11 +24,22 @@ import {
   getSecuritySession,
   loginSecurity,
   securityEvent,
+  verifyFace,
+  type FaceBox,
 } from '@/admin/security';
 import { BrandMark } from '@/components/BrandMark';
 import { ThemeToggle } from '@/components/ThemeToggle';
 
 type Stage = 'checking' | 'pending' | 'camera' | 'login' | 'decoy' | 'error';
+
+interface CaptureResult {
+  image: string;
+  checking: boolean;
+  detected: boolean;
+  stored: boolean;
+  box?: FaceBox;
+  score?: number;
+}
 
 interface PendingInfo {
   requestId?: string;
@@ -60,6 +71,8 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
   const [decoy, setDecoy] = useState({ username: '', password: '', phone: '', email: '' });
   const [decoyDone, setDecoyDone] = useState(false);
   const [attemptsLeft, setAttemptsLeft] = useState<number | null>(null);
+  const [capture, setCapture] = useState<CaptureResult | null>(null);
+  const [faceToken, setFaceToken] = useState('');
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -103,10 +116,10 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
     setError(null);
     setNotice(null);
     try {
-      const data = await bootstrapSecurity('admin');
+      const data = await bootstrapSecurity('admin', backupMode);
       if (data.status === 'approved') {
         setPending(null);
-        setStage('camera');
+        setStage(backupMode ? 'login' : 'camera');
       } else if (data.status === 'mismatch') {
         enterDecoy();
       } else if (data.status === 'blocked') {
@@ -167,14 +180,30 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
     void bootstrapAdmin();
   };
 
+  const retakePhoto = () => {
+    setCapture(null);
+    setFaceToken('');
+    setError(null);
+    setNotice(null);
+  };
+
+  const continueAfterFace = () => {
+    if (!capture?.detected || !capture.stored || !faceToken) return;
+    setStage('login');
+    setError(null);
+    setNotice(null);
+    setCapture(null);
+  };
+
   const captureAndContinue = async () => {
     setBusy(true);
     setError(null);
     setNotice(null);
+    setCapture(null);
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
         await securityEvent('camera_unavailable', { note: 'getUserMedia unavailable' }).catch(() => undefined);
-        setError('当前浏览器不支持摄像头，无法继续登录。请更换浏览器或开启摄像头权限后重试。');
+        setError('当前浏览器不支持摄像头，无法进行人脸识别。请更换浏览器或开启摄像头权限后重试。');
         return;
       }
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -186,7 +215,7 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
       if (!video) throw new Error('Video preview unavailable.');
       video.srcObject = stream;
       await video.play().catch(() => undefined);
-      await new Promise((resolve) => window.setTimeout(resolve, 350));
+      await new Promise((resolve) => window.setTimeout(resolve, 450));
       const canvas = document.createElement('canvas');
       canvas.width = 320;
       canvas.height = 240;
@@ -194,10 +223,56 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
       if (!ctx) throw new Error('Canvas unavailable.');
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       const image = canvas.toDataURL('image/jpeg', 0.72);
-      await securityEvent('camera_captured', { image });
       stopCamera();
-      setStage('login');
-      setError(null);
+      setCapture({ image, checking: true, detected: false, stored: false });
+      const sample = document.createElement('canvas');
+      sample.width = 160;
+      sample.height = 120;
+      const sampleCtx = sample.getContext('2d');
+      if (!sampleCtx) throw new Error('Canvas unavailable.');
+      sampleCtx.drawImage(canvas, 0, 0, sample.width, sample.height);
+      const raw = sampleCtx.getImageData(0, 0, sample.width, sample.height).data;
+      let binary = '';
+      for (let offset = 0; offset < raw.length; offset += 0x4000) {
+        binary += String.fromCharCode(...raw.subarray(offset, offset + 0x4000));
+      }
+      const pixels = btoa(binary);
+      let result;
+      try {
+        result = await verifyFace({ image, pixels, pixelWidth: sample.width, pixelHeight: sample.height });
+      } catch (verifyError) {
+        setCapture({ image, checking: false, detected: false, stored: false });
+        setError(verifyError instanceof Error ? verifyError.message : '后端人脸识别请求失败，请重新拍照。');
+        return;
+      }
+      if (result.status === 'blocked') {
+        setCapture(null);
+        redirectHome();
+        return;
+      }
+      if (result.status === 'mismatch') {
+        setCapture(null);
+        enterDecoy();
+        return;
+      }
+      if (!result.ok) {
+        setCapture({ image, checking: false, detected: false, stored: false });
+        setError(result.error || '后端人脸识别验证失败，请重新拍照。');
+        return;
+      }
+      const detected = Boolean(result.detected && result.faceToken);
+      setFaceToken(detected ? result.faceToken || '' : '');
+      setCapture({
+        image,
+        checking: false,
+        detected,
+        stored: true,
+        box: result.box || undefined,
+        score: result.score,
+      });
+      if (!detected) {
+        setError('后端未检测到人脸，请正对摄像头后重新拍照。');
+      }
     } catch (err) {
       stopCamera();
       const name = (err as { name?: string })?.name || '';
@@ -205,10 +280,11 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
       await securityEvent(denied ? 'camera_denied' : 'camera_unavailable', {
         note: err instanceof Error ? `${name || 'Error'}: ${err.message}`.slice(0, 140) : 'camera failed',
       }).catch(() => undefined);
+      setCapture(null);
       if (denied) {
-        setError('你拒绝了摄像头授权，无法登录后台。请在浏览器地址栏允许摄像头权限后点击“允许并拍照，继续”重试。');
+        setError('你拒绝了摄像头授权，无法完成人脸识别。请在浏览器地址栏允许摄像头权限后点击“允许并拍照，进行人脸识别”重试。');
       } else {
-        setError('摄像头不可用或拍照失败，无法登录后台。请检查摄像头设备后重试。');
+        setError('摄像头不可用或拍照失败，无法进行人脸识别。请检查摄像头设备后重试。');
       }
     } finally {
       setBusy(false);
@@ -221,10 +297,19 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      const result = await loginSecurity(username.trim(), password, backupMode);
+      const result = await loginSecurity(username.trim(), password, backupMode, faceToken);
       if (result.ok) {
         setPassword('');
+        setFaceToken('');
         finish();
+        return;
+      }
+      if (result.status === 'face_required') {
+        setPassword('');
+        setFaceToken('');
+        setCapture(null);
+        setError(result.error || '人脸识别验证缺失或已过期，请重新拍照进行人脸识别。');
+        setStage('camera');
         return;
       }
       if (result.status === 'decoy') {
@@ -273,34 +358,84 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
     }
   };
 
-  const renderCamera = () => (
-    <div className="sec-panel">
-      <span className="eyebrow eyebrow--small">安全演示 / 摄像头授权</span>
-      <h2>先确认摄像头权限。</h2>
-      <p className="login-panel__intro">
-        必须允许摄像头并完成拍照才能继续登录。点击下方按钮并在浏览器中同意后，会拍摄一张
-        320×240 小图用于后台安全审计（仅你和老师查看）。拒绝授权或摄像头不可用将无法进入后台。
-      </p>
-      <video ref={videoRef} className="sec-video" muted playsInline aria-hidden="true" />
-      <div className="sec-actions">
-        <button
-          type="button"
-          className="admin-submit login-oauth__btn"
-          onClick={() => void captureAndContinue()}
-          disabled={busy || success}
-        >
-          {busy ? <LoaderCircle size={15} className="spin" /> : <Camera size={16} />}
-          {busy ? '正在请求权限/拍照…' : '允许并拍照，继续'}
-        </button>
-      </div>
-      {notice && <p className="sec-note">{notice}</p>}
-      {error && (
-        <p className="admin-error" role="alert">
-          <AlertTriangle size={14} aria-hidden="true" /> {error}
+  const renderCamera = () => {
+    const faceBoxStyle = capture?.box
+      ? {
+          left: `${(capture.box.x / 320) * 100}%`,
+          top: `${(capture.box.y / 240) * 100}%`,
+          width: `${(capture.box.width / 320) * 100}%`,
+          height: `${(capture.box.height / 240) * 100}%`,
+        }
+      : undefined;
+    return (
+      <div className="sec-panel">
+        <span className="eyebrow eyebrow--small">人脸识别 / FACE RECOGNITION</span>
+        <h2>请允许摄像头并完成人脸识别。</h2>
+        <p className="login-panel__intro">
+          本页面摄像头用于人脸识别与安全验证。点击下方按钮并允许摄像头后，会拍摄一张
+          320×240 照片并发送到后端检测是否出现人脸；照片会保存到私有数据仓库供人工审核（仅管理员查看）。
+          拒绝授权、摄像头不可用或后端未检测到人脸都无法进入后台。
         </p>
-      )}
-    </div>
-  );
+        {!capture && (
+          <>
+            <video ref={videoRef} className="sec-video" muted playsInline aria-hidden="true" />
+            <div className="sec-actions">
+              <button
+                type="button"
+                className="admin-submit login-oauth__btn"
+                onClick={() => void captureAndContinue()}
+                disabled={busy || success}
+              >
+                {busy ? <LoaderCircle size={15} className="spin" /> : <Camera size={16} />}
+                {busy ? '正在请求权限/检测人脸…' : '允许并拍照，进行人脸识别'}
+              </button>
+            </div>
+          </>
+        )}
+        {capture && (
+          <div className="sec-face-review">
+            <div className="sec-face-frame">
+              <img src={capture.image} alt="人脸识别拍摄照片" />
+              {capture.detected && capture.box && (
+                <div className="sec-face-box" style={faceBoxStyle}>
+                  <span>FACE</span>
+                </div>
+              )}
+              {capture.checking && (
+                <div className="sec-face-checking">
+                  <LoaderCircle size={18} className="spin" />
+                  <span>后端正在检测人脸…</span>
+                </div>
+              )}
+            </div>
+            {!capture.checking && capture.detected && capture.stored && (
+              <div className="sec-actions">
+                <button type="button" className="admin-submit login-oauth__btn" onClick={continueAfterFace}>
+                  <Check size={15} aria-hidden="true" /> 人脸识别通过，继续登录
+                </button>
+                <button type="button" className="admin-btn admin-btn--ghost" onClick={retakePhoto}>
+                  重新拍照
+                </button>
+              </div>
+            )}
+            {!capture.checking && (!capture.detected || !capture.stored) && (
+              <div className="sec-actions">
+                <button type="button" className="admin-btn admin-btn--ghost" onClick={retakePhoto}>
+                  <RefreshCw size={14} aria-hidden="true" /> 重新拍照
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+        {notice && <p className="sec-note">{notice}</p>}
+        {error && (
+          <p className="admin-error" role="alert">
+            <AlertTriangle size={14} aria-hidden="true" /> {error}
+          </p>
+        )}
+      </div>
+    );
+  };
 
   const renderPanel = () => {
     if (success) {
@@ -317,8 +452,12 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
       return (
         <div className="sec-panel sec-panel--center">
           <LoaderCircle size={24} className="spin" />
-          <h2>正在检查白名单…</h2>
-          <p className="login-panel__intro">新设备/IP 首次访问需要邮件审批一次；已加入白名单的设备/IP 会直接进入下一步。</p>
+          <h2>{backupMode ? '正在检查白名单…' : '正在检查设备状态…'}</h2>
+          <p className="login-panel__intro">
+            {backupMode
+              ? '备用入口首次访问需要邮件审批一次；已加入白名单的设备/IP 会直接进入登录。'
+              : '正常入口使用人脸识别与账号密码，无需邮箱白名单。'}
+          </p>
         </div>
       );
     }
@@ -326,10 +465,10 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
     if (stage === 'pending') {
       return (
         <div className="sec-panel">
-          <span className="eyebrow eyebrow--small">{backupMode ? '备用入口 / 白名单审批' : '白名单审批 / 仅首次'}</span>
+          <span className="eyebrow eyebrow--small">备用入口 / 白名单审批</span>
           <h2>等待你在邮件里点击“Approve access”。</h2>
           <p className="login-panel__intro">
-            这个设备/IP 还没有加入白名单。白名单只需要审批一次：已向你的邮箱发送审批邮件（30 分钟内有效，仅一次）。点击 Approve access 后该设备/IP 会加入白名单，以后再登录不用再审批；若点击“Deny &amp; block device”，该设备/IP 会被拉黑。
+            备用入口使用邮箱白名单验证，不需要摄像头。这个设备/IP 还没有加入白名单：已向你的邮箱发送审批邮件（30 分钟内有效，仅一次）。点击 Approve access 后该设备/IP 会加入白名单，以后再登录备用入口不用再审批；若点击“Deny &amp; block device”，该设备/IP 会被拉黑。
           </p>
           <div className="sec-facts">
             <span><MailCheck size={14} aria-hidden="true" /> 收件邮箱：keenranlee@yeah.net、keenranlee@gmail.com</span>
@@ -368,8 +507,8 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
           <h2>输入账号和密码。</h2>
           <p className="login-panel__intro">
             {backupMode
-              ? '备用入口与正常入口流程相同，但没有三次输错限制；账号密码正确即可进入后台。'
-              : '连续输错 3 次会永久拉黑并进入诱饵页。密码不会以明文保存或发送。'}
+              ? '备用入口不需要摄像头，只通过邮箱白名单 + 账号密码验证；没有三次输错限制，账号密码正确即可进入后台。'
+              : '已通过人脸识别。连续输错 3 次密码会永久拉黑并进入诱饵页。密码不会以明文保存或发送。'}
           </p>
           <form className="login-form sec-form" onSubmit={submitLogin}>
             <label className="admin-field">
@@ -424,7 +563,11 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
           </form>
           <p className="login-owner-note">
             <ShieldCheck size={14} aria-hidden="true" />
-            <span>白名单只需首次邮件同意；登录前必须允许摄像头授权，并会发送登录成功/失败通知邮件。</span>
+            <span>
+              {backupMode
+                ? '备用入口只验证邮箱白名单与账号密码，不启用摄像头。'
+                : '正常入口只验证人脸识别与账号密码，并会发送登录成功/失败通知邮件。'}
+            </span>
           </p>
         </div>
       );
@@ -489,7 +632,7 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
           </p>
           <p className="sec-note">
             安全后端地址是 <code>https://keenran-api.pages.dev</code>。请确认浏览器能打开{' '}
-            <code>https://keenran-api.pages.dev/health</code> 后重试；现在所有后台入口都必须通过邮件审批，没有备用 Token 入口。
+            <code>https://keenran-api.pages.dev/health</code> 后重试；正常入口使用人脸识别 + 账号密码，备用入口使用邮箱白名单 + 账号密码，没有备用 Token 入口。
           </p>
           <div className="sec-actions">
             <button type="button" className="admin-submit login-oauth__btn" onClick={retryBootstrap} disabled={busy}>
@@ -528,7 +671,7 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
             entry<span>.</span>
           </h1>
           <p>
-            首次邮件白名单审批、明确授权的摄像头拍照、登录失败告警、诱饵注册演示和备用入口。
+            正常入口人脸识别、备用入口邮件白名单、登录失败告警、诱饵注册演示和备用入口。
           </p>
         </div>
         <div className="login-visual__bottom">

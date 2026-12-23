@@ -41,6 +41,10 @@ export interface SecurityPhoto {
   profileId: string;
   ipHash: string;
   image: string;
+  faceDetected?: boolean;
+  faceScore?: number;
+  faceBox?: { x: number; y: number; width: number; height: number } | null;
+  purpose?: string;
 }
 
 export interface SecurityBlacklistEntry {
@@ -204,10 +208,10 @@ export interface BootstrapSecurityResult {
   error?: string;
 }
 
-export function bootstrapSecurity(purpose: 'admin' | 'recovery' = 'admin') {
+export function bootstrapSecurity(purpose: 'admin' | 'recovery' = 'admin', backup = false) {
   return securityRequest<BootstrapSecurityResult>(
     '/security/bootstrap',
-    { purpose },
+    { purpose, backup },
     { includeSession: false, allowStatus: [403] },
   );
 }
@@ -220,16 +224,44 @@ export function securityEvent(type: string, extra: Record<string, unknown> = {})
   );
 }
 
-export async function loginSecurity(username: string, password: string, backup = false) {
+export interface FaceBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface FaceVerifyResult {
+  ok: boolean;
+  detected: boolean;
+  box?: FaceBox | null;
+  score?: number;
+  faceToken?: string;
+  photoId?: string;
+  emailSent?: boolean;
+  checkedAt?: string;
+  status?: 'blocked' | 'mismatch';
+  error?: string;
+}
+
+export function verifyFace(input: { image: string; pixels: string; pixelWidth: number; pixelHeight: number }) {
+  return securityRequest<FaceVerifyResult>(
+    '/security/face/verify',
+    input,
+    { includeSession: false, allowStatus: [400, 403] },
+  );
+}
+
+export async function loginSecurity(username: string, password: string, backup = false, faceToken = '') {
   const data = await securityRequest<{
     ok: boolean;
-    status: 'ok' | 'wrong' | 'decoy' | 'pending' | 'blocked' | 'mismatch' | 'approval_required';
+    status: 'ok' | 'wrong' | 'decoy' | 'pending' | 'blocked' | 'mismatch' | 'approval_required' | 'face_required';
     token?: string;
     attempts?: number;
     attemptsLeft?: number;
     error?: string;
     deviceId?: string;
-  }>('/security/login', { username, password, backup }, { allowStatus: [401, 403], includeSession: false });
+  }>('/security/login', { username, password, backup, faceToken }, { allowStatus: [401, 403], includeSession: false });
   if (data.ok && data.token) saveSecuritySession(data.token);
   return data;
 }

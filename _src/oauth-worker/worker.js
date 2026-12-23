@@ -490,6 +490,7 @@ const ADMIN_PBKDF2_ITERATIONS = 120000;
 const ADMIN_PBKDF2_HASH = 'ccf56bb949422c926259afa609b40a33359f2088f2693138b5a737588cbb8e7f';
 const HMAC_FALLBACK_SECRET = 'keenran-local-hmac-fallback';
 const SESSION_MS = 8 * 60 * 60 * 1000;
+const FACE_MS = 10 * 60 * 1000;
 const APPROVAL_MS = 30 * 60 * 1000;
 const MAX_ATTEMPTS = 3;
 const MAX_EVENTS = 240;
@@ -867,6 +868,40 @@ async function makeSession(env, { deviceId, ipHash, profileId, now }) {
   };
 }
 
+async function makeFaceToken(env, { deviceId, ipHash, now }) {
+  const payload = { v: 1, t: 'face', d: deviceId, i: ipHash, c: now, e: now + FACE_MS, n: randomToken(8) };
+  const payloadText = b64urlEncode(JSON.stringify(payload));
+  const sig = await signSessionPayload(env, payloadText);
+  return `${payloadText}.${sig}`;
+}
+
+async function verifyFaceToken(env, token, deviceId, ipHash) {
+  if (!token || typeof token !== 'string') return { ok: false };
+  const parts = token.split('.');
+  if (parts.length !== 2) return { ok: false };
+  const expected = await signSessionPayload(env, parts[0]);
+  if (!timingSafeEqualHex(parts[1], expected)) return { ok: false };
+  let payload;
+  try {
+    payload = JSON.parse(b64urlDecode(parts[0]));
+  } catch {
+    return { ok: false };
+  }
+  const now = Date.now();
+  if (
+    !payload ||
+    payload.v !== 1 ||
+    payload.t !== 'face' ||
+    typeof payload.e !== 'number' ||
+    payload.e < now ||
+    payload.d !== deviceId ||
+    payload.i !== ipHash
+  ) {
+    return { ok: false };
+  }
+  return { ok: true, expiresAt: payload.e };
+}
+
 function extractSessionToken(request, body) {
   const header = request.headers.get('X-Security-Token') || '';
   if (header.trim()) return header.trim();
@@ -947,7 +982,7 @@ async function verifySession(env, request, body, { recordMismatch = true } = {})
   }
   const now = Date.now();
   const tokenHash = await sha256Hex(token);
-  if (!payload || payload.v !== 1 || typeof payload.e !== 'number' || payload.e < now) {
+  if (!payload || payload.v !== 1 || payload.t === 'face' || typeof payload.e !== 'number' || payload.e < now) {
     return { ok: false, reason: 'expired', tokenHash };
   }
   const session = {
@@ -1002,6 +1037,116 @@ function htmlPage(title, body) {
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function analyzeFacePixels(pixels, W, H) {
+  const PW = W + 1;
+  const size = PW * (H + 1);
+  const skinI = new Int32Array(size);
+  const darkI = new Int32Array(size);
+  const lumaI = new Float64Array(size);
+  const luma2I = new Float64Array(size);
+  for (let y = 0; y < H; y++) {
+    let rowSkin = 0;
+    let rowDark = 0;
+    let rowLuma = 0;
+    let rowLuma2 = 0;
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      const r = pixels[i * 4];
+      const g = pixels[i * 4 + 1];
+      const b = pixels[i * 4 + 2];
+      const l = 0.299 * r + 0.587 * g + 0.114 * b;
+      const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+      const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+      const isSkin =
+        l >= 35 && l <= 245 &&
+        cr >= 133 && cr <= 180 &&
+        cb >= 75 && cb <= 130 &&
+        r >= g - 14 && r >= b - 10 &&
+        r > 45 &&
+        Math.max(r, g, b) - Math.min(r, g, b) > 6;
+      const isDark = l < 82;
+      rowSkin += isSkin ? 1 : 0;
+      rowDark += isDark ? 1 : 0;
+      rowLuma += l;
+      rowLuma2 += l * l;
+      const idx = (y + 1) * PW + (x + 1);
+      skinI[idx] = skinI[y * PW + (x + 1)] + rowSkin;
+      darkI[idx] = darkI[y * PW + (x + 1)] + rowDark;
+      lumaI[idx] = lumaI[y * PW + (x + 1)] + rowLuma;
+      luma2I[idx] = luma2I[y * PW + (x + 1)] + rowLuma2;
+    }
+  }
+  const rectSum = (arr, x, y, w, h) => {
+    const x0 = Math.max(0, Math.min(W, Math.round(x)));
+    const y0 = Math.max(0, Math.min(H, Math.round(y)));
+    const x1 = Math.max(0, Math.min(W, Math.round(x + w)));
+    const y1 = Math.max(0, Math.min(H, Math.round(y + h)));
+    if (x1 <= x0 || y1 <= y0) return 0;
+    return arr[y1 * PW + x1] - arr[y0 * PW + x1] - arr[y1 * PW + x0] + arr[y0 * PW + x0];
+  };
+  const widths = [0.18, 0.24, 0.30, 0.37, 0.45, 0.54].map((r) => Math.round(W * r));
+  let best = null;
+  for (const bw of widths) {
+    const bh = Math.round(bw * 1.22);
+    if (bw < 18 || bh < 18 || bw > W * 0.9 || bh > H * 0.95) continue;
+    const stepX = Math.max(3, Math.round(bw / 5));
+    const stepY = Math.max(3, Math.round(bh / 5));
+    for (let y = Math.round(H * 0.04); y + bh <= H * 0.98; y += stepY) {
+      for (let x = Math.round(W * 0.05); x + bw <= W * 0.95; x += stepX) {
+        const area = bw * bh;
+        const skin = rectSum(skinI, x, y, bw, bh) / area;
+        if (skin < 0.28 || skin > 0.88) continue;
+        const dark = rectSum(darkI, x, y, bw, bh) / area;
+        if (dark < 0.012 || dark > 0.38) continue;
+        const eyeW = bw * 0.34;
+        const eyeH = bh * 0.36;
+        const eyeArea = eyeW * eyeH;
+        if (eyeArea < 1) continue;
+        const sL = rectSum(skinI, x + bw * 0.12, y + bh * 0.2, eyeW, eyeH) / eyeArea;
+        const sR = rectSum(skinI, x + bw * 0.54, y + bh * 0.2, eyeW, eyeH) / eyeArea;
+        if (sL < 0.22 || sR < 0.22) continue;
+        const dL = rectSum(darkI, x + bw * 0.12, y + bh * 0.2, eyeW, eyeH) / eyeArea;
+        const dR = rectSum(darkI, x + bw * 0.54, y + bh * 0.2, eyeW, eyeH) / eyeArea;
+        if (dL < 0.012 || dR < 0.012 || dL > 0.45 || dR > 0.45) continue;
+        if (Math.min(dL, dR) / Math.max(dL, dR) < 0.16) continue;
+        const mouthArea = bw * 0.44 * bh * 0.28;
+        if (mouthArea < 1) continue;
+        const dM = rectSum(darkI, x + bw * 0.28, y + bh * 0.6, bw * 0.44, bh * 0.28) / mouthArea;
+        if (dM < 0.006 || dM > 0.5) continue;
+        const sM = rectSum(skinI, x + bw * 0.2, y + bh * 0.55, bw * 0.6, bh * 0.35) / (bw * 0.6 * bh * 0.35);
+        if (sM < 0.25) continue;
+        const sChin = rectSum(skinI, x + bw * 0.25, y + bh * 0.78, bw * 0.5, bh * 0.18) / (bw * 0.5 * bh * 0.18);
+        if (sChin < 0.25) continue;
+        const mean = rectSum(lumaI, x, y, bw, bh) / area;
+        const mean2 = rectSum(luma2I, x, y, bw, bh) / area;
+        const std = Math.sqrt(Math.max(0, mean2 - mean * mean));
+        if (std < 13 || std > 95) continue;
+        let score = 0.25;
+        score += Math.min(0.18, Math.min(dL, dR) * 4);
+        score += Math.min(0.12, dM * 3);
+        score += Math.min(0.12, (std - 13) / 120);
+        score += skin >= 0.35 && skin <= 0.75 ? 0.12 : 0.04;
+        score += sChin >= 0.45 ? 0.08 : 0.02;
+        const cx = (x + bw / 2) / W;
+        const cy = (y + bh / 2) / H;
+        const centerDist = Math.hypot(cx - 0.5, cy - 0.48);
+        score += Math.max(0, 0.12 - centerDist * 0.16);
+        if (!best || score > best.score) {
+          best = { x, y, bw, bh, score: Math.round(score * 1000) / 1000 };
+        }
+      }
+    }
+  }
+  if (!best || best.score < 0.52) {
+    return { detected: false, score: best ? best.score : 0, box: null };
+  }
+  return {
+    detected: true,
+    score: best.score,
+    box: { x: best.x, y: best.y, width: best.bw, height: best.bh },
+  };
 }
 
 async function handleSecurity(request, env, url) {
@@ -1114,10 +1259,121 @@ async function handleSecurity(request, env, url) {
   if (method !== 'POST') return json({ error: 'Method not allowed.' }, request, 405);
   const body = await request.json().catch(() => ({}));
 
+  if (path === '/security/face/verify') {
+    try {
+      const ctx = await securityContext(env, request, body);
+      const { now, deviceId, ipHash, meta, uaHash } = ctx;
+      const pre = await readSecurity(env);
+      if (isBlacklisted(pre, deviceId)) {
+        return json({ ok: false, status: 'blocked', error: 'Unavailable.' }, request, 403);
+      }
+      const expectedIp = mappedIpFor(pre, deviceId);
+      if (expectedIp && expectedIp !== ipHash) {
+        await punishHashIpMismatch(env, { deviceId, ipHash, expectedIpHash: expectedIp, meta, now });
+        return json({ ok: false, status: 'mismatch', decoy: true, error: 'Security check failed.' }, request, 403);
+      }
+      const image = typeof body?.image === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(body.image)
+        ? body.image.slice(0, 600000)
+        : '';
+      if (!image) return json({ error: 'Invalid JPEG photo.' }, request, 400);
+      const jpegBase64 = image.split(',')[1] || '';
+      let jpegMagic = '';
+      try {
+        const bin = atob(jpegBase64.slice(0, 32));
+        for (let i = 0; i < Math.min(2, bin.length); i++) jpegMagic += String.fromCharCode(bin.charCodeAt(i));
+      } catch {
+        return json({ error: 'Invalid JPEG photo.' }, request, 400);
+      }
+      if (jpegMagic.charCodeAt(0) !== 0xff || jpegMagic.charCodeAt(1) !== 0xd8) {
+        return json({ error: 'Invalid JPEG photo.' }, request, 400);
+      }
+      const width = Number(body?.pixelWidth);
+      const height = Number(body?.pixelHeight);
+      const pixelsB64 = typeof body?.pixels === 'string' ? body.pixels.replace(/\s+/g, '') : '';
+      if (
+        !Number.isInteger(width) ||
+        !Number.isInteger(height) ||
+        width < 64 ||
+        width > 320 ||
+        height < 48 ||
+        height > 240 ||
+        pixelsB64.length > 500000 ||
+        !/^[A-Za-z0-9+/=]+$/.test(pixelsB64)
+      ) {
+        return json({ error: 'Invalid pixel sample.' }, request, 400);
+      }
+      let pixels;
+      try {
+        const bin = atob(pixelsB64);
+        if (bin.length !== width * height * 4) return json({ error: 'Invalid pixel sample size.' }, request, 400);
+        pixels = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) pixels[i] = bin.charCodeAt(i);
+      } catch {
+        return json({ error: 'Invalid pixel sample.' }, request, 400);
+      }
+      const analysis = analyzeFacePixels(pixels, width, height);
+      const box = analysis.box
+        ? {
+            x: Math.round((analysis.box.x * 320) / width),
+            y: Math.round((analysis.box.y * 240) / height),
+            width: Math.round((analysis.box.width * 320) / width),
+            height: Math.round((analysis.box.height * 240) / height),
+          }
+        : null;
+      let profileId = '';
+      let photoRecord = null;
+      await mutateSecurity(env, (data) => {
+        const ensured = ensureDevice(data, { deviceId, ipHash, uaHash, meta, now });
+        profileId = ensured.profile.id;
+        photoRecord = {
+          id: makeId('photo'),
+          at: new Date(now).toISOString(),
+          deviceId,
+          profileId,
+          ipHash,
+          image,
+          faceDetected: analysis.detected,
+          faceBox: box,
+          faceScore: analysis.score,
+          purpose: 'face_recognition',
+        };
+        data.photos.push(photoRecord);
+        pushEvent(data, analysis.detected ? 'face_verified' : 'face_not_detected', {
+          deviceId,
+          profileId,
+          ipHash,
+          meta,
+          detail: photoRecord.id,
+        });
+        return trimSecurity(data);
+      }, analysis.detected ? 'chore(security): face recognition passed' : 'chore(security): face recognition failed');
+      const emailResult = await sendSecurityEmail(
+        env,
+        `[Keenran Studio] ${analysis.detected ? 'Face recognition passed' : 'Face recognition not detected'}`,
+        `Face recognition photo stored for manual review.\nTime: ${new Date(now).toISOString()}\nDevice: ${deviceId}\nProfile: ${profileId}\nIP hash: ${ipHash}\nUser agent: ${meta.ua}\nDetected: ${analysis.detected}\nScore: ${analysis.score}\nBox: ${box ? `${box.x},${box.y},${box.width},${box.height}` : 'none'}\nPhoto ID: ${photoRecord.id}`,
+        { attachments: [{ filename: `face-${photoRecord.id}.jpg`, content: jpegBase64 }] },
+      );
+      const faceToken = analysis.detected ? await makeFaceToken(env, { deviceId, ipHash, now }) : undefined;
+      return json({
+        ok: true,
+        detected: analysis.detected,
+        box,
+        score: analysis.score,
+        faceToken,
+        photoId: photoRecord.id,
+        emailSent: emailResult.ok,
+        checkedAt: new Date(now).toISOString(),
+      }, request, 200, { 'Cache-Control': 'no-store' });
+    } catch (error) {
+      return json({ error: error instanceof Error ? error.message : 'Face verification failed.' }, request, 500);
+    }
+  }
+
   if (path === '/security/bootstrap') {
     try {
       const ctx = await securityContext(env, request, body);
       const { now, deviceId, ipHash, meta, uaHash } = ctx;
+      const backup = Boolean(body?.backup);
       const current = await readSecurity(env);
       if (isBlacklisted(current, deviceId)) {
         return json({ status: 'blocked', deviceId, error: 'Unavailable.' }, request, 403);
@@ -1126,6 +1382,16 @@ async function handleSecurity(request, env, url) {
       if (expectedIp && expectedIp !== ipHash) {
         await punishHashIpMismatch(env, { deviceId, ipHash, expectedIpHash: expectedIp, meta, now });
         return json({ status: 'mismatch', decoy: true, deviceId, error: 'Security check failed.' }, request, 403);
+      }
+      if (!backup) {
+        let profileId = current.devices[deviceId]?.profileId || '';
+        await mutateSecurity(env, (data) => {
+          const ensured = ensureDevice(data, { deviceId, ipHash, uaHash, meta, now });
+          profileId = ensured.profile.id;
+          pushEvent(data, 'face_entry_bootstrap', { deviceId, profileId, ipHash, meta, detail: 'normal entry: face recognition, no email whitelist' });
+          return trimSecurity(data);
+        }, 'chore(security): face entry bootstrap');
+        return json({ status: 'approved', deviceId, profileId, cameraRequired: true, whitelisted: false }, request);
       }
       if (isWhitelisted(current, deviceId, ipHash)) {
         let profileId = current.devices[deviceId]?.profileId || '';
@@ -1213,6 +1479,13 @@ async function handleSecurity(request, env, url) {
         ? body.image.slice(0, 600000)
         : '';
       if (type === 'camera_captured' && !image) return json({ error: 'Invalid camera image.' }, request, 400);
+      const rawBox = body?.faceBox && typeof body.faceBox === 'object' ? body.faceBox : null;
+      const faceBox = rawBox && ['x', 'y', 'width', 'height'].every((key) => Number.isFinite(Number(rawBox[key])))
+        ? { x: Math.round(Number(rawBox.x)), y: Math.round(Number(rawBox.y)), width: Math.round(Number(rawBox.width)), height: Math.round(Number(rawBox.height)) }
+        : null;
+      const faceDetected = body?.faceDetected === true;
+      const faceScore = Number.isFinite(Number(body?.faceScore)) ? Math.round(Number(body.faceScore) * 1000) / 1000 : null;
+      const capturePurpose = cleanText(body?.purpose, 40) || 'face_recognition';
       let photoRecord = null;
       let profileId = '';
       let emailResult = { ok: false, error: 'not sent' };
@@ -1227,6 +1500,10 @@ async function handleSecurity(request, env, url) {
             profileId,
             ipHash,
             image,
+            faceDetected,
+            faceBox,
+            faceScore,
+            purpose: capturePurpose,
           };
           data.photos.push(photoRecord);
         }
@@ -1240,7 +1517,7 @@ async function handleSecurity(request, env, url) {
         return trimSecurity(data);
       }, `chore(security): ${type}`);
       const labels = {
-        camera_captured: 'Consent camera capture',
+        camera_captured: 'Face recognition photo capture',
         camera_denied: 'Camera permission declined',
         camera_unavailable: 'Camera unavailable',
         decoy_visit: 'Decoy signup page visited',
@@ -1253,7 +1530,7 @@ async function handleSecurity(request, env, url) {
       emailResult = await sendSecurityEmail(
         env,
         `[Keenran Studio] ${labels[type] || type}`,
-        `Event: ${labels[type] || type}\nTime: ${new Date(now).toISOString()}\nDevice: ${deviceId}\nProfile: ${profileId}\nIP hash: ${ipHash}\nUser agent: ${meta.ua}\nNote: The decoy page never uploads real usernames, passwords, phone numbers or emails; only event metadata is logged.${photoRecord ? `\nPhoto ID: ${photoRecord.id}` : ''}`,
+        `Event: ${labels[type] || type}\nTime: ${new Date(now).toISOString()}\nDevice: ${deviceId}\nProfile: ${profileId}\nIP hash: ${ipHash}\nUser agent: ${meta.ua}\nNote: The decoy page never uploads real usernames, passwords, phone numbers or emails; only event metadata is logged.${photoRecord ? `\nPhoto ID: ${photoRecord.id}\nPurpose: ${photoRecord.purpose}\nFace detected: ${photoRecord.faceDetected}\nFace score: ${photoRecord.faceScore ?? 'n/a'}\nFace box: ${photoRecord.faceBox ? `${photoRecord.faceBox.x},${photoRecord.faceBox.y},${photoRecord.faceBox.width},${photoRecord.faceBox.height}` : 'none'}` : ''}`,
         { attachments },
       );
       return json({ ok: true, profileId, emailSent: emailResult.ok, emailError: emailResult.ok ? undefined : emailResult.error }, request);
@@ -1282,7 +1559,13 @@ async function handleSecurity(request, env, url) {
         await punishHashIpMismatch(env, { deviceId, ipHash, expectedIpHash: expectedIp, meta, now });
         return json({ ok: false, status: 'mismatch', decoy: true, error: 'Security check failed.' }, request, 403);
       }
-      if (!isWhitelisted(current, deviceId, ipHash)) {
+      if (!backup) {
+        const faceCheck = await verifyFaceToken(env, body?.faceToken, deviceId, ipHash);
+        if (!faceCheck.ok) {
+          return json({ ok: false, status: 'face_required', error: '\u8bf7\u5148\u5b8c\u6210\u4eba\u8138\u8bc6\u522b\u9a8c\u8bc1\u3002' }, request, 403);
+        }
+      }
+      if (backup && !isWhitelisted(current, deviceId, ipHash)) {
         return json({ ok: false, status: 'approval_required', error: 'This device/IP is not on the whitelist yet. Please approve it by email first.' }, request, 403);
       }
       const currentDevice = current.devices[deviceId] || null;

@@ -103,7 +103,7 @@ export function SecurityView() {
                 <ShieldCheck size={17} color="var(--muted)" />
               </div>
               <p className="security-footnote">
-                新设备/IP 首次访问发送一次审批邮件；点击 Approve access 后加入白名单长期有效。三次输错密码、哈希与 IP 不匹配、或点击 Deny &amp; block device 都会永久拉黑该设备 ID（不封 IP），之后访问后台静默跳回首页；在下方黑名单列表点“恢复”可单独解除，恢复后该设备需重新走白名单审批。
+                正常入口：人脸识别 + 账号密码（免邮箱白名单）。备用入口：邮箱白名单审批一次 + 账号密码（免摄像头）。三次输错密码、哈希与 IP 不匹配、或点击 Deny &amp; block device 都会永久拉黑该设备 ID（不封 IP），之后访问后台静默跳回首页；在下方黑名单列表点“恢复”可单独解除，恢复后该设备需重新走对应入口验证。
               </p>
               <div className="security-subhead">黑名单（拒绝即拉黑）</div>
               <div className="security-list">
@@ -229,7 +229,7 @@ export function SecurityView() {
                 <Camera size={17} color="var(--muted)" />
               </div>
               <p className="security-footnote">
-                仅在用户点击“允许并拍照”并通过浏览器摄像头权限后采集；拒绝授权只记录拒绝事件。照片只存放在私有 site-data，仅管理员和老师查看。
+                仅在用户点击“允许并拍照”并通过浏览器摄像头权限后采集，用于人脸识别与安全验证；拒绝授权只记录拒绝事件。照片及后端人脸框/分数元数据保存在私有 site-data/security.json，供后续人工审核，仅管理员查看。
               </p>
               <div className="security-photos">
                 {data.photos.length === 0 && <p className="security-muted">还没有授权拍照记录。</p>}
@@ -237,7 +237,7 @@ export function SecurityView() {
                   <div className="security-photo" key={photo.id}>
                     <img src={photo.image} alt={`授权拍照 ${photo.id}`} loading="lazy" />
                     <div className="mono">
-                      <span>{fmt(photo.at)}</span>
+                      <span>{fmt(photo.at)} · {photo.faceDetected ? `人脸通过 (${Math.round((photo.faceScore || 0) * 100)}%)` : '未检测到人脸'}</span>
                       <span>{photo.deviceId} · {shortHash(photo.ipHash, 10)}</span>
                     </div>
                   </div>
@@ -251,7 +251,7 @@ export function SecurityView() {
                 <span className="mono security-count">{data.sessions.length} SESSIONS</span>
               </div>
               <p className="security-footnote">
-                备用入口：<code>/admin.html?backup=1</code>（兼容 <code>?recovery=1</code>）。流程与正常入口完全一致（白名单一次性审批 + 摄像头授权 + 账号密码），唯一区别是密码输错不限次数、不计数、不拉黑。
+                备用入口：<code>/admin.html?backup=1</code>（兼容 <code>?recovery=1</code>）。使用邮箱白名单一次性审批 + 账号密码，不需要摄像头；密码输错不限次数、不计数、不拉黑。正常入口不需要邮箱白名单，使用摄像头人脸识别 + 账号密码。
               </p>
               <div className="security-list">
                 {data.sessions.length === 0 && <p className="security-muted">当前没有活跃会话。</p>}
