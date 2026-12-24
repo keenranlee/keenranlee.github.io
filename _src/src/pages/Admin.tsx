@@ -21,13 +21,9 @@ async function backendUrl() {
   return 'https://keenran-api.pages.dev';
 }
 
-async function redirectToLogin(backup: boolean, decoy = false) {
+async function redirectToLogin(decoy = false) {
   const base = await backendUrl();
-  const params = new URLSearchParams();
-  if (backup) params.set('backup', '1');
-  if (decoy) params.set('decoy', '1');
-  const query = params.toString();
-  window.location.replace(`${base}/login${query ? `?${query}` : ''}`);
+  window.location.replace(`${base}/login${decoy ? '?decoy=1' : ''}`);
 }
 
 export function AdminPage() {
@@ -41,15 +37,12 @@ export function AdminPage() {
   useEffect(() => {
     let cancelled = false;
     let timer = 0;
-    const backupParam =
-      new URLSearchParams(window.location.search).get('backup') === '1' ||
-      new URLSearchParams(window.location.search).get('recovery') === '1';
 
     const verify = async (initial: boolean) => {
       if (!getSecuritySession()) {
         clearSecuritySession();
         endSession();
-        await redirectToLogin(backupParam, false);
+        await redirectToLogin(false);
         return;
       }
       try {
@@ -67,14 +60,14 @@ export function AdminPage() {
         endSession();
         if (initial) setAuthed(false);
         if (result.reason === 'mismatch') {
-          await redirectToLogin(backupParam, true);
+          await redirectToLogin(true);
           return;
         }
         if (result.reason === 'blocked') {
           window.location.replace('/');
           return;
         }
-        await redirectToLogin(backupParam, false);
+        await redirectToLogin(false);
       } catch {
         // Network blips should not immediately log the owner out; keep Studio mounted.
         if (!hasSession()) beginSession();
@@ -93,7 +86,7 @@ export function AdminPage() {
         saveSecuritySession(hashToken);
         if (hashDevice) setDeviceId(hashDevice);
         try {
-          window.history.replaceState(null, '', `${window.location.pathname}${backupParam ? '?backup=1' : ''}`);
+          window.history.replaceState(null, '', window.location.pathname);
         } catch {
           // ignore
         }
@@ -130,7 +123,7 @@ export function AdminPage() {
           clearSecuritySession();
           endSession();
           setAuthed(false);
-          void redirectToLogin(false, false);
+          void redirectToLogin(false);
         }}
       />
     </div>

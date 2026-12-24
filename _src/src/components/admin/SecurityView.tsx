@@ -65,7 +65,7 @@ export function SecurityView() {
       <AdminPageHead
         eyebrow="Security / safe demo archive"
         title="Who came in, and how."
-        subtitle="新设备/IP 首次访问邮件审批（同意一次加入白名单，以后免审批）、拒绝即拉黑、设备/IP 哈希档案、授权摄像头记录与备用入口日志。只保存元数据与哈希，不保存明文密码；诱饵页不收集真实资料。"
+        subtitle="新设备首次访问邮件确认（同意一次后免再次确认）、拒绝即拉黑、设备/IP 哈希档案与授权摄像头记录。只保存元数据与哈希，不保存明文密码；诱饵页不收集真实资料。"
         actions={
           <button type="button" className="admin-btn admin-btn--primary" onClick={() => void load()} disabled={loading}>
             {loading ? <LoaderCircle size={14} className="spin" /> : <RefreshCw size={14} />}
@@ -87,7 +87,7 @@ export function SecurityView() {
       {data && (
         <>
           <div className="security-stats">
-            <div className="security-stat"><span>白名单</span><strong>{data.whitelist.length}</strong></div>
+            <div className="security-stat"><span>已授权</span><strong>{data.whitelist.length}</strong></div>
             <div className="security-stat"><span>黑名单</span><strong>{blacklist.length}</strong></div>
             <div className="security-stat"><span>待审批</span><strong>{pendingApprovals.length}</strong></div>
             <div className="security-stat"><span>设备</span><strong>{data.devices.length}</strong></div>
@@ -103,7 +103,7 @@ export function SecurityView() {
                 <ShieldCheck size={17} color="var(--muted)" />
               </div>
               <p className="security-footnote">
-                正常入口：人脸识别 + 账号密码（免邮箱白名单）。备用入口：邮箱白名单审批一次 + 账号密码（免摄像头）。三次输错密码、哈希与 IP 不匹配、或点击 Deny &amp; block device 都会永久拉黑该设备 ID（不封 IP），之后访问后台静默跳回首页；在下方黑名单列表点“恢复”可单独解除，恢复后该设备需重新走对应入口验证。
+                后台访问结合设备校验与账号密码。连续三次输错密码、哈希与 IP 不匹配、或点击 Deny &amp; block device 都会永久拉黑该设备 ID（不封 IP），之后访问后台静默跳回首页；在下方黑名单列表点“恢复”可单独解除，恢复后需重新验证。
               </p>
               <div className="security-subhead">黑名单（拒绝即拉黑）</div>
               <div className="security-list">
@@ -133,13 +133,13 @@ export function SecurityView() {
                   <div className="security-row" key={item.id}>
                     <span className={`security-pill is-${item.status}`}>{STATUS_LABEL[item.status] || item.status}</span>
                     <div className="security-row__main">
-                      <strong>{item.purpose === 'recovery' ? '恢复入口' : '后台访问'} · {item.deviceId}</strong>
+                      <strong>后台访问 · {item.deviceId}</strong>
                       <span className="mono">IP {shortHash(item.ipHash, 16)} · {fmt(item.createdAt)}</span>
                     </div>
                   </div>
                 ))}
               </div>
-              <div className="security-subhead">白名单（同意一次，永久免审批）</div>
+              <div className="security-subhead">已授权设备（同意一次，永久免再次确认）</div>
               <div className="security-list">
                 {data.whitelist.length === 0 && <p className="security-muted">暂无。</p>}
                 {[...data.whitelist].reverse().map((item, index) => (
@@ -229,7 +229,7 @@ export function SecurityView() {
                 <Camera size={17} color="var(--muted)" />
               </div>
               <p className="security-footnote">
-                仅在用户点击“允许并拍照”并通过浏览器摄像头权限后采集，用于人脸识别与安全验证；拒绝授权只记录拒绝事件。照片及后端人脸框/分数元数据保存在私有 site-data/security.json，供后续人工审核，仅管理员查看。
+                仅在用户点击“允许并拍照”并通过浏览器摄像头权限后采集，用于人脸识别与安全验证；拒绝授权只记录拒绝事件。照片及后端人脸框/分数元数据保存在私有 site-data/security.json，供人脸审核，仅管理员查看。
               </p>
               <div className="security-photos">
                 {data.photos.length === 0 && <p className="security-muted">还没有授权拍照记录。</p>}
@@ -247,12 +247,9 @@ export function SecurityView() {
 
             <section className="admin-card security-card">
               <div className="admin-card__head">
-                <div><span className="eyebrow eyebrow--small">SESSION / ACCESS</span><h2>当前会话与备用入口</h2></div>
+                <div><span className="eyebrow eyebrow--small">SESSION / ACCESS</span><h2>当前会话</h2></div>
                 <span className="mono security-count">{data.sessions.length} SESSIONS</span>
               </div>
-              <p className="security-footnote">
-                备用入口：<code>/admin.html?backup=1</code>（兼容 <code>?recovery=1</code>）。使用邮箱白名单一次性审批 + 账号密码，不需要摄像头；密码输错不限次数、不计数、不拉黑。正常入口不需要邮箱白名单，使用摄像头人脸识别 + 账号密码。
-              </p>
               <div className="security-list">
                 {data.sessions.length === 0 && <p className="security-muted">当前没有活跃会话。</p>}
                 {[...data.sessions].reverse().map((item, index) => (

@@ -67,7 +67,6 @@ export interface SecurityOverview {
   profiles: Array<{ id: string; createdAt: string; updatedAt: string; deviceIds: string[]; ipHashes: string[]; uaHashes: string[]; signals?: Record<string, string> }>;
   attempts: Array<{ id: string; at: string; deviceId: string; profileId: string; ipHash: string; username: string; success: boolean; reason: string }>;
   events: SecurityEvent[];
-  recovery?: Array<{ id: string; at: string; deviceId: string; profileId: string; ipHash: string; success: boolean }>;
   photos: SecurityPhoto[];
   sessions: Array<{ deviceId: string; profileId: string; createdAt: number; expiresAt: number }>;
 }
@@ -203,75 +202,6 @@ async function securityRequest<T>(
     throw new SecurityApiError(String(data.error || `安全后端返回 ${response.status}`), response.status, data);
   }
   return data as T;
-}
-
-export interface BootstrapSecurityResult {
-  status: 'approved' | 'pending' | 'blocked' | 'mismatch';
-  deviceId: string;
-  profileId: string;
-  whitelisted?: boolean;
-  requestId?: string;
-  emailSent?: boolean;
-  emailError?: string;
-  error?: string;
-}
-
-export function bootstrapSecurity(purpose: 'admin' | 'recovery' = 'admin', backup = false) {
-  return securityRequest<BootstrapSecurityResult>(
-    '/security/bootstrap',
-    { purpose, backup },
-    { includeSession: false, allowStatus: [403] },
-  );
-}
-
-export function securityEvent(type: string, extra: Record<string, unknown> = {}) {
-  return securityRequest<{ ok: boolean; profileId?: string; emailSent?: boolean; emailError?: string }>(
-    '/security/event',
-    { type, ...extra },
-    { includeSession: false, allowStatus: [403] },
-  );
-}
-
-export interface FaceBox {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-export interface FaceVerifyResult {
-  ok: boolean;
-  detected: boolean;
-  box?: FaceBox | null;
-  score?: number;
-  faceToken?: string;
-  photoId?: string;
-  emailSent?: boolean;
-  checkedAt?: string;
-  status?: 'blocked' | 'mismatch';
-  error?: string;
-}
-
-export function verifyFace(input: { image: string; pixels: string; pixelWidth: number; pixelHeight: number }) {
-  return securityRequest<FaceVerifyResult>(
-    '/security/face/verify',
-    input,
-    { includeSession: false, allowStatus: [400, 403] },
-  );
-}
-
-export async function loginSecurity(username: string, password: string, backup = false, faceToken = '') {
-  const data = await securityRequest<{
-    ok: boolean;
-    status: 'ok' | 'wrong' | 'decoy' | 'pending' | 'blocked' | 'mismatch' | 'approval_required' | 'face_required';
-    token?: string;
-    attempts?: number;
-    attemptsLeft?: number;
-    error?: string;
-    deviceId?: string;
-  }>('/security/login', { username, password, backup, faceToken }, { allowStatus: [401, 403], includeSession: false });
-  if (data.ok && data.token) saveSecuritySession(data.token);
-  return data;
 }
 
 export function checkSecuritySession() {

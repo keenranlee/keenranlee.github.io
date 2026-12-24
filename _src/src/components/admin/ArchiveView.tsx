@@ -91,9 +91,9 @@ export function ArchiveView() {
   return (
     <div className="admin-view archive-view">
       <AdminPageHead
-        eyebrow="Archive / manual face review"
+        eyebrow="Archive / face review"
         title="User archive."
-        subtitle="按 IP 建立访客档案：查看该 IP 输入过的用户名（去重）和拍到的全部照片，并可拉黑设备或拒绝待审批的白名单申请。档案保存在私有 site-data/archive/ 下。"
+        subtitle="按 IP 建立访客档案：查看该 IP 输入过的用户名（去重）和拍到的全部照片，并可拉黑设备或拒绝待确认的访问申请。档案保存在私有 site-data/archive/ 下。"
         actions={
           <button type="button" className="admin-btn admin-btn--primary" onClick={() => void load()} disabled={loading}>
             {loading ? <LoaderCircle size={14} className="spin" /> : <RefreshCw size={14} />}
@@ -148,9 +148,9 @@ export function ArchiveView() {
                     <td>
                       <div className="archive-status">
                         {profile.blacklisted && <span className="security-pill is-denied">黑名单</span>}
-                        {profile.whitelisted && <span className="security-pill is-approved">白名单</span>}
-                        {!profile.whitelisted && profile.pending && <span className="security-pill is-pending">待审批</span>}
-                        {!profile.blacklisted && !profile.whitelisted && !profile.pending && <span className="security-pill">未加入白名单</span>}
+                        {profile.whitelisted && <span className="security-pill is-approved">已授权</span>}
+                        {!profile.whitelisted && profile.pending && <span className="security-pill is-pending">待确认</span>}
+                        {!profile.blacklisted && !profile.whitelisted && !profile.pending && <span className="security-pill">未授权</span>}
                       </div>
                     </td>
                     <td>
@@ -187,7 +187,7 @@ export function ArchiveView() {
             </table>
           </div>
           <p className="security-footnote">
-            拉黑会永久屏蔽该档案下所有设备 ID（不封 IP），之后访问后台静默跳回首页；“拒绝”只拒绝当前待审批的白名单申请，不拉黑。
+            拉黑会永久屏蔽该档案下所有设备 ID（不封 IP），之后访问后台静默跳回首页；“拒绝”只拒绝当前待确认的访问申请，不拉黑。
           </p>
         </div>
       )}
