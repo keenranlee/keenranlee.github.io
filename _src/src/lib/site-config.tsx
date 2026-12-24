@@ -15,8 +15,13 @@ import { getSiteConfigData } from '@/lib/backend';
 
 export interface MusicPlaylistConfig {
   id: string;
+  url: string;
   name: string;
   note: string;
+  visible: boolean;
+  cover?: string;
+  trackCount?: number;
+  creator?: string;
 }
 
 export interface MusicConfig {
@@ -142,16 +147,31 @@ export function normalizeSiteConfig(input: unknown): SiteConfig {
     visible[id] = rawToys.visible?.[id] !== false;
   }
 
-  const playlists = Array.isArray(music.playlists)
+  const playlists: MusicPlaylistConfig[] = Array.isArray(music.playlists)
     ? music.playlists
         .filter((item) => item && typeof item.id === 'string')
-        .map((item) => ({
-          id: String(item.id).trim(),
-          name: String(item.name ?? '').trim(),
-          note: String(item.note ?? '').trim(),
-        }))
+        .map((item) => {
+          const id = String(item.id).trim();
+          const playlist: MusicPlaylistConfig = {
+            id,
+            url:
+              typeof item.url === 'string' && item.url.trim()
+                ? item.url.trim()
+                : `https://music.163.com/#/playlist?id=${id}`,
+            name: String(item.name ?? '').trim() || `歌单 ${id}`,
+            note: String(item.note ?? '').trim(),
+            visible: item.visible !== false,
+          };
+          if (typeof item.cover === 'string' && item.cover.trim()) playlist.cover = item.cover.trim();
+          if (Number.isFinite(Number(item.trackCount)) && Number(item.trackCount) > 0) {
+            playlist.trackCount = Math.round(Number(item.trackCount));
+          }
+          if (typeof item.creator === 'string' && item.creator.trim()) playlist.creator = item.creator.trim();
+          return playlist;
+        })
         .filter((item) => item.id)
     : [];
+  const visiblePlaylists = playlists.filter((item) => item.visible !== false);
 
   return {
     version: typeof raw.version === 'number' ? raw.version : defaults.version,
@@ -165,9 +185,9 @@ export function normalizeSiteConfig(input: unknown): SiteConfig {
       apiUrl: typeof music.apiUrl === 'string' ? music.apiUrl.trim() : defaults.music.apiUrl,
       apiToken: typeof music.apiToken === 'string' ? music.apiToken.trim() : defaults.music.apiToken,
       activePlaylistId:
-        typeof music.activePlaylistId === 'string' && playlists.some((item) => item.id === music.activePlaylistId)
+        typeof music.activePlaylistId === 'string' && visiblePlaylists.some((item) => item.id === music.activePlaylistId)
           ? music.activePlaylistId
-          : playlists[0]?.id ?? '',
+          : visiblePlaylists[0]?.id ?? '',
       playlists,
     },
     toys: {

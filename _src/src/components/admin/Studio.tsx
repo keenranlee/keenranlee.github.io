@@ -9,6 +9,8 @@ import { SettingsView } from '@/components/admin/SettingsView';
 import { SecurityView } from '@/components/admin/SecurityView';
 import { ArchiveView } from '@/components/admin/ArchiveView';
 import { InboxView } from '@/components/admin/InboxView';
+import { MailView } from '@/components/admin/MailView';
+import { TtsView } from '@/components/admin/TtsView';
 import { Editor } from '@/components/admin/Editor';
 import { ConfirmDialog } from '@/components/admin/AdminUI';
 import { ToastHost } from '@/components/Toast';
@@ -330,6 +332,14 @@ export function Studio({ onLogout }: StudioProps) {
 
     if (view === 'inbox') {
       return <InboxView />;
+    }
+
+    if (view === 'mail') {
+      return <MailView />;
+    }
+
+    if (view === 'tts') {
+      return <TtsView />;
     }
 
     if (view === 'settings') {

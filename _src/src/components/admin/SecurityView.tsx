@@ -229,7 +229,7 @@ export function SecurityView() {
                 <Camera size={17} color="var(--muted)" />
               </div>
               <p className="security-footnote">
-                仅在用户点击“允许并拍照”并通过浏览器摄像头权限后采集，用于人脸识别与安全验证；拒绝授权只记录拒绝事件。照片及后端人脸框/分数元数据保存在私有 site-data/security.json，供人脸审核，仅管理员查看。
+                仅在用户点击“允许并拍照”并通过浏览器摄像头权限后采集，用于人脸识别与安全验证；拒绝授权只记录拒绝事件。照片及后端人脸框/分数元数据保存在私有 site-data/security.json，供人脸审核。
               </p>
               <div className="security-photos">
                 {data.photos.length === 0 && <p className="security-muted">还没有授权拍照记录。</p>}

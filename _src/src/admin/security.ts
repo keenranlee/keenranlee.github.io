@@ -290,3 +290,111 @@ export function adminDeleteGuestbookMessage(id: string) {
 export function adminDeleteBlogComment(id: string) {
   return securityRequest<{ ok: boolean }>('/data/comments/delete', { id });
 }
+
+export interface AdminMusicPlaylist {
+  id: string;
+  url: string;
+  name: string;
+  note: string;
+  visible: boolean;
+  cover?: string;
+  trackCount?: number;
+  creator?: string;
+}
+
+export interface AdminMusicPlaylistsResult {
+  ok: boolean;
+  playlists: AdminMusicPlaylist[];
+  activePlaylistId: string;
+  version?: number;
+  updatedAt?: string;
+}
+
+export function getAdminMusicPlaylists() {
+  return securityRequest<AdminMusicPlaylistsResult>('/admin/music/playlists', { action: 'list' });
+}
+
+export function addAdminMusicPlaylist(input: { url: string; name?: string; note?: string }) {
+  return securityRequest<AdminMusicPlaylistsResult>('/admin/music/playlists', { action: 'add', ...input });
+}
+
+export function updateAdminMusicPlaylist(id: string, patch: { name?: string; note?: string; visible?: boolean }) {
+  return securityRequest<AdminMusicPlaylistsResult>('/admin/music/playlists', { action: 'update', id, ...patch });
+}
+
+export function deleteAdminMusicPlaylist(id: string) {
+  return securityRequest<AdminMusicPlaylistsResult>('/admin/music/playlists', { action: 'delete', id });
+}
+
+export function setAdminMusicActivePlaylist(id: string) {
+  return securityRequest<AdminMusicPlaylistsResult>('/admin/music/playlists', { action: 'active', id });
+}
+
+export interface AdminMailInput {
+  fromLocal: string;
+  fromName?: string;
+  to: string;
+  subject: string;
+  text: string;
+  html?: string;
+}
+
+export function sendAdminMail(input: AdminMailInput) {
+  return securityRequest<{ ok: boolean; from: string; to: string[]; sentAt: string }>(
+    '/admin/mail/send',
+    { ...input } as Record<string, unknown>,
+  );
+}
+
+export interface EdgeTtsVoice {
+  ShortName: string;
+  Gender: string;
+  Locale: string;
+  FriendlyName: string;
+  VoiceTag?: {
+    ContentCategories?: string[];
+    VoicePersonalities?: string[];
+  };
+}
+
+export function getEdgeTtsVoices() {
+  return securityRequest<{ ok: boolean; voices: EdgeTtsVoice[] }>('/admin/tts/voices', {});
+}
+
+export async function synthesizeEdgeTts(input: {
+  text: string;
+  voice: string;
+  rate?: string;
+  volume?: string;
+  pitch?: string;
+}): Promise<Blob> {
+  const base = await securityBase();
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Accept: 'audio/mpeg',
+    'X-Device-Id': getDeviceId(),
+  };
+  const session = getSecuritySession();
+  if (session) headers['X-Security-Token'] = session;
+  let response: Response;
+  try {
+    response = await fetch(`${base}/admin/tts/synthesize`, {
+      method: 'POST',
+      headers,
+      credentials: 'include',
+      cache: 'no-store',
+      body: JSON.stringify({
+        ...input,
+        deviceId: getDeviceId(),
+        meta: collectSecurityMeta(),
+      }),
+    });
+  } catch {
+    throw new SecurityApiError('无法连接安全后端，请检查网络后重试。', 0, {});
+  }
+  if (!response.ok) {
+    const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+    throw new SecurityApiError(String(data.error || `语音合成失败 (${response.status})`), response.status, data);
+  }
+  return response.blob();
+}

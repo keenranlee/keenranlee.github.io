@@ -5,7 +5,10 @@ import {
   ChevronUp,
   Download,
   ExternalLink,
+  Eye,
+  EyeOff,
   Link2,
+  LoaderCircle,
   Plus,
   QrCode,
   Radio,
@@ -21,10 +24,17 @@ import { DEFAULT_SITE_CONFIG, normalizeSiteConfig, socialLinksFromConfig } from 
 import { SOCIAL_ICON_OPTIONS, type SocialId, type SocialLink } from '@/data/socials';
 import { loadAdminSiteConfig, publishAdminSiteConfig } from '@/admin/site';
 import {
+  addAdminMusicPlaylist,
   createNeteaseQr,
+  deleteAdminMusicPlaylist,
+  getAdminMusicPlaylists,
   getNeteaseStatus,
   logoutNetease,
   pollNeteaseQr,
+  setAdminMusicActivePlaylist,
+  updateAdminMusicPlaylist,
+  type AdminMusicPlaylist,
+  type AdminMusicPlaylistsResult,
   type NeteaseStatus,
 } from '@/admin/security';
 import { downloadFile, utcDate } from '@/lib/utils';
@@ -48,6 +58,20 @@ function previewLink(item: SocialConfigItem): SocialLink {
   };
 }
 
+function playlistFromAdmin(item: AdminMusicPlaylist): MusicPlaylistConfig {
+  const playlist: MusicPlaylistConfig = {
+    id: item.id,
+    url: item.url,
+    name: item.name,
+    note: item.note || '',
+    visible: item.visible !== false,
+  };
+  if (item.cover) playlist.cover = item.cover;
+  if (typeof item.trackCount === 'number' && item.trackCount > 0) playlist.trackCount = item.trackCount;
+  if (item.creator) playlist.creator = item.creator;
+  return playlist;
+}
+
 interface SiteViewProps {
   tokenReady: boolean;
   onOpenSettings: () => void;
@@ -63,6 +87,8 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
   const [qrState, setQrState] = useState<'idle' | 'loading' | 'waiting' | 'scanned' | 'expired' | 'error'>('idle');
   const [qrImage, setQrImage] = useState('');
   const [qrError, setQrError] = useState('');
+  const [newPlaylistUrl, setNewPlaylistUrl] = useState('');
+  const [playlistBusy, setPlaylistBusy] = useState<string | null>(null);
   const qrKeyRef = useRef('');
   const qrPollRef = useRef<number | null>(null);
 
@@ -199,6 +225,18 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
     setError(null);
     try {
       const loaded = await loadAdminSiteConfig();
+      try {
+        const music = await getAdminMusicPlaylists();
+        loaded.music = {
+          ...loaded.music,
+          playlists: music.playlists.map(playlistFromAdmin),
+          activePlaylistId: music.activePlaylistId,
+        };
+        if (typeof music.version === 'number') loaded.version = music.version;
+        if (music.updatedAt) loaded.updatedAt = music.updatedAt;
+      } catch {
+        // Keep the site.json copy if the backend list is temporarily unavailable.
+      }
       setConfig(loaded);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'Could not load site settings.');
@@ -278,7 +316,20 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
     setConfig((current) => ({ ...current, music: { ...current.music, [field]: value } }));
   };
 
-  const updatePlaylist = (index: number, field: keyof MusicPlaylistConfig, value: string) => {
+  const applyMusicResult = (result: AdminMusicPlaylistsResult) => {
+    setConfig((current) => ({
+      ...current,
+      version: typeof result.version === 'number' ? result.version : current.version,
+      updatedAt: result.updatedAt || current.updatedAt,
+      music: {
+        ...current.music,
+        playlists: result.playlists.map(playlistFromAdmin),
+        activePlaylistId: result.activePlaylistId,
+      },
+    }));
+  };
+
+  const editPlaylistField = (index: number, field: 'name' | 'note', value: string) => {
     setConfig((current) => ({
       ...current,
       music: {
@@ -290,49 +341,83 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
     }));
   };
 
-  const addPlaylist = () => {
-    setConfig((current) => ({
-      ...current,
-      music: {
-        ...current.music,
-        playlists: [
-          ...current.music.playlists,
-          { id: '', name: 'New channel', note: '' },
-        ],
-      },
-    }));
+  const persistPlaylistField = async (playlist: MusicPlaylistConfig, field: 'name' | 'note', value: string) => {
+    const clean = value.trim();
+    const current = field === 'name' ? playlist.name.trim() : playlist.note.trim();
+    if (clean === current) return;
+    setPlaylistBusy(`meta:${playlist.id}:${field}`);
+    try {
+      const res = await updateAdminMusicPlaylist(playlist.id, { [field]: clean });
+      applyMusicResult(res);
+      notify(field === 'name' ? '歌单标题已保存。' : '歌单备注已保存。');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : '歌单保存失败。', 'error');
+      await load();
+    } finally {
+      setPlaylistBusy(null);
+    }
   };
 
-  const removePlaylist = (index: number) => {
-    setConfig((current) => {
-      const playlists = current.music.playlists.filter((_playlist, itemIndex) => itemIndex !== index);
-      return {
-        ...current,
-        music: {
-          ...current.music,
-          playlists,
-          activePlaylistId:
-            playlists.some((playlist) => playlist.id === current.music.activePlaylistId)
-              ? current.music.activePlaylistId
-              : playlists[0]?.id ?? '',
-        },
-      };
-    });
+  const addPlaylistByUrl = async () => {
+    const url = newPlaylistUrl.trim();
+    if (!url) {
+      notify('请先粘贴网易云歌单链接。', 'error');
+      return;
+    }
+    setPlaylistBusy('add');
+    try {
+      const res = await addAdminMusicPlaylist({ url });
+      applyMusicResult(res);
+      setNewPlaylistUrl('');
+      notify('歌单已通过链接添加到后端配置。');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : '歌单添加失败。', 'error');
+    } finally {
+      setPlaylistBusy(null);
+    }
   };
 
-  const setActivePlaylist = (playlist: MusicPlaylistConfig) => {
-    setConfig((current) => ({
-      ...current,
-      music: { ...current.music, activePlaylistId: playlist.id },
-    }));
+  const togglePlaylistVisibility = async (playlist: MusicPlaylistConfig) => {
+    setPlaylistBusy(`visible:${playlist.id}`);
+    try {
+      const res = await updateAdminMusicPlaylist(playlist.id, { visible: playlist.visible === false });
+      applyMusicResult(res);
+      notify(playlist.visible === false ? '歌单已设为显示。' : '歌单已设为隐藏，公开页面不再展示。');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : '可见性更新失败。', 'error');
+    } finally {
+      setPlaylistBusy(null);
+    }
+  };
+
+  const removePlaylist = async (playlist: MusicPlaylistConfig) => {
+    setPlaylistBusy(`delete:${playlist.id}`);
+    try {
+      const res = await deleteAdminMusicPlaylist(playlist.id);
+      applyMusicResult(res);
+      notify('歌单已从配置中删除。');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : '歌单删除失败。', 'error');
+    } finally {
+      setPlaylistBusy(null);
+    }
+  };
+
+  const setActivePlaylist = async (playlist: MusicPlaylistConfig) => {
+    setPlaylistBusy(`active:${playlist.id}`);
+    try {
+      const res = await setAdminMusicActivePlaylist(playlist.id);
+      applyMusicResult(res);
+      notify('默认歌单已更新。');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : '默认歌单更新失败。', 'error');
+    } finally {
+      setPlaylistBusy(null);
+    }
   };
 
   const save = async () => {
     const sanitized = normalizeSiteConfig(config);
-    if (!sanitized.music.playlists.length) {
-      notify('Add at least one NetEase playlist before saving.', 'error');
-      return;
-    }
     const brokenEmail = sanitized.socials.links.some(
       (link) => link.icon === 'email' && !link.url && !link.handle,
     );
@@ -660,61 +745,117 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
           <div className="site-playlists">
             <div className="site-playlists__head">
               <span className="admin-label">Playlists / channels</span>
-              <button type="button" className="admin-btn admin-btn--tiny admin-btn--ghost" onClick={addPlaylist}>
-                <Plus size={12} /> Add channel
+              <span className="mono site-playlists__count">
+                {config.music.playlists.filter((playlist) => playlist.visible !== false).length} visible / {config.music.playlists.length} total
+              </span>
+            </div>
+
+            <div className="site-playlist-add">
+              <input
+                className="admin-input"
+                value={newPlaylistUrl}
+                onChange={(event) => setNewPlaylistUrl(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    void addPlaylistByUrl();
+                  }
+                }}
+                placeholder="粘贴网易云歌单 URL，例如 https://music.163.com/playlist?id=..."
+                spellCheck={false}
+              />
+              <button
+                type="button"
+                className="admin-btn admin-btn--primary"
+                onClick={() => void addPlaylistByUrl()}
+                disabled={playlistBusy === 'add'}
+              >
+                {playlistBusy === 'add' ? <LoaderCircle size={13} className="spin" /> : <Plus size={13} />}
+                {playlistBusy === 'add' ? '解析中…' : '通过 URL 添加'}
               </button>
             </div>
 
             <div className="site-playlist-list">
-              {config.music.playlists.map((playlist, index) => (
-                <div className={cx('site-playlist', playlist.id === config.music.activePlaylistId && 'is-active')} key={`${playlist.id}-${index}`}>
-                  <button
-                    type="button"
-                    className="site-playlist__active"
-                    onClick={() => setActivePlaylist(playlist)}
-                    aria-label={`Use ${playlist.name} as the default channel`}
-                    title="Use as default channel"
-                  >
-                    {playlist.id === config.music.activePlaylistId ? <Check size={13} /> : <Radio size={13} />}
-                  </button>
-                  <div className="site-playlist__fields">
-                    <input
-                      className="admin-input admin-input--sm"
-                      value={playlist.name}
-                      onChange={(event) => updatePlaylist(index, 'name', event.target.value)}
-                      placeholder="Channel name"
-                    />
-                    <input
-                      className="admin-input admin-input--sm"
-                      value={playlist.id}
-                      onChange={(event) => updatePlaylist(index, 'id', event.target.value)}
-                      placeholder="NetEase playlist ID"
-                      spellCheck={false}
-                    />
-                    <input
-                      className="admin-input admin-input--sm"
-                      value={playlist.note}
-                      onChange={(event) => updatePlaylist(index, 'note', event.target.value)}
-                      placeholder="Short description / mood"
-                    />
+              {config.music.playlists.length === 0 && (
+                <p className="site-playlists__empty">还没有歌单。在上方粘贴网易云歌单链接即可添加，标题会自动读取。</p>
+              )}
+              {config.music.playlists.map((playlist, index) => {
+                const hidden = playlist.visible === false;
+                return (
+                  <div className={cx('site-playlist', playlist.id === config.music.activePlaylistId && 'is-active', hidden && 'is-hidden')} key={playlist.id}>
+                    <button
+                      type="button"
+                      className="site-playlist__active"
+                      onClick={() => void setActivePlaylist(playlist)}
+                      disabled={playlistBusy === `active:${playlist.id}`}
+                      aria-label={`Use ${playlist.name} as the default channel`}
+                      title="Use as default channel"
+                    >
+                      {playlist.id === config.music.activePlaylistId ? <Check size={13} /> : <Radio size={13} />}
+                    </button>
+                    {playlist.cover ? (
+                      <img className="site-playlist__cover" src={playlist.cover} alt="" referrerPolicy="no-referrer" loading="lazy" />
+                    ) : (
+                      <span className="site-playlist__cover site-playlist__cover--placeholder" aria-hidden="true"><Radio size={14} /></span>
+                    )}
+                    <div className="site-playlist__fields">
+                      <input
+                        className="admin-input admin-input--sm"
+                        value={playlist.name}
+                        onChange={(event) => editPlaylistField(index, 'name', event.target.value)}
+                        onBlur={(event) => void persistPlaylistField(playlist, 'name', event.target.value)}
+                        placeholder="Channel name"
+                        disabled={playlistBusy === `meta:${playlist.id}:name`}
+                      />
+                      <span className="site-playlist__meta mono">
+                        ID {playlist.id}
+                        {playlist.creator ? ` · ${playlist.creator}` : ''}
+                        {playlist.trackCount ? ` · ${playlist.trackCount} 首` : ''}
+                      </span>
+                      <input
+                        className="admin-input admin-input--sm"
+                        value={playlist.note}
+                        onChange={(event) => editPlaylistField(index, 'note', event.target.value)}
+                        onBlur={(event) => void persistPlaylistField(playlist, 'note', event.target.value)}
+                        placeholder="Short description / mood"
+                        disabled={playlistBusy === `meta:${playlist.id}:note`}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className={cx('site-playlist__visibility', hidden && 'is-off')}
+                      onClick={() => void togglePlaylistVisibility(playlist)}
+                      disabled={playlistBusy === `visible:${playlist.id}`}
+                      aria-label={hidden ? 'Show playlist on public site' : 'Hide playlist from public site'}
+                      title={hidden ? '已隐藏：公开页面不显示，点击恢复显示' : '公开页面显示中，点击隐藏'}
+                    >
+                      {playlistBusy === `visible:${playlist.id}` ? (
+                        <LoaderCircle size={13} className="spin" />
+                      ) : hidden ? (
+                        <EyeOff size={13} />
+                      ) : (
+                        <Eye size={13} />
+                      )}
+                      <span>{hidden ? '隐藏' : '显示'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-icon-btn admin-icon-btn--danger"
+                      onClick={() => void removePlaylist(playlist)}
+                      disabled={playlistBusy === `delete:${playlist.id}`}
+                      aria-label="Remove playlist"
+                    >
+                      {playlistBusy === `delete:${playlist.id}` ? <LoaderCircle size={14} className="spin" /> : <Trash2 size={14} />}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    className="admin-icon-btn admin-icon-btn--danger"
-                    onClick={() => removePlaylist(index)}
-                    aria-label="Remove playlist"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="site-music__help">
-              <span className="mono">HOW TO FIND A PLAYLIST ID</span>
+              <span className="mono">PLAYLIST URL → BACKEND</span>
               <p>
-                Open a playlist on NetEase Cloud Music and copy the number after <code>playlist?id=</code>.
-                The website embeds the official NetEase player, so full playback depends on the service.
+                在网易云音乐打开歌单，复制地址栏或分享链接粘贴到上方即可添加。后端会解析歌单 ID、读取标题/封面/歌曲数并写入私有数据仓库；右侧眼睛按钮控制该歌单是否在公开页面显示。
               </p>
               <a href="https://music.163.com/" target="_blank" rel="noreferrer">
                 Open music.163.com <ExternalLink size={12} />
@@ -726,8 +867,16 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
             <span className="eyebrow eyebrow--small">FRONT-END PREVIEW</span>
             <div className="site-preview__channels">
               {config.music.playlists.map((playlist) => (
-                <span key={playlist.id} className={cx('music-channel', playlist.id === config.music.activePlaylistId && 'is-active')}>
+                <span
+                  key={playlist.id}
+                  className={cx(
+                    'music-channel',
+                    playlist.id === config.music.activePlaylistId && 'is-active',
+                    playlist.visible === false && 'is-hidden',
+                  )}
+                >
                   {playlist.name}
+                  {playlist.visible === false ? ' · 隐藏' : ''}
                 </span>
               ))}
             </div>

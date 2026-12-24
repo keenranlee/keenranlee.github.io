@@ -1,4 +1,5 @@
 import {
+  AudioLines,
   ExternalLink,
   FileText,
   LayoutDashboard,
@@ -6,6 +7,7 @@ import {
   Mail,
   PenLine,
   Radio,
+  Send,
   Settings,
   ShieldCheck,
   UploadCloud,
@@ -15,7 +17,7 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { BrandMark } from '@/components/BrandMark';
 import { cx } from '@/lib/utils';
 
-export type AdminView = 'dashboard' | 'posts' | 'import' | 'site' | 'security' | 'archive' | 'inbox' | 'settings';
+export type AdminView = 'dashboard' | 'posts' | 'import' | 'site' | 'security' | 'archive' | 'inbox' | 'mail' | 'tts' | 'settings';
 
 interface SidebarProps {
   view: AdminView;
@@ -46,6 +48,8 @@ export function Sidebar({
     { key: 'security' as const, label: 'Security', icon: ShieldCheck },
     { key: 'archive' as const, label: 'User archive', icon: Users },
     { key: 'inbox' as const, label: 'Messages', icon: Mail },
+    { key: 'mail' as const, label: 'Email', icon: Send },
+    { key: 'tts' as const, label: 'TTS', icon: AudioLines },
     { key: 'settings' as const, label: 'Settings', icon: Settings },
   ];
 

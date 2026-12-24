@@ -234,7 +234,10 @@ export function ToyMusic({ active }: ToyProps) {
       : 0;
   const storedPlaylistId = typeof prefs.playlistId === 'string' ? prefs.playlistId : '';
 
-  const playlists = config.music.playlists;
+  const playlists = useMemo(
+    () => config.music.playlists.filter((playlist) => playlist.visible !== false),
+    [config.music.playlists],
+  );
   const apiUrl = config.music.apiUrl;
   const apiToken = config.music.apiToken;
 

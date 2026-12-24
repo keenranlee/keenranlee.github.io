@@ -29,7 +29,10 @@ async function metingAuth(secret: string, message: string) {
 export function MusicWidget() {
   const { t } = useI18n();
   const { config } = useSiteConfig();
-  const playlists = config.music.playlists;
+  const playlists = useMemo(
+    () => config.music.playlists.filter((playlist) => playlist.visible !== false),
+    [config.music.playlists],
+  );
   const [selectedId, setSelectedId] = useState(config.music.activePlaylistId || playlists[0]?.id || '');
   const [loaded, setLoaded] = useState(false);
   const [tracks, setTracks] = useState<MetingTrack[]>([]);
