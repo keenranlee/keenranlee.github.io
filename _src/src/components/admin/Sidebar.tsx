@@ -3,17 +3,19 @@ import {
   FileText,
   LayoutDashboard,
   LogOut,
+  Mail,
   PenLine,
   Radio,
   Settings,
   ShieldCheck,
   UploadCloud,
+  Users,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { BrandMark } from '@/components/BrandMark';
 import { cx } from '@/lib/utils';
 
-export type AdminView = 'dashboard' | 'posts' | 'import' | 'site' | 'security' | 'settings';
+export type AdminView = 'dashboard' | 'posts' | 'import' | 'site' | 'security' | 'archive' | 'inbox' | 'settings';
 
 interface SidebarProps {
   view: AdminView;
@@ -42,6 +44,8 @@ export function Sidebar({
     { key: 'import' as const, label: 'Word import', icon: UploadCloud },
     { key: 'site' as const, label: 'Site & music', icon: Radio },
     { key: 'security' as const, label: 'Security', icon: ShieldCheck },
+    { key: 'archive' as const, label: 'User archive', icon: Users },
+    { key: 'inbox' as const, label: 'Messages', icon: Mail },
     { key: 'settings' as const, label: 'Settings', icon: Settings },
   ];
 

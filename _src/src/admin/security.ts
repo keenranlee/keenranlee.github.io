@@ -126,6 +126,14 @@ export function getDeviceId() {
   }
 }
 
+export function setDeviceId(id: string) {
+  try {
+    if (/^[a-zA-Z0-9_-]{8,80}$/.test(id)) localStorage.setItem(DEVICE_KEY, id);
+  } catch {
+    // ignore
+  }
+}
+
 export function getSecuritySession() {
   try {
     return sessionStorage.getItem(SESSION_KEY) || '';
@@ -300,4 +308,55 @@ export function pollNeteaseQr(key: string) {
 
 export function logoutNetease() {
   return securityRequest<{ ok: boolean; loggedIn?: boolean }>('/admin/netease/logout', {});
+}
+
+export interface ArchiveProfileRow {
+  ip: string;
+  ipFolder: string;
+  ipHash: string;
+  deviceIds: string[];
+  firstSeen: string;
+  lastSeen: string;
+  ua: string;
+  platform: string;
+  timezone: string;
+  usernames: string[];
+  usernameCount: number;
+  photoCount: number;
+  whitelisted: boolean;
+  pending: boolean;
+  blacklisted: boolean;
+  canReject: boolean;
+}
+
+export interface ArchivePhotoItem {
+  name: string;
+  dataUrl: string;
+}
+
+export function getArchiveList() {
+  return securityRequest<{ ok: boolean; generatedAt: string; profiles: ArchiveProfileRow[] }>('/admin/archive/list', {});
+}
+
+export function getArchiveDetail(ipFolder: string) {
+  return securityRequest<{ ok: boolean; profile: Record<string, unknown>; usernames: string[]; photos: ArchivePhotoItem[] }>(
+    '/admin/archive/detail',
+    { ipFolder },
+  );
+}
+
+export function archiveBlockProfile(ipFolder: string) {
+  return securityRequest<{ ok: boolean; blocked: number }>('/admin/archive/block', { ipFolder });
+}
+
+export function archiveRejectProfile(ipFolder: string) {
+  return securityRequest<{ ok: boolean; rejected: number }>('/admin/archive/reject', { ipFolder });
+}
+
+export function adminDeleteGuestbookMessage(id: string) {
+  return securityRequest<{ ok: boolean }>('/data/guestbook/delete', { id });
+}
+
+export function adminDeleteBlogComment(id: string) {
+  return securityRequest<{ ok: boolean }>('/data/comments/delete', { id });
 }

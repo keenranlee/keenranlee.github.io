@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { LoaderCircle, MessageCircle, MoveHorizontal, Send, UserRound, WifiOff } from 'lucide-react';
+import { LoaderCircle, MessageCircle, MoveHorizontal, Send, Trash2, UserRound, WifiOff } from 'lucide-react';
 import {
   BackendOfflineError,
+  deleteGuestbook,
   getGuestbook,
   qqAvatar,
   submitGuestbook,
   type GuestbookMessage,
 } from '@/lib/backend';
+import { forgetOwnerToken, getOwnerToken, rememberOwnerToken } from '@/lib/owner-tokens';
 import type { Lang } from '@/types';
 import { loadToyState, saveToyState } from './storage';
 import { loadProfile, saveProfile } from './profile';
@@ -32,6 +34,9 @@ const GUESTBOOK_TEXT = {
     errMsgRequired: 'Write a message first.',
     errMsgLong: 'Message must be 200 characters or fewer.',
     errSubmit: 'Could not send your message. Please try again.',
+    delete: 'Delete',
+    deleting: 'Deleting…',
+    deleteErr: 'You can only delete your own message.',
   },
   yue: {
     eyebrow: '留言牆 / 留言簿',
@@ -45,6 +50,9 @@ const GUESTBOOK_TEXT = {
     errMsgRequired: '寫返啲留言內容先啦。',
     errMsgLong: '留言唔可以超過 200 個字。',
     errSubmit: '未能發送留言，請再試一次。',
+    delete: '刪除',
+    deleting: '刪除緊…',
+    deleteErr: '只可以刪除自己嘅留言。',
   },
   zh: {
     eyebrow: '留言墙 / 留言簿',
@@ -58,6 +66,9 @@ const GUESTBOOK_TEXT = {
     errMsgRequired: '先写点留言内容吧。',
     errMsgLong: '留言不能超过 200 个字符。',
     errSubmit: '留言发送失败，请再试一次。',
+    delete: '删除',
+    deleting: '删除中…',
+    deleteErr: '只能删除自己的留言。',
   },
 } as const;
 
@@ -162,6 +173,7 @@ export function Guestbook({ active }: ToyProps) {
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -267,6 +279,7 @@ export function Guestbook({ active }: ToyProps) {
               message: trimmedMessage,
               createdAt: new Date().toISOString(),
             };
+      if (res?.deleteToken) rememberOwnerToken('guestbook', entry.id, res.deleteToken);
       setMessages((prev) => sortMessages([entry, ...prev.filter((item) => item.id !== entry.id)]));
       setMessage('');
       setErrors({});
@@ -279,6 +292,27 @@ export function Guestbook({ active }: ToyProps) {
       }
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const removeMessage = async (item: GuestbookMessage) => {
+    if (deletingId) return;
+    setDeletingId(item.id);
+    setErrors((prev) => ({ ...prev, form: undefined }));
+    try {
+      if (item.id.startsWith('local-')) {
+        const next = readLocalMessages().filter((entry) => entry.id !== item.id);
+        saveToyState(LOCAL_KEY, next);
+        setMessages(next);
+      } else {
+        await deleteGuestbook(item.id, getOwnerToken('guestbook', item.id));
+        setMessages((prev) => prev.filter((entry) => entry.id !== item.id));
+        forgetOwnerToken('guestbook', item.id);
+      }
+    } catch (error) {
+      setErrors((prev) => ({ ...prev, form: error instanceof Error ? error.message : L.deleteErr }));
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -422,6 +456,7 @@ export function Guestbook({ active }: ToyProps) {
         ) : (
           messages.map((item) => {
             const date = formatDate(item.createdAt, lang);
+            const canDelete = item.id.startsWith('local-') || Boolean(getOwnerToken('guestbook', item.id));
             return (
               <article className="toy-guestbook__item" key={item.id}>
                 <Avatar qq={item.qq} src={item.avatar} size="sm" />
@@ -433,6 +468,17 @@ export function Guestbook({ active }: ToyProps) {
                       <time className="toy-guestbook__date" dateTime={item.createdAt}>
                         {date}
                       </time>
+                    )}
+                    {canDelete && (
+                      <button
+                        type="button"
+                        className="toy-guestbook__delete"
+                        onClick={() => void removeMessage(item)}
+                        disabled={deletingId === item.id}
+                      >
+                        <Trash2 size={11} aria-hidden="true" />
+                        {deletingId === item.id ? L.deleting : L.delete}
+                      </button>
                     )}
                   </div>
                   <p className="toy-guestbook__message">{item.message}</p>

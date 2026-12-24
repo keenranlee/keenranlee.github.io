@@ -582,3 +582,20 @@
     transition: none;
   }
 }
+
+/* owner delete + replies */
+.toy-guestbook__delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-size: 9px;
+  cursor: pointer;
+}
+.toy-guestbook__delete:hover { color: var(--danger, #ff8f9c); border-color: var(--danger, #ff8f9c); }

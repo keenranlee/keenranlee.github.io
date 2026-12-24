@@ -1943,3 +1943,42 @@ html:lang(zh) .prose blockquote {
 .blog-comment__meta span, .blog-comment__meta time { color: var(--dim); font-size: 8px; }
 .blog-comment__body p { margin: 0; color: var(--text); font-size: 12px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
 @media (max-width: 640px) { .blog-comments__row { grid-template-columns: 1fr; } }
+
+/* reply + delete */
+.blog-comments__replying {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.blog-comments__replying button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+.blog-comment-thread { display: flex; flex-direction: column; gap: 10px; }
+.blog-comment__replyto { color: var(--accent, #b8c7e6); font-size: 11px; }
+.blog-comment__actions { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.blog-comment__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  font-size: 11px;
+  cursor: pointer;
+}
+.blog-comment__action:hover { color: var(--text); }
+.blog-comment__action--danger:hover { color: #ff8f9c; }

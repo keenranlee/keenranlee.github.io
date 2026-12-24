@@ -176,12 +176,17 @@ async function notifyEmail(secrets, subject, text, options = {}) {
   const cfg = secrets?.email || {};
   const apiKey = env.RESEND_API_KEY || cfg.resendApiKey || '';
   const toRaw = env.NOTIFY_TO || cfg.notifyTo || 'keenranlee@yeah.net,keenranlee@gmail.com';
-  const recipients = [...new Set(
-    String(toRaw)
-      .split(/[,;\s]+/)
-      .map((value) => value.trim())
-      .filter(Boolean),
-  )];
+  const overrideTo = Array.isArray(options.to)
+    ? options.to.map((value) => String(value || '').trim()).filter(Boolean)
+    : [];
+  const recipients = overrideTo.length
+    ? [...new Set(overrideTo)]
+    : [...new Set(
+        String(toRaw)
+          .split(/[,;\s]+/)
+          .map((value) => value.trim())
+          .filter(Boolean),
+      )];
   if (!apiKey || recipients.length === 0) return { ok: false, error: 'Resend API key or notifyTo missing.' };
   try {
     const payload = {
@@ -310,7 +315,9 @@ async function handleData(request, env, url) {
 
     if (method === 'GET' && path === '/data/guestbook') {
       const { data } = await readDataFile(env, 'guestbook.json');
-      const messages = Array.isArray(data?.messages) ? [...data.messages].reverse() : [];
+      const messages = Array.isArray(data?.messages)
+        ? [...data.messages].reverse().map(({ ownerHash, ...rest }) => rest)
+        : [];
       return json({ messages }, request, 200, { 'Cache-Control': 'no-store' });
     }
 
@@ -321,6 +328,8 @@ async function handleData(request, env, url) {
       const message = String(body?.message ?? '').trim().slice(0, 240);
       if (!QQ_RE.test(qq)) return json({ error: 'Enter a valid QQ number.' }, request, 400);
       if (!message) return json({ error: 'Message cannot be empty.' }, request, 400);
+      const deleteToken = randomToken(16);
+      const ownerHash = await sha256Hex(deleteToken);
       const entry = {
         id: makeId('gb'),
         qq,
@@ -328,6 +337,7 @@ async function handleData(request, env, url) {
         avatar: qqAvatar(qq),
         message,
         createdAt: new Date().toISOString(),
+        ownerHash,
       };
       await mutateDataFile(
         env,
@@ -341,13 +351,53 @@ async function handleData(request, env, url) {
         'feat(guestbook): new QQ message',
       );
       const secrets = await getSecrets(env).catch(() => ({}));
+      const site = cleanSite(env.SITE_URL);
       await notifyEmail(
         secrets,
-        `New guestbook message from QQ ${qq}`,
-        `${nickname || qq} (QQ ${qq})\n\n${message}\n\n${entry.createdAt}`,
+        `[Keenran Studio] New guestbook message from QQ ${qq}`,
+        `New guestbook message.\nFrom: ${nickname || qq} (QQ ${qq})\nTime: ${entry.createdAt}\n\n${message}\n\nAdmin view: ${site}/admin.html`,
         { env },
       );
-      return json({ ok: true, message: entry }, request);
+      const { ownerHash: _omit, ...publicEntry } = entry;
+      return json({ ok: true, message: publicEntry, deleteToken }, request);
+    }
+
+    if (method === 'POST' && path === '/data/guestbook/delete') {
+      const body = await request.json().catch(() => null);
+      const id = String(body?.id ?? '').trim();
+      const deleteToken = String(body?.deleteToken ?? '').trim();
+      if (!id) return json({ error: 'Missing message id.' }, request, 400);
+      let admin = false;
+      try {
+        const check = await verifySession(env, request, body || {});
+        admin = check.ok;
+      } catch {
+        admin = false;
+      }
+      const tokenHash = deleteToken ? await sha256Hex(deleteToken) : '';
+      let removed = false;
+      let denied = false;
+      await mutateDataFile(
+        env,
+        'guestbook.json',
+        () => ({ version: 1, updatedAt: new Date().toISOString(), messages: [] }),
+        (data) => {
+          const list = Array.isArray(data.messages) ? data.messages : [];
+          const target = list.find((item) => item && item.id === id);
+          if (!target) return data;
+          const ownerOk = Boolean(tokenHash && target.ownerHash && timingSafeEqualHex(tokenHash, target.ownerHash));
+          if (!admin && !ownerOk) {
+            denied = true;
+            return data;
+          }
+          removed = true;
+          return { ...data, updatedAt: new Date().toISOString(), messages: list.filter((item) => item && item.id !== id) };
+        },
+        'feat(guestbook): delete message',
+      );
+      if (removed) return json({ ok: true }, request);
+      if (denied) return json({ error: '只能删除自己的留言。' }, request, 403);
+      return json({ error: 'Message not found.' }, request, 404);
     }
 
     if (method === 'GET' && path === '/data/leaderboards') {
@@ -428,8 +478,10 @@ async function handleData(request, env, url) {
     if (method === 'GET' && path === '/data/comments') {
       const slug = url.searchParams.get('slug') || '';
       const { data } = await readDataFile(env, 'comments.json');
-      const comments = Array.isArray(data?.comments) ? data.comments : [];
-      return json({ comments: slug ? comments.filter((item) => item.slug === slug) : comments }, request, 200, {
+      const raw = Array.isArray(data?.comments) ? data.comments : [];
+      const filtered = slug ? raw.filter((item) => item.slug === slug) : raw;
+      const comments = filtered.map(({ ownerHash, ...rest }) => rest);
+      return json({ comments }, request, 200, {
         'Cache-Control': 'no-store',
       });
     }
@@ -440,9 +492,19 @@ async function handleData(request, env, url) {
       const qq = String(body?.qq ?? '').trim();
       const nickname = String(body?.nickname ?? '').trim().slice(0, 24);
       const message = String(body?.message ?? '').trim().slice(0, 500);
+      const parentId = String(body?.parentId ?? '').trim();
       if (!SLUG_RE.test(slug)) return json({ error: 'Invalid post slug.' }, request, 400);
       if (qq && !QQ_RE.test(qq)) return json({ error: 'Enter a valid QQ number or leave it blank.' }, request, 400);
       if (!message) return json({ error: 'Comment cannot be empty.' }, request, 400);
+      const { data: currentData } = await readDataFile(env, 'comments.json');
+      const currentComments = Array.isArray(currentData?.comments) ? currentData.comments : [];
+      let parent = null;
+      if (parentId) {
+        parent = currentComments.find((item) => item && item.id === parentId) || null;
+        if (!parent || parent.slug !== slug) return json({ error: 'Reply target not found.' }, request, 400);
+      }
+      const deleteToken = randomToken(16);
+      const ownerHash = await sha256Hex(deleteToken);
       const entry = {
         id: makeId('cmt'),
         slug,
@@ -451,6 +513,8 @@ async function handleData(request, env, url) {
         avatar: qq ? qqAvatar(qq) : undefined,
         message,
         createdAt: new Date().toISOString(),
+        ownerHash,
+        ...(parent ? { parentId: parent.id, replyToNickname: parent.nickname || parent.qq || '匿名访客' } : {}),
       };
       await mutateDataFile(
         env,
@@ -461,16 +525,63 @@ async function handleData(request, env, url) {
           updatedAt: new Date().toISOString(),
           comments: [...(Array.isArray(data.comments) ? data.comments : []), entry],
         }),
-        'feat(comments): new blog comment',
+        parent ? 'feat(comments): new blog reply' : 'feat(comments): new blog comment',
       );
       const secrets = await getSecrets(env).catch(() => ({}));
+      const site = cleanSite(env.SITE_URL);
+      const postLink = `${site}/blog.html?post=${encodeURIComponent(slug)}&lang=zh`;
       await notifyEmail(
         secrets,
-        `[Keenran Site] 新评论：${slug}`,
-        `${nickname || qq || '匿名访客'}${qq ? ` (QQ ${qq})` : ''}\n\n${message}\n\n${entry.createdAt}\n文章: ${slug}`,
+        `[Keenran Studio] ${parent ? 'New blog reply' : 'New blog comment'}: ${slug}`,
+        `${parent ? 'New reply' : 'New comment'}\nPost: ${slug}\nFrom: ${nickname || qq || '匿名访客'}${qq ? ` (QQ ${qq})` : ''}${parent ? `\nReply to: ${parent.nickname || parent.qq || '匿名访客'}${parent.qq ? ` (QQ ${parent.qq})` : ''}` : ''}\nTime: ${entry.createdAt}\n\n${message}\n\n${postLink}`,
         { env },
       );
-      return json({ ok: true, comment: entry }, request);
+      if (parent && parent.qq && QQ_RE.test(String(parent.qq))) {
+        const to = `${parent.qq}@qq.com`;
+        const replyHtml = `<p>有人在你的评论下回复了你：</p><p><b>${escapeHtml(nickname || qq || '匿名访客')}</b>${qq ? ` (QQ ${escapeHtml(qq)})` : ''} 回复：</p><blockquote>${escapeHtml(message)}</blockquote><p>你的原评论：${escapeHtml(String(parent.message || '').slice(0, 200))}</p><p><a href="${escapeHtml(postLink)}">点这里去回复</a></p>`;
+        const text = `有人在你的评论下回复了你。\n\n回复者：${nickname || qq || '匿名访客'}${qq ? ` (QQ ${qq})` : ''}\n回复内容：${message}\n\n你的原评论：${String(parent.message || '').slice(0, 200)}\n\n去回复：${postLink}`;
+        await notifyEmail(secrets, `[Keenran Studio] 有人在博客评论下回复了你`, text, { env, to: [to], html: replyHtml });
+      }
+      const { ownerHash: _omit, ...publicEntry } = entry;
+      return json({ ok: true, comment: publicEntry, deleteToken }, request);
+    }
+
+    if (method === 'POST' && path === '/data/comments/delete') {
+      const body = await request.json().catch(() => null);
+      const id = String(body?.id ?? '').trim();
+      const deleteToken = String(body?.deleteToken ?? '').trim();
+      if (!id) return json({ error: 'Missing comment id.' }, request, 400);
+      let admin = false;
+      try {
+        const check = await verifySession(env, request, body || {});
+        admin = check.ok;
+      } catch {
+        admin = false;
+      }
+      const tokenHash = deleteToken ? await sha256Hex(deleteToken) : '';
+      let removed = false;
+      let denied = false;
+      await mutateDataFile(
+        env,
+        'comments.json',
+        () => ({ version: 1, updatedAt: new Date().toISOString(), comments: [] }),
+        (data) => {
+          const list = Array.isArray(data.comments) ? data.comments : [];
+          const target = list.find((item) => item && item.id === id);
+          if (!target) return data;
+          const ownerOk = Boolean(tokenHash && target.ownerHash && timingSafeEqualHex(tokenHash, target.ownerHash));
+          if (!admin && !ownerOk) {
+            denied = true;
+            return data;
+          }
+          removed = true;
+          return { ...data, updatedAt: new Date().toISOString(), comments: list.filter((item) => item && item.id !== id) };
+        },
+        'feat(comments): delete comment',
+      );
+      if (removed) return json({ ok: true }, request);
+      if (denied) return json({ error: '只能删除自己的评论。' }, request, 403);
+      return json({ error: 'Comment not found.' }, request, 404);
     }
 
     return json({ error: 'Not found.' }, request, 404);
@@ -823,10 +934,11 @@ async function sendSecurityEmail(env, subject, text, options = {}) {
 async function securityContext(env, request, body) {
   const now = Date.now();
   const deviceId = cleanDeviceId(body?.deviceId) || `dev-${randomToken(8)}`;
+  const ip = cleanText(clientIp(request), 64) || 'unknown';
   const ipHash = await ipHashFor(env, request);
   const meta = clientMeta(request, body);
   const uaHash = await sha256Hex(meta.ua || 'unknown');
-  return { now, deviceId, ipHash, meta, uaHash };
+  return { now, deviceId, ip, ipHash, meta, uaHash };
 }
 
 function b64urlEncode(text) {
@@ -1149,6 +1261,149 @@ function analyzeFacePixels(pixels, W, H) {
   };
 }
 
+function toBase64Utf8(text) {
+  return textToBase64(text);
+}
+
+function ipFolderName(ip) {
+  return String(ip || 'unknown').replace(/[^A-Za-z0-9._-]/g, '-').slice(0, 80) || 'unknown';
+}
+
+async function githubGetJsonFile(env, relPath) {
+  const encoded = relPath.split('/').map((part) => encodeURIComponent(part)).join('/');
+  const response = await githubFetch(env, `${encoded}?ref=${DATA_BRANCH}&t=${Date.now()}`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`GitHub read ${relPath} failed (${response.status}).`);
+  const payload = await response.json();
+  const text = base64ToText(payload.content || '');
+  let data = null;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    data = text;
+  }
+  return { data, text, sha: payload.sha, base64: String(payload.content || '').replace(/\s/g, '') };
+}
+
+async function githubPutBase64File(env, relPath, base64, message) {
+  const encoded = relPath.split('/').map((part) => encodeURIComponent(part)).join('/');
+  for (let attempt = 0; attempt < 4; attempt++) {
+    let sha = '';
+    const current = await githubFetch(env, `${encoded}?ref=${DATA_BRANCH}&t=${Date.now()}`);
+    if (current.ok) {
+      const payload = await current.json().catch(() => null);
+      sha = payload?.sha || '';
+    } else if (current.status !== 404) {
+      throw new Error(`GitHub stat ${relPath} failed (${current.status}).`);
+    }
+    const response = await githubFetch(env, encoded, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, content: base64, branch: DATA_BRANCH, ...(sha ? { sha } : {}) }),
+    });
+    if (response.ok) return response.json().catch(() => ({}));
+    if (response.status === 409 || response.status === 422) {
+      await new Promise((resolve) => setTimeout(resolve, 160 + attempt * 160));
+      continue;
+    }
+    const payload = await response.json().catch(() => null);
+    throw new Error(payload?.message || `GitHub write ${relPath} failed (${response.status}).`);
+  }
+  throw new Error(`GitHub write ${relPath} is busy.`);
+}
+
+async function ensureArchiveProfile(env, { ip, ipHash, deviceId, meta, now }) {
+  const ipValue = cleanText(ip, 64) || 'unknown';
+  const folder = ipFolderName(ipValue);
+  const profilePath = `archive/${folder}/profile.json`;
+  const existing = await githubGetJsonFile(env, profilePath);
+  const nowIso = new Date(now).toISOString();
+  if (!existing || !existing.data || typeof existing.data !== 'object') {
+    const profile = {
+      version: 1,
+      ip: ipValue,
+      ipFolder: folder,
+      ipHash: ipHash || '',
+      deviceIds: deviceId ? [deviceId] : [],
+      firstSeen: nowIso,
+      lastSeen: nowIso,
+      ua: meta?.ua || '',
+      platform: meta?.platform || '',
+      timezone: meta?.timezone || '',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    await githubPutBase64File(env, profilePath, toBase64Utf8(`${JSON.stringify(profile, null, 2)}\n`), `archive: create profile ${folder}`);
+    const usernamesExisting = await githubGetJsonFile(env, `archive/${folder}/usernames/usernames.json`);
+    if (!usernamesExisting) {
+      await githubPutBase64File(env, `archive/${folder}/usernames/usernames.json`, toBase64Utf8(`${JSON.stringify({ version: 1, updatedAt: nowIso, usernames: [] }, null, 2)}\n`), `archive: init usernames ${folder}`);
+    }
+    const photoKeep = await githubGetJsonFile(env, `archive/${folder}/photos/.keep`);
+    if (!photoKeep) {
+      await githubPutBase64File(env, `archive/${folder}/photos/.keep`, 'Cg==', `archive: init photos ${folder}`);
+    }
+    return profile;
+  }
+  const profile = existing.data;
+  let changed = false;
+  if (!Array.isArray(profile.deviceIds)) {
+    profile.deviceIds = [];
+    changed = true;
+  }
+  if (deviceId && !profile.deviceIds.includes(deviceId)) {
+    profile.deviceIds.push(deviceId);
+    profile.deviceIds = profile.deviceIds.slice(-20);
+    changed = true;
+  }
+  if (ipHash && profile.ipHash !== ipHash) {
+    profile.ipHash = ipHash;
+    changed = true;
+  }
+  if (meta?.ua && profile.ua !== meta.ua) {
+    profile.ua = meta.ua;
+    changed = true;
+  }
+  if (!profile.firstSeen) {
+    profile.firstSeen = nowIso;
+    changed = true;
+  }
+  if (!profile.lastSeen || now - Date.parse(profile.lastSeen) > 30000) {
+    profile.lastSeen = nowIso;
+    changed = true;
+  }
+  if (changed) {
+    profile.updatedAt = nowIso;
+    await githubPutBase64File(env, profilePath, toBase64Utf8(`${JSON.stringify(profile, null, 2)}\n`), `archive: update profile ${folder}`);
+  }
+  return profile;
+}
+
+async function archiveUsername(env, { ip, ipHash, deviceId, meta, username, now }) {
+  const name = cleanText(username, 64);
+  if (!name) return;
+  await ensureArchiveProfile(env, { ip, ipHash, deviceId, meta, now });
+  const folder = ipFolderName(ip);
+  const path = `archive/${folder}/usernames/usernames.json`;
+  const existing = await githubGetJsonFile(env, path);
+  const data = existing && existing.data && typeof existing.data === 'object'
+    ? existing.data
+    : { version: 1, updatedAt: new Date(now).toISOString(), usernames: [] };
+  const list = Array.isArray(data.usernames) ? data.usernames.map((item) => String(item)) : [];
+  if (list.includes(name)) return;
+  data.version = 1;
+  data.updatedAt = new Date(now).toISOString();
+  data.usernames = [...list, name].slice(-200);
+  await githubPutBase64File(env, path, toBase64Utf8(`${JSON.stringify(data, null, 2)}\n`), `archive: add username for ${folder}`);
+}
+
+async function archivePhoto(env, { ip, ipHash, deviceId, meta, imageBase64, photoId, detected, now }) {
+  await ensureArchiveProfile(env, { ip, ipHash, deviceId, meta, now });
+  const folder = ipFolderName(ip);
+  const stamp = new Date(now).toISOString().replace(/[:.]/g, '-');
+  const filename = `${stamp}-${photoId}-${detected ? 'pass' : 'fail'}.jpg`;
+  await githubPutBase64File(env, `archive/${folder}/photos/${filename}`, imageBase64, `archive: save photo for ${folder}`);
+}
+
 async function handleSecurity(request, env, url) {
   const path = url.pathname;
   const method = request.method;
@@ -1249,7 +1504,7 @@ async function handleSecurity(request, env, url) {
     if (result.denied) {
       return htmlPage('已拒绝并拉黑', `<p>该设备/IP 已被拒绝访问并加入黑名单。</p><a href="${site}/admin.html">返回后台</a>`);
     }
-    const next = result.purpose === 'recovery' ? `${site}/admin.html?recovery=1` : `${site}/admin.html?security=approved`;
+    const next = `${url.origin}/login?backup=1`;
     return htmlPage(
       '已同意访问',
       `<p>请求已批准（设备 ${escapeHtml(result.deviceId)}）。请返回后台重新进入；恢复入口请回到恢复页面。</p><a href="${next}">返回后台</a>`,
@@ -1262,7 +1517,7 @@ async function handleSecurity(request, env, url) {
   if (path === '/security/face/verify') {
     try {
       const ctx = await securityContext(env, request, body);
-      const { now, deviceId, ipHash, meta, uaHash } = ctx;
+      const { now, deviceId, ip, ipHash, meta, uaHash } = ctx;
       const pre = await readSecurity(env);
       if (isBlacklisted(pre, deviceId)) {
         return json({ ok: false, status: 'blocked', error: 'Unavailable.' }, request, 403);
@@ -1347,6 +1602,17 @@ async function handleSecurity(request, env, url) {
         });
         return trimSecurity(data);
       }, analysis.detected ? 'chore(security): face recognition passed' : 'chore(security): face recognition failed');
+      try {
+        await archivePhoto(env, {
+          ip, ipHash, deviceId, meta,
+          imageBase64: jpegBase64,
+          photoId: photoRecord.id,
+          detected: analysis.detected,
+          now,
+        });
+      } catch {
+        // keep security.json photo even if archive folder write fails
+      }
       const emailResult = await sendSecurityEmail(
         env,
         `[Keenran Studio] ${analysis.detected ? 'Face recognition passed' : 'Face recognition not detected'}`,
@@ -1372,7 +1638,7 @@ async function handleSecurity(request, env, url) {
   if (path === '/security/bootstrap') {
     try {
       const ctx = await securityContext(env, request, body);
-      const { now, deviceId, ipHash, meta, uaHash } = ctx;
+      const { now, deviceId, ip, ipHash, meta, uaHash } = ctx;
       const backup = Boolean(body?.backup);
       const current = await readSecurity(env);
       if (isBlacklisted(current, deviceId)) {
@@ -1382,6 +1648,11 @@ async function handleSecurity(request, env, url) {
       if (expectedIp && expectedIp !== ipHash) {
         await punishHashIpMismatch(env, { deviceId, ipHash, expectedIpHash: expectedIp, meta, now });
         return json({ status: 'mismatch', decoy: true, deviceId, error: 'Security check failed.' }, request, 403);
+      }
+      try {
+        await ensureArchiveProfile(env, { ip, ipHash, deviceId, meta, now });
+      } catch {
+        // archive is best-effort for login; security.json remains source of truth
       }
       if (!backup) {
         let profileId = current.devices[deviceId]?.profileId || '';
@@ -1542,7 +1813,7 @@ async function handleSecurity(request, env, url) {
   if (path === '/security/login') {
     try {
       const ctx = await securityContext(env, request, body);
-      const { now, deviceId, ipHash, meta, uaHash } = ctx;
+      const { now, deviceId, ip, ipHash, meta, uaHash } = ctx;
       const username = cleanText(body?.username, 64);
       const password = typeof body?.password === 'string' ? body.password : '';
       const backup = Boolean(body?.backup);
@@ -1564,6 +1835,11 @@ async function handleSecurity(request, env, url) {
         if (!faceCheck.ok) {
           return json({ ok: false, status: 'face_required', error: '\u8bf7\u5148\u5b8c\u6210\u4eba\u8138\u8bc6\u522b\u9a8c\u8bc1\u3002' }, request, 403);
         }
+      }
+      try {
+        await archiveUsername(env, { ip, ipHash, deviceId, meta, username, now });
+      } catch {
+        // archive is best-effort
       }
       if (backup && !isWhitelisted(current, deviceId, ipHash)) {
         return json({ ok: false, status: 'approval_required', error: 'This device/IP is not on the whitelist yet. Please approve it by email first.' }, request, 403);
@@ -1765,6 +2041,559 @@ async function fetchNeteaseAccount(cookie, base) {
     };
   } catch {
     return null;
+  }
+}
+
+function handleLoginPage(request, env, url) {
+  const backup = url.pathname === '/backup' || url.searchParams.get('backup') === '1' || url.searchParams.get('recovery') === '1';
+  const site = cleanSite(env.SITE_URL).replace(/\/+$/, '');
+  const loginUrl = backup ? '/login?backup=1' : '/login';
+  const html = `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Keenran Studio — Secure Login</title>
+<style>
+:root{--bg:#0b0d14;--panel:#10131d;--line:#252b3d;--text:#f4f1e7;--muted:#a3abba;--dim:#737c8d;--accent:#b8c7e6;--danger:#ff8f9c;--ok:#63dfa0;--warn:#ffd27a}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(1200px 700px at 82% -10%,rgba(184,199,230,.16),transparent 60%),radial-gradient(900px 600px at -10% 110%,rgba(111,125,255,.14),transparent 60%),var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+.shell{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 18px}
+.brandline{width:min(1060px,100%);display:flex;justify-content:space-between;gap:12px;font-family:ui-monospace,Consolas,monospace;font-size:10px;letter-spacing:.16em;color:var(--dim);margin-bottom:18px;text-transform:uppercase}
+.layout{width:min(1060px,100%);display:grid;grid-template-columns:1fr 1.05fr;gap:0;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:rgba(16,19,29,.92);box-shadow:0 32px 80px -40px #000}
+.visual{padding:38px 34px;border-right:1px solid var(--line);background:linear-gradient(160deg,rgba(184,199,230,.08),transparent 45%),#0d1019;display:flex;flex-direction:column;justify-content:space-between;gap:28px}
+.visual h1{margin:0;font-family:Georgia,"Times New Roman",serif;font-weight:500;font-size:clamp(44px,5.2vw,68px);line-height:.95;letter-spacing:-.03em}
+.visual h1 span{color:var(--accent)}
+.visual p{margin:14px 0 0;color:var(--muted);font-size:13px;line-height:1.7;max-width:34ch}
+.panel{padding:34px 34px 26px;display:flex;flex-direction:column;gap:16px}
+.toprow{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:11px}
+.toprow a{color:var(--dim);text-decoration:none}
+.toprow a:hover{color:var(--text)}
+.eyebrow{font-family:ui-monospace,Consolas,monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+h2{margin:0;font-family:Georgia,"Times New Roman",serif;font-weight:500;font-size:clamp(28px,3.1vw,40px);line-height:1.05;letter-spacing:-.02em}
+.intro{margin:0;color:var(--muted);font-size:13px;line-height:1.7}
+.facts{display:flex;flex-direction:column;gap:5px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02);font-family:ui-monospace,Consolas,monospace;font-size:10px;color:var(--dim);word-break:break-all}
+.warn{color:var(--warn)}
+.actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+button,.btn{appearance:none;border:1px solid transparent;border-radius:999px;padding:11px 18px;font:600 13px/1 "Segoe UI",system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:7px;text-decoration:none}
+button:disabled{opacity:.55;cursor:not-allowed}
+.primary{background:var(--accent);color:#0b0d14}
+.ghost{background:transparent;border-color:var(--line);color:var(--muted)}
+.ghost:hover{color:var(--text);border-color:var(--dim)}
+.linkbtn{border:0;background:none;color:var(--dim);padding:6px 0;font-size:11px;text-decoration:underline}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-family:ui-monospace,Consolas,monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.field input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#0b0e16;color:var(--text);font-size:14px;outline:none}
+.field input:focus{border-color:var(--accent)}
+.form{display:flex;flex-direction:column;gap:12px}
+.error{padding:9px 11px;border:1px solid rgba(255,143,156,.35);border-radius:10px;background:rgba(255,143,156,.08);color:var(--danger);font-size:12px;line-height:1.55}
+.note{padding:9px 11px;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:11px;line-height:1.6}
+.small{color:var(--dim);font-size:10px;line-height:1.6}
+.video,.face-frame{width:100%;max-width:320px;aspect-ratio:4/3;border:1px solid var(--line);border-radius:14px;background:#080a10;object-fit:cover;display:block}
+.face-frame{position:relative;overflow:hidden}
+.face-frame img{width:100%;height:100%;object-fit:cover;display:block}
+.face-box{position:absolute;border:2px solid var(--ok);border-radius:6px;box-shadow:0 0 0 9999px rgba(4,8,12,.28)}
+.face-box span{position:absolute;top:-1px;left:-2px;transform:translateY(-100%);padding:2px 6px;border-radius:4px 4px 0 0;background:var(--ok);color:#07140d;font-family:ui-monospace,Consolas,monospace;font-size:9px;letter-spacing:.08em}
+.checking{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,8,12,.58);font-size:12px;color:#f4f1e7}
+.ok{color:var(--ok)}
+.caption{color:var(--muted);font-size:12px;line-height:1.6}
+footer{width:min(1060px,100%);display:flex;justify-content:space-between;gap:10px;margin-top:14px;font-family:ui-monospace,Consolas,monospace;font-size:9px;letter-spacing:.12em;color:var(--dim)}
+.spin{width:13px;height:13px;border:2px solid rgba(255,255,255,.25);border-top-color:currentColor;border-radius:50%;display:inline-block;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.visual{border-right:0;border-bottom:1px solid var(--line);padding:26px 22px}.panel{padding:24px 20px}.visual h1{font-size:44px}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="brandline"><span>KEENRAN STUDIO / PRIVATE</span><span>SECURE ENTRY</span></div>
+  <div class="layout">
+    <div class="visual">
+      <div>
+        <span class="eyebrow">SAFE ENTRY</span>
+        <h1>Safe<br>entry<span>.</span></h1>
+        <p>正常入口：后端人脸识别 + 账号密码。<br>备用入口：邮箱白名单 + 账号密码（不需要摄像头）。</p>
+      </div>
+      <div class="small">登录状态由后端签发并绑定设备与 IP；前端静态页面不参与登录判定。</div>
+    </div>
+    <div class="panel" id="app"></div>
+  </div>
+  <footer><span>KEENRAN.OS / STUDIO</span><span>ADMIN ONLY</span></footer>
+</div>
+<script>
+(function(){
+  'use strict';
+  var CFG = { backup: __BACKUP__, site: __SITE__, loginUrl: __LOGIN_URL__ };
+  var DEVICE_KEY = 'keenran-security-device-v1';
+  var DEV = (function(){
+    try {
+      var id = localStorage.getItem(DEVICE_KEY);
+      if (!id || !/^[a-zA-Z0-9_-]{8,80}$/.test(id)) {
+        id = 'dev-' + crypto.randomUUID().replace(/-/g, '');
+        localStorage.setItem(DEVICE_KEY, id);
+      }
+      return id;
+    } catch (e) {
+      return 'dev-fallback-' + Math.random().toString(36).slice(2);
+    }
+  })();
+  function meta() {
+    try {
+      var nav = navigator;
+      return {
+        lang: (nav.languages || [nav.language || '']).filter(Boolean).join(',').slice(0, 60),
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+        screen: screen.width + 'x' + screen.height + '@' + (devicePixelRatio || 1),
+        platform: (nav.userAgentData && nav.userAgentData.platform) || nav.platform || '',
+        touch: Boolean(navigator.maxTouchPoints),
+        hardware: nav.hardwareConcurrency ? String(nav.hardwareConcurrency) : ''
+      };
+    } catch (e) { return {}; }
+  }
+  async function api(path, body) {
+    var headers = { 'Accept': 'application/json', 'X-Device-Id': DEV };
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    try {
+      var res = await fetch(path, {
+        method: body === undefined ? 'GET' : 'POST',
+        headers: headers,
+        credentials: 'include',
+        cache: 'no-store',
+        body: body === undefined ? undefined : JSON.stringify(Object.assign({}, body, { deviceId: DEV, meta: meta() }))
+      });
+      var data = await res.json().catch(function(){ return {}; });
+      return { status: res.status, data: data || {} };
+    } catch (e) {
+      return { status: 0, data: { error: '无法连接后端，请检查网络后重试。' } };
+    }
+  }
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function redirectHome() { location.replace(CFG.site || '/'); }
+  var S = {
+    stage: 'checking', pending: null, faceToken: '', capture: null, busy: false, error: '', notice: '',
+    attemptsLeft: null, username: 'keenranlee', password: '', decoyDone: false
+  };
+  var app = document.getElementById('app');
+  function render() {
+    var html = '';
+    if (S.stage === 'checking') {
+      html += '<span class="eyebrow">' + (CFG.backup ? '备用入口 / 白名单检查' : '正常入口 / 设备检查') + '</span>';
+      html += '<h2>' + (CFG.backup ? '正在检查白名单…' : '正在检查设备状态…') + '</h2>';
+      html += '<p class="intro">' + (CFG.backup ? '备用入口首次访问需要邮件审批一次；已加入白名单会直接进入登录。' : '正常入口使用后端人脸识别与账号密码，无需邮箱白名单。') + '</p>';
+    } else if (S.stage === 'pending') {
+      var p = S.pending || {};
+      html += '<span class="eyebrow">备用入口 / 白名单审批</span>';
+      html += '<h2>等待你在邮件里点击“Approve access”。</h2>';
+      html += '<p class="intro">备用入口使用邮箱白名单验证，不需要摄像头。这个设备/IP 还没有加入白名单：已发送审批邮件（30 分钟内有效，仅一次）。点击 Approve access 后加入白名单，以后不用再审批；若点击 Deny &amp; block device 会被拉黑。</p>';
+      html += '<div class="facts"><span>收件邮箱：keenranlee@yeah.net、keenranlee@gmail.com</span>';
+      if (p.deviceId) html += '<span>设备：' + esc(p.deviceId) + '</span>';
+      if (p.requestId) html += '<span>请求：' + esc(p.requestId) + '</span>';
+      if (p.emailSent === false) html += '<span class="warn">邮件发送失败：' + esc(p.emailError || '未知原因') + '</span>';
+      html += '</div>';
+      html += '<div class="actions"><button class="primary" data-action="recheck"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? '<span class="spin"></span> 检查中…' : '我已完成邮件审批，重新检查') + '</button><a class="btn ghost" href="#" data-action="home">返回首页</a></div>';
+      if (S.error) html += '<div class="error">' + esc(S.error) + '</div>';
+    } else if (S.stage === 'camera') {
+      html += '<span class="eyebrow">人脸识别 / FACE RECOGNITION</span>';
+      html += '<h2>请允许摄像头并完成人脸识别。</h2>';
+      html += '<p class="intro">本页面摄像头用于人脸识别与安全验证。点击下方按钮并允许摄像头后，会拍摄一张 320×240 照片并发送到后端检测是否出现人脸；照片会保存到私有数据仓库供人工审核（仅管理员查看）。拒绝授权、摄像头不可用或后端未检测到人脸都无法进入后台。</p>';
+      if (!S.capture) {
+        html += '<video id="video" class="video" muted playsinline aria-hidden="true"></video>';
+        html += '<div class="actions"><button class="primary" data-action="capture"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? '<span class="spin"></span> 正在请求权限/检测人脸…' : '允许并拍照，进行人脸识别') + '</button></div>';
+      } else {
+        var c = S.capture;
+        html += '<div class="face-frame"><img src="' + c.image + '" alt="人脸识别拍摄照片">';
+        if (c.detected && c.box) {
+          var left = (c.box.x / 320) * 100, top = (c.box.y / 240) * 100, w = (c.box.width / 320) * 100, h = (c.box.height / 240) * 100;
+          html += '<div class="face-box" style="left:' + left + '%;top:' + top + '%;width:' + w + '%;height:' + h + '%"><span>FACE</span></div>';
+        }
+        if (c.checking) html += '<div class="checking"><span class="spin"></span> 后端正在检测人脸…</div>';
+        html += '</div>';
+        if (!c.checking && c.detected && S.faceToken) {
+          html += '<div class="actions"><button class="primary" data-action="continue">人脸识别通过，继续登录</button><button class="ghost" data-action="retake">重新拍照</button></div>';
+        } else if (!c.checking) {
+          html += '<div class="actions"><button class="ghost" data-action="retake">重新拍照</button></div>';
+        }
+      }
+      if (S.error) html += '<div class="error">' + esc(S.error) + '</div>';
+    } else if (S.stage === 'login') {
+      html += '<span class="eyebrow">' + (CFG.backup ? '备用入口 / 账号密码' : '正常入口 / 账号密码') + '</span>';
+      html += '<h2>输入账号和密码。</h2>';
+      html += '<p class="intro">' + (CFG.backup ? '备用入口不需要摄像头，只通过邮箱白名单 + 账号密码验证；没有三次输错限制，账号密码正确即可进入后台。' : '已通过后端人脸识别。连续输错 3 次密码会永久拉黑并进入诱饵页。密码不会以明文保存或发送。') + '</p>';
+      html += '<form class="form" id="loginForm" autocomplete="on">';
+      html += '<div class="field"><label for="username">Username</label><input id="username" name="username" type="text" value="' + esc(S.username) + '" autocomplete="username" spellcheck="false" required></div>';
+      html += '<div class="field"><label for="password">Password</label><input id="password" name="password" type="password" value="' + esc(S.password) + '" autocomplete="current-password" required></div>';
+      if (S.error) html += '<div class="error">' + esc(S.error) + (S.attemptsLeft != null && !CFG.backup ? '（还剩 ' + esc(S.attemptsLeft) + ' 次）' : '') + '</div>';
+      html += '<div class="actions"><button class="primary" type="submit"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? '<span class="spin"></span> 验证中…' : '登录后台') + '</button></div>';
+      html += '</form>';
+      html += '<div class="small">' + (CFG.backup ? '备用入口只验证邮箱白名单与账号密码，不启用摄像头。' : '正常入口只验证后端人脸识别与账号密码，并会发送登录通知邮件。') + '</div>';
+    } else if (S.stage === 'decoy') {
+      html += '<span class="eyebrow">账号注册</span>';
+      html += '<h2>注册新账号。</h2>';
+      html += '<p class="intro">演示页面：本页面不会上传或保存你填写的用户名、密码、手机号、邮箱；后端只记录打开/提交过的事件元数据。</p>';
+      if (S.decoyDone) {
+        html += '<div class="note ok">演示提交已记录（没有收集任何真实注册信息）。</div>';
+      } else {
+        html += '<form class="form" id="decoyForm">';
+        html += '<div class="field"><label>Username</label><input name="username" autocomplete="off"></div>';
+        html += '<div class="field"><label>Password</label><input name="password" type="password" autocomplete="off"></div>';
+        html += '<div class="field"><label>Phone</label><input name="phone" autocomplete="off"></div>';
+        html += '<div class="field"><label>Email</label><input name="email" type="email" autocomplete="off"></div>';
+        html += '<div class="actions"><button class="primary" type="submit">注册</button></div></form>';
+      }
+      html += '<button class="linkbtn" data-action="reload-login">返回登录</button>';
+    } else if (S.stage === 'error') {
+      html += '<span class="eyebrow">连接失败</span>';
+      html += '<h2>无法连接安全后端。</h2>';
+      html += '<p class="intro">' + esc(S.error || '请稍后重试。') + '</p>';
+      html += '<div class="actions"><button class="primary" data-action="recheck">重试</button><a class="btn ghost" href="#" data-action="home">返回首页</a></div>';
+    }
+    app.innerHTML = html;
+  }
+  async function bootstrap() {
+    S.error = '';
+    if (S.stage !== 'pending') { S.stage = 'checking'; }
+    S.busy = true; render();
+    var res = await api('/security/bootstrap', { purpose: 'admin', backup: CFG.backup });
+    S.busy = false;
+    var d = res.data || {};
+    if (res.status === 0) { S.stage = 'error'; S.error = d.error; render(); return; }
+    if (d.status === 'blocked') { redirectHome(); return; }
+    if (d.status === 'mismatch') { showDecoy(); return; }
+    if (d.status === 'approved') { if (CFG.backup) showLogin(); else showCamera(); return; }
+    if (d.status === 'pending') { S.pending = d; S.stage = 'pending'; render(); return; }
+    S.stage = 'error'; S.error = d.error || ('后端返回 ' + res.status); render();
+  }
+  function showCamera() {
+    S.stage = 'camera'; S.capture = null; S.faceToken = ''; S.error = ''; S.busy = false; render();
+  }
+  function showLogin() {
+    S.stage = 'login'; S.error = ''; S.attemptsLeft = null; S.busy = false; render();
+    setTimeout(function(){ var el = document.getElementById('password'); if (el) el.focus(); }, 40);
+  }
+  function showDecoy() {
+    try {
+      var u = new URL(location.href);
+      u.searchParams.delete('decoy');
+      history.replaceState(null, '', u.pathname + u.search);
+    } catch (e) {}
+    S.stage = 'decoy'; S.decoyDone = false; S.error = ''; S.capture = null; S.faceToken = ''; S.busy = false;
+    api('/security/event', { type: 'decoy_visit' }).catch(function(){});
+    render();
+  }
+  function bytesToBase64(bytes) {
+    var bin = '';
+    for (var i = 0; i < bytes.length; i += 0x4000) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x4000));
+    }
+    return btoa(bin);
+  }
+  async function captureFace() {
+    if (S.busy) return;
+    S.busy = true; S.error = ''; S.capture = null; render();
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        await api('/security/event', { type: 'camera_unavailable', note: 'getUserMedia unavailable' });
+        throw new Error('当前浏览器不支持摄像头，无法进行人脸识别。');
+      }
+      var stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 320 }, height: { ideal: 240 }, facingMode: 'user' }, audio: false });
+      var video = document.getElementById('video');
+      if (!video) { stream.getTracks().forEach(function(t){ t.stop(); }); throw new Error('Video preview unavailable.'); }
+      video.srcObject = stream;
+      await video.play().catch(function(){});
+      await new Promise(function(resolve){ setTimeout(resolve, 450); });
+      var canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 240;
+      var ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Canvas unavailable.');
+      ctx.drawImage(video, 0, 0, 320, 240);
+      stream.getTracks().forEach(function(t){ t.stop(); });
+      video.srcObject = null;
+      var image = canvas.toDataURL('image/jpeg', 0.72);
+      var sample = document.createElement('canvas'); sample.width = 160; sample.height = 120;
+      var sctx = sample.getContext('2d'); if (!sctx) throw new Error('Canvas unavailable.');
+      sctx.drawImage(canvas, 0, 0, 160, 120);
+      var pixels = bytesToBase64(sctx.getImageData(0, 0, 160, 120).data);
+      S.capture = { image: image, checking: true, detected: false, stored: false, box: null };
+      S.busy = false; render();
+      var result = await api('/security/face/verify', { image: image, pixels: pixels, pixelWidth: 160, pixelHeight: 120 });
+      var d = result.data || {};
+      if (d.status === 'blocked') { redirectHome(); return; }
+      if (d.status === 'mismatch') { showDecoy(); return; }
+      if (!d.ok) {
+        S.capture = { image: image, checking: false, detected: false, stored: false, box: null };
+        S.error = d.error || '后端人脸识别验证失败，请重新拍照。';
+        render();
+        return;
+      }
+      var detected = Boolean(d.detected && d.faceToken);
+      S.faceToken = detected ? d.faceToken : '';
+      S.capture = { image: image, checking: false, detected: detected, stored: true, box: d.box || null };
+      if (!detected) S.error = '后端未检测到人脸，请正对摄像头后重新拍照。';
+      S.busy = false; render();
+    } catch (err) {
+      S.busy = false; S.capture = null;
+      var name = (err && err.name) || '';
+      var denied = name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError';
+      await api('/security/event', { type: denied ? 'camera_denied' : 'camera_unavailable', note: ((err && err.message) || 'camera failed').slice(0, 140) });
+      S.error = denied ? '你拒绝了摄像头授权，无法完成人脸识别。请允许摄像头权限后重试。' : '摄像头不可用或拍照失败，无法进行人脸识别：' + ((err && err.message) || '');
+      render();
+    }
+  }
+  async function submitLogin(event) {
+    event.preventDefault();
+    if (S.busy) return;
+    S.username = (document.getElementById('username').value || '').trim();
+    S.password = document.getElementById('password').value || '';
+    S.busy = true; S.error = ''; render();
+    var res = await api('/security/login', { username: S.username, password: S.password, backup: CFG.backup, faceToken: S.faceToken });
+    S.busy = false;
+    var d = res.data || {};
+    if (d.ok && d.token) {
+      var target = CFG.site + '/admin.html#session=' + encodeURIComponent(d.token) + '&device=' + encodeURIComponent(DEV);
+      location.replace(target);
+      return;
+    }
+    if (d.status === 'decoy' || d.status === 'mismatch') { showDecoy(); return; }
+    if (d.status === 'blocked') { redirectHome(); return; }
+    if (d.status === 'face_required') {
+      S.faceToken = ''; S.capture = null; S.password = '';
+      S.stage = 'camera'; S.error = d.error || '人脸识别验证缺失或已过期，请重新拍照进行人脸识别。';
+      render();
+      return;
+    }
+    if (d.status === 'approval_required') { await bootstrap(); return; }
+    S.password = '';
+    if (d.status === 'wrong') {
+      S.attemptsLeft = typeof d.attemptsLeft === 'number' ? d.attemptsLeft : null;
+      S.error = d.error || (S.attemptsLeft != null && !CFG.backup ? '账号或密码错误。还剩 ' + S.attemptsLeft + ' 次机会。' : '账号或密码错误。');
+    } else {
+      S.error = d.error || '登录失败。';
+    }
+    render();
+  }
+  async function submitDecoy(event) {
+    event.preventDefault();
+    var f = event.target;
+    var filled = {
+      filled_username: Boolean(f.username.value),
+      filled_password: Boolean(f.password.value),
+      filled_phone: Boolean(f.phone.value),
+      filled_email: Boolean(f.email.value)
+    };
+    var note = 'filled_username=' + filled.filled_username + ' filled_password=' + filled.filled_password + ' filled_phone=' + filled.filled_phone + ' filled_email=' + filled.filled_email;
+    await api('/security/event', { type: 'decoy_submit', note: note });
+    S.decoyDone = true;
+    render();
+  }
+  app.addEventListener('click', function(e){
+    var t = e.target.closest('[data-action]');
+    if (!t) return;
+    var action = t.getAttribute('data-action');
+    if (action === 'recheck') { if (S.stage === 'error') { bootstrap(); } else { bootstrap(); } }
+    else if (action === 'capture') { captureFace(); }
+    else if (action === 'retake') { S.capture = null; S.faceToken = ''; S.error = ''; render(); }
+    else if (action === 'continue') { if (S.capture && S.capture.detected && S.faceToken) showLogin(); }
+    else if (action === 'reload-login') { location.replace(CFG.loginUrl); }
+    else if (action === 'home') { e.preventDefault(); location.replace(CFG.site || '/'); }
+  });
+  app.addEventListener('input', function(e){
+    if (e.target && e.target.id === 'username') S.username = e.target.value;
+    if (e.target && e.target.id === 'password') S.password = e.target.value;
+  });
+  app.addEventListener('submit', function(e){
+    if (e.target && e.target.id === 'loginForm') submitLogin(e);
+    else if (e.target && e.target.id === 'decoyForm') submitDecoy(e);
+  });
+  var qs = new URLSearchParams(location.search);
+  if (qs.get('decoy') === '1') {
+    showDecoy();
+  } else {
+    bootstrap();
+  }
+})();
+</script>
+</body>
+</html>
+`
+    .replace(/__BACKUP__/g, backup ? 'true' : 'false')
+    .replace(/__SITE__/g, JSON.stringify(site))
+    .replace(/__LOGIN_URL__/g, JSON.stringify(loginUrl));
+  return new Response(html, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'no-referrer',
+    },
+  });
+}
+
+async function handleArchiveAdmin(request, env, url) {
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: corsHeaders(request) });
+  }
+  if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, request, 405);
+  const body = await request.json().catch(() => ({}));
+  const check = await verifySession(env, request, body).catch(() => ({ ok: false, reason: 'error' }));
+  if (!check.ok) return json({ error: '???????????', reason: check.reason }, request, 401);
+  const path = url.pathname;
+  const readProfile = async (folder) => {
+    const result = await githubGetJsonFile(env, `archive/${folder}/profile.json`).catch(() => null);
+    return result && result.data && typeof result.data === 'object' ? result.data : null;
+  };
+  try {
+    if (path === '/admin/archive/list') {
+      const security = await readSecurity(env);
+      const dir = await githubFetch(env, `archive?ref=${DATA_BRANCH}&t=${Date.now()}`);
+      let folders = [];
+      if (dir.ok) {
+        const items = await dir.json();
+        if (Array.isArray(items)) folders = items.filter((item) => item.type === 'dir').map((item) => item.name);
+      } else if (dir.status !== 404) {
+        throw new Error(`Archive listing failed (${dir.status}).`);
+      }
+      const profiles = [];
+      for (const folder of folders) {
+        const profile = (await readProfile(folder)) || { ip: folder, ipFolder: folder, deviceIds: [], ipHash: '' };
+        const usersFile = await githubGetJsonFile(env, `archive/${folder}/usernames/usernames.json`).catch(() => null);
+        const usernames = Array.isArray(usersFile?.data?.usernames)
+          ? [...new Set(usersFile.data.usernames.map((item) => String(item)).filter(Boolean))]
+          : [];
+        let photoCount = 0;
+        try {
+          const photosDir = await githubFetch(env, `archive/${folder}/photos?ref=${DATA_BRANCH}&t=${Date.now()}`);
+          if (photosDir.ok) {
+            const items = await photosDir.json();
+            if (Array.isArray(items)) photoCount = items.filter((item) => item.type === 'file' && /\.(jpe?g|png|webp|gif)$/i.test(item.name)).length;
+          }
+        } catch {
+          // ignore photo count errors
+        }
+        const deviceIds = Array.isArray(profile.deviceIds) ? profile.deviceIds.map((item) => String(item)) : [];
+        const ipHash = String(profile.ipHash || '');
+        const whitelisted = deviceIds.some((deviceId) =>
+          security.whitelist.some((item) => item.deviceId === deviceId && (!ipHash || item.ipHash === ipHash) && !item.revokedAt),
+        );
+        const blacklisted = deviceIds.some((deviceId) => isBlacklisted(security, deviceId));
+        const pending = security.approvals.some(
+          (item) =>
+            item.status === 'pending' &&
+            Date.parse(item.expiresAt) > Date.now() &&
+            (deviceIds.includes(item.deviceId) || (ipHash && item.ipHash === ipHash)),
+        );
+        profiles.push({
+          ip: profile.ip || folder,
+          ipFolder: folder,
+          ipHash,
+          deviceIds,
+          firstSeen: profile.firstSeen || '',
+          lastSeen: profile.lastSeen || '',
+          ua: profile.ua || '',
+          platform: profile.platform || '',
+          timezone: profile.timezone || '',
+          usernames,
+          usernameCount: usernames.length,
+          photoCount,
+          whitelisted,
+          pending,
+          blacklisted,
+          canReject: !whitelisted,
+        });
+      }
+      profiles.sort((a, b) => Date.parse(b.lastSeen || 0) - Date.parse(a.lastSeen || 0));
+      return json({ ok: true, generatedAt: new Date().toISOString(), profiles }, request, 200, { 'Cache-Control': 'no-store' });
+    }
+    if (path === '/admin/archive/detail') {
+      const folder = cleanText(body?.ipFolder, 80);
+      if (!/^[A-Za-z0-9._-]{1,80}$/.test(folder)) return json({ error: 'Invalid archive folder.' }, request, 400);
+      const profile = await readProfile(folder);
+      if (!profile) return json({ error: 'Archive profile not found.' }, request, 404);
+      const usersFile = await githubGetJsonFile(env, `archive/${folder}/usernames/usernames.json`).catch(() => null);
+      const usernames = Array.isArray(usersFile?.data?.usernames)
+        ? [...new Set(usersFile.data.usernames.map((item) => String(item)).filter(Boolean))]
+        : [];
+      const photos = [];
+      const photosDir = await githubFetch(env, `archive/${folder}/photos?ref=${DATA_BRANCH}&t=${Date.now()}`);
+      if (photosDir.ok) {
+        const items = await photosDir.json();
+        if (Array.isArray(items)) {
+          const names = items
+            .filter((item) => item.type === 'file' && /\.(jpe?g|png|webp|gif)$/i.test(item.name))
+            .map((item) => item.name)
+            .sort();
+          for (const name of names.slice(-60)) {
+            const file = await githubGetJsonFile(env, `archive/${folder}/photos/${name}`).catch(() => null);
+            if (!file || !file.base64) continue;
+            const lower = name.toLowerCase();
+            const mime = lower.endsWith('.png') ? 'image/png' : lower.endsWith('.webp') ? 'image/webp' : lower.endsWith('.gif') ? 'image/gif' : 'image/jpeg';
+            photos.push({ name, dataUrl: `data:${mime};base64,${file.base64}` });
+          }
+        }
+      }
+      return json({ ok: true, profile, usernames, photos }, request, 200, { 'Cache-Control': 'no-store' });
+    }
+    if (path === '/admin/archive/block') {
+      const folder = cleanText(body?.ipFolder, 80);
+      if (!/^[A-Za-z0-9._-]{1,80}$/.test(folder)) return json({ error: 'Invalid archive folder.' }, request, 400);
+      const profile = await readProfile(folder);
+      const deviceIds = Array.isArray(profile?.deviceIds) ? profile.deviceIds.map((item) => String(item)).filter(Boolean) : [];
+      if (!deviceIds.length) return json({ error: 'No device ID saved in this archive profile.' }, request, 400);
+      const now = Date.now();
+      await mutateSecurity(env, (data) => {
+        for (const deviceId of deviceIds) {
+          if (!data.blacklist.some((item) => item && item.deviceId === deviceId)) {
+            data.blacklist.push({
+              deviceId,
+              ipHash: String(profile.ipHash || ''),
+              ua: String(profile.ua || ''),
+              blockedAt: new Date(now).toISOString(),
+              reason: 'blocked by admin archive',
+            });
+          }
+          const device = data.devices[deviceId];
+          if (device) device.status = 'blocked';
+          for (const [hash, sess] of Object.entries(data.sessions || {})) {
+            if (sess && sess.deviceId === deviceId) delete data.sessions[hash];
+          }
+        }
+        pushEvent(data, 'archive_blocked', { deviceId: deviceIds[0], ipHash: String(profile.ipHash || ''), detail: folder });
+        return trimSecurity(data);
+      }, 'chore(security): archive block device');
+      return json({ ok: true, blocked: deviceIds.length }, request, 200, { 'Cache-Control': 'no-store' });
+    }
+    if (path === '/admin/archive/reject') {
+      const folder = cleanText(body?.ipFolder, 80);
+      if (!/^[A-Za-z0-9._-]{1,80}$/.test(folder)) return json({ error: 'Invalid archive folder.' }, request, 400);
+      const profile = await readProfile(folder);
+      const deviceIds = Array.isArray(profile?.deviceIds) ? profile.deviceIds.map((item) => String(item)) : [];
+      const ipHash = String(profile?.ipHash || '');
+      let rejected = 0;
+      const now = Date.now();
+      await mutateSecurity(env, (data) => {
+        for (const approval of data.approvals || []) {
+          if (
+            approval.status === 'pending' &&
+            (deviceIds.includes(approval.deviceId) || (ipHash && approval.ipHash === ipHash))
+          ) {
+            approval.status = 'denied';
+            approval.decidedAt = new Date(now).toISOString();
+            rejected += 1;
+          }
+        }
+        if (rejected > 0) {
+          pushEvent(data, 'archive_rejected', { deviceId: deviceIds[0] || '', ipHash, detail: `${folder} (${rejected})` });
+          return trimSecurity(data);
+        }
+        return data;
+      }, 'chore(security): archive reject whitelist request');
+      return json({ ok: true, rejected }, request, 200, { 'Cache-Control': 'no-store' });
+    }
+    return json({ error: 'Not found.' }, request, 404);
+  } catch (error) {
+    return json({ error: error instanceof Error ? error.message : 'Archive request failed.' }, request, 500);
   }
 }
 
@@ -2008,6 +2837,10 @@ export default {
     const origin = url.origin;
     const site = cleanSite(env.SITE_URL);
 
+    if ((url.pathname === '/login' || url.pathname === '/backup') && request.method === 'GET') {
+      return handleLoginPage(request, env, url);
+    }
+
     if (url.pathname.startsWith('/security/')) {
       return handleSecurity(request, env, url);
     }
@@ -2018,6 +2851,10 @@ export default {
 
     if (url.pathname === '/meting' || url.pathname.startsWith('/meting/')) {
       return handleMetingProxy(request, env, url);
+    }
+
+    if (url.pathname.startsWith('/admin/archive/')) {
+      return handleArchiveAdmin(request, env, url);
     }
 
     if (url.pathname.startsWith('/admin/netease/')) {

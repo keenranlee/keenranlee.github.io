@@ -1,83 +1,126 @@
 import { useEffect, useState } from 'react';
-import { hasSession, endSession } from '@/admin/auth';
-import { checkSecuritySession, clearSecuritySession, getSecuritySession, logoutSecurity } from '@/admin/security';
-import { Login } from '@/components/admin/Login';
+import { beginSession, endSession, hasSession } from '@/admin/auth';
+import { backendBase } from '@/lib/backend';
+import {
+  checkSecuritySession,
+  clearSecuritySession,
+  getSecuritySession,
+  logoutSecurity,
+  saveSecuritySession,
+  setDeviceId,
+} from '@/admin/security';
 import { Studio } from '@/components/admin/Studio';
 
-function initialAuthed() {
-  if (!hasSession()) return false;
-  // Every admin session must be backed by the Worker-issued security session.
-  if (!getSecuritySession()) {
-    endSession();
-    return false;
+async function backendUrl() {
+  try {
+    const base = await backendBase();
+    if (base) return base.replace(/\/+$/, '');
+  } catch {
+    // fall through
   }
-  return true;
+  return 'https://keenran-api.pages.dev';
+}
+
+async function redirectToLogin(backup: boolean, decoy = false) {
+  const base = await backendUrl();
+  const params = new URLSearchParams();
+  if (backup) params.set('backup', '1');
+  if (decoy) params.set('decoy', '1');
+  const query = params.toString();
+  window.location.replace(`${base}/login${query ? `?${query}` : ''}`);
 }
 
 export function AdminPage() {
-  const [authed, setAuthed] = useState(initialAuthed);
+  const [authed, setAuthed] = useState(false);
+  const [checking, setChecking] = useState(true);
 
   useEffect(() => {
     document.title = 'Studio — Private';
   }, []);
 
   useEffect(() => {
-    if (!authed) return;
     let cancelled = false;
-    const verify = async () => {
-      if (!hasSession() || !getSecuritySession()) {
+    let timer = 0;
+    const backupParam =
+      new URLSearchParams(window.location.search).get('backup') === '1' ||
+      new URLSearchParams(window.location.search).get('recovery') === '1';
+
+    const verify = async (initial: boolean) => {
+      if (!getSecuritySession()) {
         clearSecuritySession();
         endSession();
-        setAuthed(false);
+        await redirectToLogin(backupParam, false);
         return;
       }
       try {
         const result = await checkSecuritySession();
-        if (!result.ok && !cancelled) {
-          clearSecuritySession();
-          endSession();
-          if (result.reason === 'mismatch') {
-            window.location.replace('/admin.html?decoy=1');
-            return;
+        if (cancelled) return;
+        if (result.ok) {
+          if (!hasSession()) beginSession();
+          if (initial) {
+            setAuthed(true);
+            setChecking(false);
           }
-          if (result.reason === 'blocked') {
-            window.location.replace('/');
-            return;
-          }
-          setAuthed(false);
+          return;
         }
-      } catch {
-        // Network blips should not immediately log the owner out; the next poll retries.
-      }
-    };
-    void verify();
-    const interval = window.setInterval(() => {
-      if (!hasSession() || !getSecuritySession()) {
         clearSecuritySession();
         endSession();
-        setAuthed(false);
-      } else {
-        void verify();
+        if (initial) setAuthed(false);
+        if (result.reason === 'mismatch') {
+          await redirectToLogin(backupParam, true);
+          return;
+        }
+        if (result.reason === 'blocked') {
+          window.location.replace('/');
+          return;
+        }
+        await redirectToLogin(backupParam, false);
+      } catch {
+        // Network blips should not immediately log the owner out; keep Studio mounted.
+        if (!hasSession()) beginSession();
+        if (initial) {
+          setAuthed(true);
+          setChecking(false);
+        }
       }
-    }, 30_000);
+    };
+
+    const boot = async () => {
+      const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const hashToken = hash.get('session') || '';
+      const hashDevice = hash.get('device') || '';
+      if (hashToken) {
+        saveSecuritySession(hashToken);
+        if (hashDevice) setDeviceId(hashDevice);
+        try {
+          window.history.replaceState(null, '', `${window.location.pathname}${backupParam ? '?backup=1' : ''}`);
+        } catch {
+          // ignore
+        }
+      }
+      await verify(true);
+      timer = window.setInterval(() => void verify(false), 30_000);
+    };
+
+    void boot();
     return () => {
       cancelled = true;
-      window.clearInterval(interval);
+      if (timer) window.clearInterval(timer);
     };
-  }, [authed]);
+  }, []);
 
-  if (!authed) {
+  if (checking) {
     return (
       <div className="admin-root">
-        <Login
-          onSuccess={() => {
-            setAuthed(true);
-            window.scrollTo({ top: 0 });
-          }}
-        />
+        <div className="studio-loading">
+          <span className="studio-spinner" />
+          <p className="mono">CHECKING SECURITY SESSION…</p>
+        </div>
       </div>
     );
   }
+
+  if (!authed) return null;
 
   return (
     <div className="admin-root">
@@ -87,6 +130,7 @@ export function AdminPage() {
           clearSecuritySession();
           endSession();
           setAuthed(false);
+          void redirectToLogin(false, false);
         }}
       />
     </div>

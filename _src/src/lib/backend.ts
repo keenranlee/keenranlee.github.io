@@ -104,7 +104,11 @@ export function getGuestbook() {
 }
 
 export function submitGuestbook(input: { qq: string; nickname?: string; message: string }) {
-  return apiPost<{ ok: true; message: GuestbookMessage }>('/data/guestbook', input);
+  return apiPost<{ ok: true; message: GuestbookMessage; deleteToken?: string }>('/data/guestbook', input);
+}
+
+export function deleteGuestbook(id: string, deleteToken = '') {
+  return apiPost<{ ok: true }>('/data/guestbook/delete', { id, deleteToken });
 }
 
 export function getLeaderboards() {
@@ -129,14 +133,20 @@ export interface BlogComment {
   avatar?: string;
   message: string;
   createdAt: string;
+  parentId?: string;
+  replyToNickname?: string;
 }
 
 export function getComments(slug: string) {
   return apiGet<{ comments: BlogComment[] }>(`/data/comments?slug=${encodeURIComponent(slug)}`);
 }
 
-export function submitComment(input: { slug: string; qq?: string; nickname?: string; message: string }) {
-  return apiPost<{ ok: true; comment: BlogComment }>('/data/comments', input);
+export function submitComment(input: { slug: string; qq?: string; nickname?: string; message: string; parentId?: string }) {
+  return apiPost<{ ok: true; comment: BlogComment; deleteToken?: string }>('/data/comments', input);
+}
+
+export function deleteBlogComment(id: string, deleteToken = '') {
+  return apiPost<{ ok: true }>('/data/comments/delete', { id, deleteToken });
 }
 
 export function recordVisitor(slug: string) {
