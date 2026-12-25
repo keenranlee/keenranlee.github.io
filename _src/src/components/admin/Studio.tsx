@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { X } from 'lucide-react';
 import type { AdminView } from '@/components/admin/Sidebar';
+import { BlogComments } from '@/components/BlogComments';
 import { Sidebar } from '@/components/admin/Sidebar';
 import { Dashboard } from '@/components/admin/Dashboard';
 import { PostsView } from '@/components/admin/PostsView';
@@ -60,6 +62,7 @@ export function Studio({ onLogout }: StudioProps) {
   const [publishing, setPublishing] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Post | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [commentsPost, setCommentsPost] = useState<Post | null>(null);
 
   const notify = useCallback((message: string, tone: 'success' | 'error' = 'success') => {
     showToast(tone === 'error' ? `⚠ ${message}` : message, tone === 'error' ? 4200 : 2800);
@@ -136,11 +139,13 @@ export function Studio({ onLogout }: StudioProps) {
   );
 
   const openPost = (post: Post) => {
+    setCommentsPost(null);
     const existingDraft = drafts.find((draft) => draft.originalSlug === post.slug);
     setEditing(existingDraft ?? makeDraft(post, { originalSlug: post.slug }));
   };
 
   const startNew = () => {
+    setCommentsPost(null);
     saveMeaningful(editing);
     const base = emptyPost('yue');
     setEditing({
@@ -264,6 +269,7 @@ export function Studio({ onLogout }: StudioProps) {
   };
 
   const navigate = (next: AdminView) => {
+    setCommentsPost(null);
     leaveEditor(next);
   };
 
@@ -304,6 +310,7 @@ export function Studio({ onLogout }: StudioProps) {
           onImport={() => setView('import')}
           onDeletePost={setDeleteTarget}
           onDeleteDraft={handleDeleteDraft}
+          onViewComments={(post) => setCommentsPost(post)}
         />
       );
     }
@@ -423,6 +430,31 @@ export function Studio({ onLogout }: StudioProps) {
       </main>
 
       <ToastHost />
+
+      {commentsPost && (
+        <div className="comments-modal-backdrop" role="dialog" aria-modal="true" onClick={() => setCommentsPost(null)}>
+          <div className="comments-modal" onClick={(event) => event.stopPropagation()}>
+            <div className="comments-modal__head">
+              <div>
+                <span className="eyebrow eyebrow--small">COMMENTS / ADMIN VIEW</span>
+                <h2>{titleOf(commentsPost)}</h2>
+                <span className="mono">/{commentsPost.slug}</span>
+              </div>
+              <button
+                type="button"
+                className="admin-icon-btn"
+                onClick={() => setCommentsPost(null)}
+                aria-label="Close comments"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="comments-modal__body">
+              <BlogComments slug={commentsPost.slug} adminMode />
+            </div>
+          </div>
+        </div>
+      )}
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

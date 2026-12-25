@@ -141,6 +141,7 @@ export interface BlogComment {
   createdAt: string;
   parentId?: string;
   replyToNickname?: string;
+  admin?: boolean;
 }
 
 export function getComments(slug: string) {

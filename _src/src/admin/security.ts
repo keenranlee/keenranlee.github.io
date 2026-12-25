@@ -1,4 +1,4 @@
-import { backendBase } from '@/lib/backend';
+import { backendBase, type BlogComment } from '@/lib/backend';
 
 const DEVICE_KEY = 'keenran-security-device-v1';
 const SESSION_KEY = 'keenran-security-session-v1';
@@ -342,16 +342,72 @@ export interface AdminMailInput {
   fromLocal: string;
   fromName?: string;
   to: string;
+  cc?: string;
+  bcc?: string;
   subject: string;
   text: string;
   html?: string;
+  replyToId?: string;
+}
+
+export interface AdminMailMessage {
+  id: string;
+  folder: 'inbox' | 'sent' | 'trash';
+  from: string;
+  fromName?: string;
+  fromAddress: string;
+  to: string[];
+  cc?: string[];
+  bcc?: string[];
+  replyToAddress?: string;
+  subject: string;
+  snippet: string;
+  createdAt: string;
+  read: boolean;
+  originalFolder?: 'inbox' | 'sent';
+  resendId?: string;
+  resendEmailId?: string;
+  messageId?: string;
+  inReplyTo?: string;
+  references?: string;
+  threadId?: string;
+  parentId?: string;
+  hasText?: boolean;
+  hasHtml?: boolean;
+}
+
+export function getAdminMailbox() {
+  return securityRequest<{ ok: boolean; messages: AdminMailMessage[] }>('/admin/mail/list', {});
+}
+
+export function getAdminMailMessage(id: string, markRead = true) {
+  return securityRequest<{ ok: boolean; message: AdminMailMessage; text: string; html: string; marked: boolean }>(
+    '/admin/mail/message',
+    { id, markRead },
+  );
 }
 
 export function sendAdminMail(input: AdminMailInput) {
-  return securityRequest<{ ok: boolean; from: string; to: string[]; sentAt: string }>(
+  return securityRequest<{ ok: boolean; message: AdminMailMessage; from: string; to: string[]; sentAt: string }>(
     '/admin/mail/send',
     { ...input } as Record<string, unknown>,
   );
+}
+
+export function trashAdminMail(id: string) {
+  return securityRequest<{ ok: boolean; message: AdminMailMessage }>('/admin/mail/trash', { id });
+}
+
+export function restoreAdminMail(id: string) {
+  return securityRequest<{ ok: boolean; message: AdminMailMessage }>('/admin/mail/restore', { id });
+}
+
+export function deleteAdminMail(id: string) {
+  return securityRequest<{ ok: boolean }>('/admin/mail/delete', { id });
+}
+
+export function emptyAdminMailTrash() {
+  return securityRequest<{ ok: boolean; deleted: number }>('/admin/mail/empty-trash', {});
 }
 
 export interface EdgeTtsVoice {
@@ -365,17 +421,40 @@ export interface EdgeTtsVoice {
   };
 }
 
+export interface TtsItem {
+  id: string;
+  text: string;
+  voice: string;
+  rate: string;
+  volume: string;
+  pitch: string;
+  bytes: number;
+  createdAt: string;
+  deletedAt?: string;
+}
+
 export function getEdgeTtsVoices() {
   return securityRequest<{ ok: boolean; voices: EdgeTtsVoice[] }>('/admin/tts/voices', {});
 }
 
-export async function synthesizeEdgeTts(input: {
+export function getTtsLibrary() {
+  return securityRequest<{ ok: boolean; items: TtsItem[] }>('/admin/tts/list', {});
+}
+
+export function synthesizeEdgeTts(input: {
   text: string;
   voice: string;
   rate?: string;
   volume?: string;
   pitch?: string;
-}): Promise<Blob> {
+}) {
+  return securityRequest<{ ok: boolean; item: TtsItem }>(
+    '/admin/tts/synthesize',
+    { ...input } as Record<string, unknown>,
+  );
+}
+
+export async function fetchTtsAudio(id: string): Promise<Blob> {
   const base = await securityBase();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -386,23 +465,42 @@ export async function synthesizeEdgeTts(input: {
   if (session) headers['X-Security-Token'] = session;
   let response: Response;
   try {
-    response = await fetch(`${base}/admin/tts/synthesize`, {
+    response = await fetch(`${base}/admin/tts/audio`, {
       method: 'POST',
       headers,
       credentials: 'include',
       cache: 'no-store',
-      body: JSON.stringify({
-        ...input,
-        deviceId: getDeviceId(),
-        meta: collectSecurityMeta(),
-      }),
+      body: JSON.stringify({ id, deviceId: getDeviceId(), meta: collectSecurityMeta() }),
     });
   } catch {
     throw new SecurityApiError('无法连接安全后端，请检查网络后重试。', 0, {});
   }
   if (!response.ok) {
     const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
-    throw new SecurityApiError(String(data.error || `语音合成失败 (${response.status})`), response.status, data);
+    throw new SecurityApiError(String(data.error || `读取音频失败 (${response.status})`), response.status, data);
   }
   return response.blob();
+}
+
+export function deleteTtsItem(id: string) {
+  return securityRequest<{ ok: boolean; item: TtsItem }>('/admin/tts/delete', { id });
+}
+
+export function restoreTtsItem(id: string) {
+  return securityRequest<{ ok: boolean; item: TtsItem }>('/admin/tts/restore', { id });
+}
+
+export function purgeTtsItem(id: string) {
+  return securityRequest<{ ok: boolean }>('/admin/tts/purge', { id });
+}
+
+export function emptyTtsTrash() {
+  return securityRequest<{ ok: boolean; deleted: number }>('/admin/tts/empty-trash', {});
+}
+
+export function adminReplyBlogComment(input: { slug: string; message: string; parentId?: string }) {
+  return securityRequest<{ ok: boolean; comment: BlogComment }>(
+    '/admin/comments/reply',
+    { ...input } as Record<string, unknown>,
+  );
 }

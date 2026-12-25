@@ -1,6 +1,7 @@
 import {
   ArrowUpRight,
   FileText,
+  MessageSquare,
   PenLine,
   Plus,
   Search,
@@ -34,6 +35,7 @@ interface PostsViewProps {
   onImport: () => void;
   onDeletePost: (post: Post) => void;
   onDeleteDraft: (draft: DraftPost) => void;
+  onViewComments: (post: Post) => void;
 }
 
 export function PostsView({
@@ -45,6 +47,7 @@ export function PostsView({
   onImport,
   onDeletePost,
   onDeleteDraft,
+  onViewComments,
 }: PostsViewProps) {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
@@ -212,6 +215,16 @@ export function PostsView({
                 </span>
 
                 <span className="post-admin-row__actions">
+                  {item.kind === 'live' && (
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn--tiny admin-btn--ghost post-comments-btn"
+                      onClick={() => onViewComments(item.post)}
+                      title="查看评论区"
+                    >
+                      <MessageSquare size={12} /> 查看评论区
+                    </button>
+                  )}
                   {item.kind === 'live' && (
                     <a
                       className="admin-icon-btn"
