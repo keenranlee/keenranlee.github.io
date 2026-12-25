@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { LoaderCircle, MessageCircle, MoveHorizontal, Send, Trash2, UserRound, WifiOff } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { LoaderCircle, Maximize2, MessageCircle, MoveHorizontal, Send, Trash2, UserRound, WifiOff, X } from 'lucide-react';
 import {
   BackendOfflineError,
   deleteGuestbook,
@@ -37,6 +38,9 @@ const GUESTBOOK_TEXT = {
     delete: 'Delete',
     deleting: 'Deleting…',
     deleteErr: 'You can only delete your own message.',
+    expand: 'Expand',
+    close: 'Close',
+    windowTitle: 'All messages',
   },
   yue: {
     eyebrow: '留言牆 / 留言簿',
@@ -53,6 +57,9 @@ const GUESTBOOK_TEXT = {
     delete: '刪除',
     deleting: '刪除緊…',
     deleteErr: '只可以刪除自己嘅留言。',
+    expand: '展開查看',
+    close: '關閉',
+    windowTitle: '全部留言',
   },
   zh: {
     eyebrow: '留言墙 / 留言簿',
@@ -69,6 +76,9 @@ const GUESTBOOK_TEXT = {
     delete: '删除',
     deleting: '删除中…',
     deleteErr: '只能删除自己的留言。',
+    expand: '展开查看',
+    close: '关闭',
+    windowTitle: '全部留言',
   },
 } as const;
 
@@ -175,6 +185,7 @@ export function Guestbook({ active }: ToyProps) {
   const [submitting, setSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
+  const [expanded, setExpanded] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
 
   // fetch only while the card is fully in view
@@ -200,6 +211,30 @@ export function Guestbook({ active }: ToyProps) {
       cancelled = true;
     };
   }, [active, reloadTick]);
+
+  useEffect(() => {
+    if (!active && expanded) setExpanded(false);
+  }, [active, expanded]);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setExpanded(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [expanded]);
+
+  const openWindow = () => {
+    if (!active) return;
+    setExpanded(true);
+    if (!loading) setReloadTick((value) => value + 1);
+  };
 
   const scrollToTop = () => {
     window.requestAnimationFrame(() => {
@@ -333,6 +368,47 @@ export function Guestbook({ active }: ToyProps) {
   const previewQQ = QQ_RE.test(qq.trim()) ? qq.trim() : '';
   const disabled = !active;
 
+  const renderItem = (item: GuestbookMessage, inWindow = false) => {
+    const date = formatDate(item.createdAt, lang);
+    const canDelete = item.id.startsWith('local-') || Boolean(getOwnerToken('guestbook', item.id));
+    return (
+      <article
+        className="toy-guestbook__item"
+        key={`${inWindow ? 'window' : 'tile'}-${item.id}`}
+        onClick={inWindow ? undefined : () => openWindow()}
+        title={inWindow ? undefined : L.expand}
+      >
+        <Avatar qq={item.qq} src={item.avatar} size="sm" />
+        <div className="toy-guestbook__body">
+          <div className="toy-guestbook__meta">
+            <span className="toy-guestbook__name">{item.nickname || item.qq}</span>
+            {item.nickname && <span className="toy-guestbook__qq">QQ {item.qq}</span>}
+            {date && (
+              <time className="toy-guestbook__date" dateTime={item.createdAt}>
+                {date}
+              </time>
+            )}
+            {canDelete && (
+              <button
+                type="button"
+                className="toy-guestbook__delete"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  void removeMessage(item);
+                }}
+                disabled={deletingId === item.id}
+              >
+                <Trash2 size={11} aria-hidden="true" />
+                {deletingId === item.id ? L.deleting : L.delete}
+              </button>
+            )}
+          </div>
+          <p className="toy-guestbook__message">{item.message}</p>
+        </div>
+      </article>
+    );
+  };
+
   return (
     <div className="toy-game toy-guestbook">
       <header className="toy-guestbook__head">
@@ -340,10 +416,23 @@ export function Guestbook({ active }: ToyProps) {
           <span className="toy-guestbook__eyebrow">{L.eyebrow}</span>
           <h3 className="toy-guestbook__title">{L.title}</h3>
         </div>
-        <span className="toy-guestbook__count">
-          <MessageCircle size={12} aria-hidden="true" />
-          {L.count(messages.length)}
-        </span>
+        <div className="toy-guestbook__head-actions">
+          <span className="toy-guestbook__count">
+            <MessageCircle size={12} aria-hidden="true" />
+            {L.count(messages.length)}
+          </span>
+          <button
+            type="button"
+            className="toy-guestbook__expand"
+            onClick={openWindow}
+            disabled={disabled}
+            aria-label={L.expand}
+            title={L.expand}
+          >
+            <Maximize2 size={12} aria-hidden="true" />
+            <span>{L.expand}</span>
+          </button>
+        </div>
       </header>
 
       <form className="toy-guestbook__form" onSubmit={handleSubmit} noValidate>
@@ -454,38 +543,7 @@ export function Guestbook({ active }: ToyProps) {
             <span>{L.empty}</span>
           </div>
         ) : (
-          messages.map((item) => {
-            const date = formatDate(item.createdAt, lang);
-            const canDelete = item.id.startsWith('local-') || Boolean(getOwnerToken('guestbook', item.id));
-            return (
-              <article className="toy-guestbook__item" key={item.id}>
-                <Avatar qq={item.qq} src={item.avatar} size="sm" />
-                <div className="toy-guestbook__body">
-                  <div className="toy-guestbook__meta">
-                    <span className="toy-guestbook__name">{item.nickname || item.qq}</span>
-                    {item.nickname && <span className="toy-guestbook__qq">QQ {item.qq}</span>}
-                    {date && (
-                      <time className="toy-guestbook__date" dateTime={item.createdAt}>
-                        {date}
-                      </time>
-                    )}
-                    {canDelete && (
-                      <button
-                        type="button"
-                        className="toy-guestbook__delete"
-                        onClick={() => void removeMessage(item)}
-                        disabled={deletingId === item.id}
-                      >
-                        <Trash2 size={11} aria-hidden="true" />
-                        {deletingId === item.id ? L.deleting : L.delete}
-                      </button>
-                    )}
-                  </div>
-                  <p className="toy-guestbook__message">{item.message}</p>
-                </div>
-              </article>
-            );
-          })
+          messages.map((item) => renderItem(item))
         )}
       </div>
 
@@ -497,6 +555,57 @@ export function Guestbook({ active }: ToyProps) {
           </span>
         </div>
       )}
+
+      {expanded &&
+        createPortal(
+          <div className="toy-guestbook-window" role="dialog" aria-modal="true" aria-label={L.windowTitle}>
+            <button
+              type="button"
+              className="toy-guestbook-window__scrim"
+              aria-label={L.close}
+              onClick={() => setExpanded(false)}
+            />
+            <div className="toy-guestbook-window__panel">
+              <header className="toy-guestbook-window__head">
+                <div>
+                  <span className="toy-guestbook__eyebrow">{L.eyebrow}</span>
+                  <h3>{L.windowTitle}</h3>
+                </div>
+                <div className="toy-guestbook-window__actions">
+                  <span className="toy-guestbook__count">
+                    <MessageCircle size={13} aria-hidden="true" />
+                    {L.count(messages.length)}
+                  </span>
+                  <button
+                    type="button"
+                    className="toy-guestbook-window__close"
+                    onClick={() => setExpanded(false)}
+                    aria-label={L.close}
+                    title={L.close}
+                  >
+                    <X size={17} aria-hidden="true" />
+                  </button>
+                </div>
+              </header>
+              <div className="toy-guestbook-window__list" role="log" aria-label={L.listAria}>
+                {loading ? (
+                  <div className="toy-guestbook__state">
+                    <LoaderCircle size={18} className="toy-guestbook__spin" aria-hidden="true" />
+                    <span>{s.loading}</span>
+                  </div>
+                ) : messages.length === 0 ? (
+                  <div className="toy-guestbook__state">
+                    <MessageCircle size={20} aria-hidden="true" />
+                    <span>{L.empty}</span>
+                  </div>
+                ) : (
+                  messages.map((item) => renderItem(item, true))
+                )}
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

@@ -950,3 +950,66 @@
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
+
+
+/* ---------- Big portrait music room + big landscape piano (desktop shelf) ---------- */
+@media (min-width: 761px) {
+  .toy-drawer-card[data-toy="music"] .toy-music__hero {
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(16px, 4.6cqw, 24px);
+  }
+
+  .toy-drawer-card[data-toy="music"] .toy-music__disc {
+    width: clamp(130px, 46cqw, 218px);
+  }
+
+  .toy-drawer-card[data-toy="music"] .toy-music__info {
+    flex: 0 1 auto;
+    align-items: center;
+    max-width: 100%;
+    gap: 5px;
+    text-align: center;
+  }
+
+  .toy-drawer-card[data-toy="music"] .toy-music__track-title {
+    -webkit-line-clamp: 3;
+    font-size: clamp(18px, 4.6cqw, 24px);
+  }
+
+  .toy-drawer-card[data-toy="music"] .toy-music__track-artist {
+    font-size: clamp(12px, 3.1cqw, 14px);
+  }
+
+  .toy-drawer-card[data-toy="music"] .toy-music__hint {
+    align-self: center;
+  }
+
+  .toy-drawer-card[data-toy="piano"] .piano-head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .toy-drawer-card[data-toy="piano"] .piano-title-row {
+    flex: none;
+    gap: 14px;
+  }
+
+  .toy-drawer-card[data-toy="piano"] .piano-title {
+    font-size: clamp(26px, 4.4cqw, 42px);
+  }
+
+  .toy-drawer-card[data-toy="piano"] .piano-range {
+    padding: 3px 12px;
+    font-size: 12px;
+  }
+
+  .toy-drawer-card[data-toy="piano"] .piano-hint {
+    max-width: 46%;
+    justify-content: flex-end;
+    text-align: right;
+    font-size: clamp(11px, 1.6cqw, 13px);
+  }
+}

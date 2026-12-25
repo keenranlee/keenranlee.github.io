@@ -599,3 +599,331 @@
   cursor: pointer;
 }
 .toy-guestbook__delete:hover { color: var(--danger, #ff8f9c); border-color: var(--danger, #ff8f9c); }
+
+/* expand button + message window */
+.toy-guestbook__head-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.toy-guestbook__expand {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: clamp(9px, 2.8cqw, 10px);
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 0.18s ease,
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.toy-guestbook__expand svg {
+  color: var(--accent);
+}
+
+.toy-guestbook__expand:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+.toy-guestbook__expand:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.toy-guestbook__list .toy-guestbook__item {
+  cursor: pointer;
+}
+
+.toy-guestbook-window {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  display: grid;
+  place-items: center;
+  padding: clamp(14px, 3vw, 28px);
+  font-family: var(--font-sans);
+  color: var(--text);
+}
+
+.toy-guestbook-window *,
+.toy-guestbook-window *::before,
+.toy-guestbook-window *::after {
+  box-sizing: border-box;
+}
+
+.toy-guestbook-window__scrim {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: rgba(2, 3, 7, 0.72);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+}
+
+.toy-guestbook-window__panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(760px, 100%);
+  max-height: min(84vh, 780px);
+  padding: clamp(16px, 2.4vw, 24px);
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: calc(var(--radius) + 4px);
+  background:
+    radial-gradient(120% 85% at 100% 0%, var(--accent-soft), transparent 58%),
+    var(--bg-2);
+  color: var(--text);
+  box-shadow: 0 34px 90px -34px rgba(0, 0, 0, 0.8);
+  animation: toy-guestbook-window-in 0.22s var(--ease) both;
+}
+
+@keyframes toy-guestbook-window-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.toy-guestbook-window__head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.toy-guestbook-window__head h3 {
+  margin: 4px 0 0;
+  font-family: var(--font-serif);
+  font-size: clamp(26px, 4vw, 36px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.toy-guestbook-window .toy-guestbook__eyebrow {
+  font-size: 10px;
+}
+
+.toy-guestbook-window__actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toy-guestbook-window .toy-guestbook__count {
+  margin: 0;
+  padding: 4px 10px;
+  font-size: 10px;
+}
+
+.toy-guestbook-window__close {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    color 0.18s ease,
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.toy-guestbook-window__close:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+.toy-guestbook-window__list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.toy-guestbook-window__list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.toy-guestbook-window__list::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 999px;
+}
+
+.toy-guestbook-window .toy-guestbook__item {
+  padding: 12px 14px;
+  gap: 11px;
+  border-radius: 14px;
+  cursor: default;
+}
+
+.toy-guestbook-window .toy-guestbook__avatar--sm {
+  width: 38px;
+  height: 38px;
+}
+
+.toy-guestbook-window .toy-guestbook__name {
+  font-size: 14px;
+}
+
+.toy-guestbook-window .toy-guestbook__qq,
+.toy-guestbook-window .toy-guestbook__date {
+  font-size: 10.5px;
+}
+
+.toy-guestbook-window .toy-guestbook__message {
+  margin-top: 5px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.toy-guestbook-window .toy-guestbook__delete {
+  padding: 3px 9px;
+  font-size: 10px;
+}
+
+.toy-guestbook-window .toy-guestbook__state {
+  min-height: 180px;
+  font-size: 13px;
+}
+
+@media (max-width: 560px) {
+  .toy-guestbook-window {
+    padding: 12px;
+  }
+
+  .toy-guestbook-window__head h3 {
+    font-size: 26px;
+  }
+
+  .toy-guestbook-window__actions {
+    gap: 6px;
+  }
+}
+
+/* larger square card: use the extra room for readable type and inputs */
+@container guestbook (min-width: 420px) {
+  .toy-guestbook__title {
+    font-size: 36px;
+  }
+
+  .toy-guestbook__eyebrow {
+    font-size: 10px;
+  }
+
+  .toy-guestbook__count,
+  .toy-guestbook__expand {
+    font-size: 10.5px;
+    padding: 5px 11px;
+  }
+
+  .toy-guestbook__form {
+    gap: 8px;
+    padding: 12px;
+    border-radius: 18px;
+  }
+
+  .toy-guestbook__avatar--md {
+    width: 42px;
+    height: 42px;
+  }
+
+  .toy-guestbook__input {
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 12px;
+    font-size: 14px;
+  }
+
+  .toy-guestbook__textarea {
+    height: 78px;
+    padding: 9px 12px;
+    border-radius: 13px;
+    font-size: 14px;
+  }
+
+  .toy-guestbook__counter {
+    font-size: 10px;
+  }
+
+  .toy-guestbook__send {
+    min-height: 30px;
+    padding: 0 14px;
+    font-size: 12px;
+  }
+
+  .toy-guestbook__item {
+    padding: 11px 12px;
+    gap: 10px;
+    border-radius: 14px;
+  }
+
+  .toy-guestbook__avatar--sm {
+    width: 32px;
+    height: 32px;
+  }
+
+  .toy-guestbook__name {
+    font-size: 13.5px;
+  }
+
+  .toy-guestbook__qq,
+  .toy-guestbook__date {
+    font-size: 10px;
+  }
+
+  .toy-guestbook__message {
+    margin-top: 3px;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toy-guestbook-window__panel {
+    animation: none;
+  }
+}

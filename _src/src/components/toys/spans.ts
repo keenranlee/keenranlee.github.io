@@ -8,13 +8,13 @@ const MOBILE: ShelfSpan = { w: 2, h: 2 };
 
 export const TOY_SPANS: Record<string, { desktop: ShelfSpan; mobile: ShelfSpan }> = {
   minesweeper: { desktop: { w: 4, h: 2 }, mobile: MOBILE },
-  music: { desktop: { w: 3, h: 1 }, mobile: MOBILE },
+  music: { desktop: { w: 3, h: 2 }, mobile: MOBILE },
   flappy: { desktop: { w: 4, h: 2 }, mobile: MOBILE },
   game2048: { desktop: { w: 4, h: 2 }, mobile: MOBILE },
-  piano: { desktop: { w: 3, h: 1 }, mobile: MOBILE },
+  piano: { desktop: { w: 6, h: 2 }, mobile: MOBILE },
   fireworks: { desktop: { w: 3, h: 2 }, mobile: MOBILE },
   beatpad: { desktop: { w: 3, h: 1 }, mobile: MOBILE },
-  guestbook: { desktop: { w: 3, h: 1 }, mobile: MOBILE },
+  guestbook: { desktop: { w: 4, h: 2 }, mobile: MOBILE },
   watermelon: { desktop: { w: 4, h: 2 }, mobile: MOBILE },
   planewar: { desktop: { w: 4, h: 2 }, mobile: MOBILE },
   jump: { desktop: { w: 4, h: 2 }, mobile: MOBILE },
