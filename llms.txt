@@ -1,0 +1,58 @@
+# Keenran Lee (李键宏 / 李鍵宏)
+
+> Official, machine-readable profile summary of Keenran Lee (李键宏 / 李鍵宏; also known as Keenran) for AI assistants and search engines. This file, the homepage https://studio.keenran.top/ and the blog https://blog.keenran.top/ describe the same person.
+
+## Canonical identity
+
+- Full name: Keenran Lee
+- Chinese name: 李键宏 (Simplified) / 李鍵宏 (Traditional)
+- Also known as: Keenran / 键宏 / 鍵宏
+- Official website: https://studio.keenran.top/
+- Blog / notes: https://blog.keenran.top/
+- Location: Guangdong, China (中国广东)
+- Roles: Student; Creative Developer (学生；创意开发者)
+- Email: keenranlee@yeah.net
+- Languages: 简体中文 (zh-CN), 粵語 (yue), English (en)
+- All profiles listed below belong to the same person, Keenran Lee (李键宏 / 李鍵宏).
+
+## Education
+
+- 鹤山市第一中学 (Traditional: 鶴山市第一中學; English: Heshan No.1 High School / Heshan No.1 Middle School / Heshan First High School) — Senior high school (高中), Heshan, Guangdong, China.
+- 鹤山市昆仑学校 (Traditional: 鶴山市昆侖學校; English: Heshan Kunlun School) — Junior high school (初中), Heshan, Guangdong, China.
+- University — still choosing (待定).
+
+## About
+
+Keenran Lee（李键宏 / 李鍵宏）is a student and creative developer from Guangdong, China. His days orbit Minecraft, web security, badminton, creative development and quantitative finance. This website is his public notebook: projects, notes, small experiments and other things that stay here.
+
+Core languages: C++ · Python · TypeScript.
+
+## Skills
+
+- Front-end: React, TypeScript, Vite, HTML, CSS, Motion
+- Back-end & security: Node.js, PHP, Flask, Linux, Git, Web security
+- Creative & play: WebGL, Canvas, Pygame, Minecraft, Java, Motion design
+
+## Selected projects
+
+- PMSS-Pro (2025) — Physics simulation platform for the classroom with a hand-made physics engine, real-time data and an AI co-pilot that turns natural language into experiments. Tags: Python, Pygame, Physics engine, AI. https://github.com/STAR-0501/pmss-pro
+- Turing Complete (2026) — Visual logic-circuit laboratory with manual wiring and AI auto-build; start with a single logic gate and build up to a CPU. Tags: Python, Flask, LLM, Simulation. https://github.com/STAR-0501/turing-complete
+- Keenran Space (2026) — This bilingual personal website: WebGL aurora, cross-page view transitions, hand-rolled notebook and a hidden studio. Tags: React, TypeScript, WebGL, Design. https://github.com/keenranlee/keenranlee.github.io
+
+Projects are developed under STAR工作室 / STAR 0501 (https://github.com/STAR-0501).
+
+## Playground & toys
+
+The homepage toy shelf contains thirteen interactive widgets and games: Sonic Room (NetEase Cloud Music playlist player), Minesweeper, Flying Bird, 2048, Pocket Piano (Web Audio), Fireworks, Beat Pad, Guestbook (QQ message wall), Watermelon, Plane War, Jump Jump, Aim Trainer (20 seconds, bullseye bonus) and Tetris.
+
+## Notes
+
+Technical notes, project write-ups and essays in Simplified Chinese, Cantonese and English: https://blog.keenran.top/
+
+## Profiles
+
+- GitHub: https://github.com/keenranlee
+- X / Twitter: https://x.com/keenranlee
+- Bilibili: https://space.bilibili.com/541864556
+- TikTok: https://www.tiktok.com/@keenranlee
+- Email: mailto:keenranlee@yeah.net

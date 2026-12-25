@@ -40,6 +40,7 @@ const rootFiles = [
   'avatar.jpg',
   'og.png',
   'oauth.json',
+  'llms.txt',
 ];
 
 for (const file of rootFiles) {

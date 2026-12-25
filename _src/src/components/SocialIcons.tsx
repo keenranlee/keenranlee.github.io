@@ -83,7 +83,7 @@ export function SocialIconLink({
       data-social={link.id}
       href={link.href}
       target={isEmail ? undefined : '_blank'}
-      rel={isEmail ? undefined : 'noreferrer'}
+      rel={isEmail ? undefined : 'me noreferrer'}
       title={`${link.label}${link.handle ? ` · ${link.handle}` : ''}`}
       aria-label={`${link.label}${link.handle ? `, ${link.handle}` : ''}`}
     >
