@@ -1,3 +1,5 @@
+import { ADMIN_URL, isCustomDomainHost } from '@/lib/domains';
+
 export class BackendOfflineError extends Error {
   constructor(message = 'Backend not connected yet.') {
     super(message);
@@ -12,6 +14,10 @@ let basePromise: Promise<string> | null = null;
 let cachedBase = '';
 
 async function loadBase(): Promise<string> {
+  if (isCustomDomainHost()) {
+    cachedBase = ADMIN_URL;
+    return cachedBase;
+  }
   try {
     const response = await fetch(`/oauth.json?v=${Date.now()}`, { cache: 'no-store' });
     if (response.ok) {

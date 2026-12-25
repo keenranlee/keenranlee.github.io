@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://keenranlee.github.io/sitemap.xml
+Sitemap: https://studio.keenran.top/sitemap.xml

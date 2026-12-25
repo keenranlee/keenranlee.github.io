@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { Lang } from '@/types';
-import { withParams } from '@/lib/utils';
+import { resolveSiteHref } from '@/lib/domains';
 import { zh } from '@/i18n.zh';
 
 const en = {
@@ -788,13 +788,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     replaceLangParam(next);
   }, []);
 
-  const href = useCallback(
-    (path: string) => {
-      if (/^(https?:|mailto:|tel:)/.test(path) || path.startsWith('#')) return path;
-      return withParams(path, { lang });
-    },
-    [lang],
-  );
+  const href = useCallback((path: string) => resolveSiteHref(path, lang), [lang]);
 
   const value = useMemo<I18nValue>(
     () => ({

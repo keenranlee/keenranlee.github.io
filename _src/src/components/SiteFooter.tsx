@@ -7,6 +7,7 @@ import { useSocialLinks } from '@/lib/site-config';
 import { useI18n } from '@/i18n';
 import { showToast } from '@/lib/toast';
 import { scrollToHash } from '@/lib/scroll';
+import { adminEntryHref } from '@/lib/domains';
 
 export function SiteFooter() {
   const { t, href } = useI18n();
@@ -18,7 +19,7 @@ export function SiteFooter() {
     const openStudio = () => {
       showToast('Access granted. Opening the studio…');
       timer = window.setTimeout(() => {
-        window.location.href = '/admin.html';
+        window.location.href = adminEntryHref();
       }, 700);
     };
     const onKey = (event: KeyboardEvent) => {
@@ -43,7 +44,7 @@ export function SiteFooter() {
       clicks.current.count = 0;
       showToast('Access granted. Opening the studio…');
       window.setTimeout(() => {
-        window.location.href = '/admin.html';
+        window.location.href = adminEntryHref();
       }, 700);
     }
   };

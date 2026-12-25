@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { beginSession, endSession, hasSession } from '@/admin/auth';
 import { backendBase } from '@/lib/backend';
+import { ADMIN_URL, isCustomDomainHost, studioHomeHref } from '@/lib/domains';
 import {
   checkSecuritySession,
   clearSecuritySession,
@@ -18,7 +19,7 @@ async function backendUrl() {
   } catch {
     // fall through
   }
-  return 'https://keenran-api.pages.dev';
+  return isCustomDomainHost() ? ADMIN_URL : 'https://keenran-api.pages.dev';
 }
 
 async function redirectToLogin(decoy = false) {
@@ -64,7 +65,7 @@ export function AdminPage() {
           return;
         }
         if (result.reason === 'blocked') {
-          window.location.replace('/');
+          window.location.replace(studioHomeHref());
           return;
         }
         await redirectToLogin(false);

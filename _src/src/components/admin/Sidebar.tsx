@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { BrandMark } from '@/components/BrandMark';
+import { isCustomDomainHost, STUDIO_URL } from '@/lib/domains';
 import { cx } from '@/lib/utils';
 
 export type AdminView = 'dashboard' | 'posts' | 'import' | 'site' | 'security' | 'archive' | 'inbox' | 'mail' | 'tts' | 'settings';
@@ -97,7 +98,7 @@ export function Sidebar({
       </nav>
 
       <div className="sidebar-links">
-        <a href="/" target="_blank" rel="noreferrer">
+        <a href={isCustomDomainHost() ? `${STUDIO_URL}/` : '/'} target="_blank" rel="noreferrer">
           <ExternalLink size={14} aria-hidden="true" /> View live site
         </a>
       </div>

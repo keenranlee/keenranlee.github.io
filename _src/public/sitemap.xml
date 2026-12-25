@@ -1,49 +1,49 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://keenranlee.github.io/</loc>
+    <loc>https://studio.keenran.top/</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://keenranlee.github.io/?lang=en</loc>
+    <loc>https://studio.keenran.top/?lang=en</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://keenranlee.github.io/?lang=yue</loc>
+    <loc>https://studio.keenran.top/?lang=yue</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://keenranlee.github.io/?lang=zh</loc>
+    <loc>https://studio.keenran.top/?lang=zh</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://keenranlee.github.io/blog.html</loc>
+    <loc>https://blog.keenran.top/</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://keenranlee.github.io/blog.html?lang=en</loc>
+    <loc>https://blog.keenran.top/?lang=en</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://keenranlee.github.io/blog.html?lang=yue</loc>
+    <loc>https://blog.keenran.top/?lang=yue</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://keenranlee.github.io/blog.html?lang=zh</loc>
+    <loc>https://blog.keenran.top/?lang=zh</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>

@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
-const origin = 'https://keenranlee.github.io';
+const studioOrigin = 'https://studio.keenran.top';
+const blogOrigin = 'https://blog.keenran.top';
 
 const day = (value) => {
   const date = new Date(value);
@@ -19,14 +20,14 @@ const escapeXml = (value) =>
 // Dynamic post URLs come from the private data repo at runtime; the public
 // frontend repo only ships this static framework-level sitemap.
 const entries = [
-  { loc: `${origin}/`, lastmod: latest, changefreq: 'monthly', priority: '1.0' },
-  { loc: `${origin}/?lang=en`, lastmod: latest, changefreq: 'monthly', priority: '0.9' },
-  { loc: `${origin}/?lang=yue`, lastmod: latest, changefreq: 'monthly', priority: '0.9' },
-  { loc: `${origin}/?lang=zh`, lastmod: latest, changefreq: 'monthly', priority: '0.9' },
-  { loc: `${origin}/blog.html`, lastmod: latest, changefreq: 'weekly', priority: '0.8' },
-  { loc: `${origin}/blog.html?lang=en`, lastmod: latest, changefreq: 'weekly', priority: '0.7' },
-  { loc: `${origin}/blog.html?lang=yue`, lastmod: latest, changefreq: 'weekly', priority: '0.7' },
-  { loc: `${origin}/blog.html?lang=zh`, lastmod: latest, changefreq: 'weekly', priority: '0.7' },
+  { loc: `${studioOrigin}/`, lastmod: latest, changefreq: 'monthly', priority: '1.0' },
+  { loc: `${studioOrigin}/?lang=en`, lastmod: latest, changefreq: 'monthly', priority: '0.9' },
+  { loc: `${studioOrigin}/?lang=yue`, lastmod: latest, changefreq: 'monthly', priority: '0.9' },
+  { loc: `${studioOrigin}/?lang=zh`, lastmod: latest, changefreq: 'monthly', priority: '0.9' },
+  { loc: `${blogOrigin}/`, lastmod: latest, changefreq: 'weekly', priority: '0.8' },
+  { loc: `${blogOrigin}/?lang=en`, lastmod: latest, changefreq: 'weekly', priority: '0.7' },
+  { loc: `${blogOrigin}/?lang=yue`, lastmod: latest, changefreq: 'weekly', priority: '0.7' },
+  { loc: `${blogOrigin}/?lang=zh`, lastmod: latest, changefreq: 'weekly', priority: '0.7' },
 ];
 
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
