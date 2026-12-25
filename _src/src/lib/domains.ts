@@ -39,7 +39,7 @@ export function resolveSiteHref(path: string, lang?: string) {
 }
 
 export function adminEntryHref() {
-  return isCustomDomainHost() ? `${ADMIN_URL}/admin.html` : '/admin.html';
+  return isCustomDomainHost() ? `${ADMIN_URL}/login` : 'https://keenran-api.pages.dev/login';
 }
 
 export function studioHomeHref() {

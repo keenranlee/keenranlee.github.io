@@ -29,7 +29,6 @@ for (const dir of ['fonts', 'flags']) {
 const rootFiles = [
   'index.html',
   'blog.html',
-  'admin.html',
   '404.html',
   'favicon.svg',
   'apple-touch-icon.png',
@@ -58,7 +57,9 @@ fs.writeFileSync(path.join(repoRoot, '.nojekyll'), '');
 
 // The public frontend repo is framework-only: dynamic content (posts, site
 // config, uploads, comments, etc.) lives in the private site-data repo.
-for (const legacy of ['posts.json', 'seed-posts.json', 'site.json', 'uploads']) {
+// The admin console is served exclusively by the backend Worker, so never
+// leave legacy admin files in the public build.
+for (const legacy of ['posts.json', 'seed-posts.json', 'site.json', 'uploads', 'admin.html']) {
   fs.rmSync(path.join(repoRoot, legacy), { recursive: true, force: true });
 }
 
