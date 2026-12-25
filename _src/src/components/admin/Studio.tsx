@@ -17,6 +17,7 @@ import { Editor } from '@/components/admin/Editor';
 import { ConfirmDialog } from '@/components/admin/AdminUI';
 import { ToastHost } from '@/components/Toast';
 import { showToast } from '@/lib/toast';
+import { clearPostsCache } from '@/lib/posts';
 import {
   getToken,
   loadRawPosts,
@@ -187,6 +188,7 @@ export function Studio({ onLogout }: StudioProps) {
     setPublishing(true);
     try {
       await publishPosts(buildPostIndex(nextPosts, version), message);
+      clearPostsCache();
       setPosts(nextPosts);
       setVersion((value) => value + 1);
       setUpdatedAt(new Date().toISOString());
@@ -216,6 +218,7 @@ export function Studio({ onLogout }: StudioProps) {
     try {
       const nextPosts = posts.filter((post) => post.slug !== deleteTarget.slug);
       await publishPosts(buildPostIndex(nextPosts, version), `content: delete "${titleOf(deleteTarget)}"`);
+      clearPostsCache();
       setPosts(nextPosts);
       setVersion((value) => value + 1);
       setUpdatedAt(new Date().toISOString());

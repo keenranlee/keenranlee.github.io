@@ -49,6 +49,7 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
   if (!base) throw new BackendOfflineError();
   const response = await fetch(`${base}${path}`, {
     ...init,
+    cache: 'no-store',
     headers: {
       Accept: 'application/json',
       ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
@@ -98,11 +99,11 @@ export function qqAvatar(qq: string, size = 640) {
 }
 
 export function getSiteConfigData() {
-  return apiGet<Record<string, unknown>>('/data/site');
+  return apiGet<Record<string, unknown>>(`/data/site?t=${Date.now()}`);
 }
 
 export function getPostsData() {
-  return apiGet<unknown>('/data/posts');
+  return apiGet<unknown>(`/data/posts?t=${Date.now()}`);
 }
 
 export function getGuestbook() {

@@ -9,8 +9,8 @@ import { readingTime, safeViewName } from '@/lib/utils';
 import { backendBaseSync, getPostsData } from '@/lib/backend';
 import type { CSSProperties } from 'react';
 
-const CACHE_KEY = 'keenran-posts-cache-v2';
-const CACHE_TTL = 1000 * 60 * 4;
+const CACHE_KEY = 'keenran-posts-cache-v3';
+const LEGACY_CACHE_KEYS = ['keenran-posts-cache-v2'];
 
 const EMPTY: PostIndex = { version: 1, updatedAt: new Date(0).toISOString(), posts: [] };
 
@@ -40,23 +40,41 @@ export function normalizePostsData(data: unknown): PostIndex | null {
   };
 }
 
-function readCache(): { at: number; data: PostIndex } | null {
+function cleanupLegacyCache() {
+  try {
+    for (const key of LEGACY_CACHE_KEYS) localStorage.removeItem(key);
+  } catch {
+    // ignore
+  }
+}
+
+function readCache(): PostIndex | null {
   try {
     const value = localStorage.getItem(CACHE_KEY);
     if (!value) return null;
-    const parsed = JSON.parse(value) as { at: number; data: PostIndex };
-    if (!parsed?.data?.posts) return null;
-    return parsed;
+    const parsed = JSON.parse(value) as { at?: number; data?: PostIndex };
+    if (!Array.isArray(parsed?.data?.posts)) return null;
+    return parsed.data;
   } catch {
     return null;
   }
 }
 
 function writeCache(data: PostIndex) {
+  cleanupLegacyCache();
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), data }));
   } catch {
     // quota or private mode
+  }
+}
+
+export function clearPostsCache() {
+  cleanupLegacyCache();
+  try {
+    localStorage.removeItem(CACHE_KEY);
+  } catch {
+    // ignore
   }
 }
 
@@ -74,10 +92,11 @@ function rewriteUploadUrls(value: unknown, base: string): unknown {
   return value;
 }
 
-export async function loadPosts(options: { force?: boolean } = {}): Promise<PostIndex> {
-  const cached = readCache();
-  if (!options.force && cached && Date.now() - cached.at < CACHE_TTL) return cached.data;
-
+export async function loadPosts(): Promise<PostIndex> {
+  cleanupLegacyCache();
+  // Always ask the backend for the latest index so deleted or edited posts show
+  // up immediately on a normal reload (no Ctrl+F5 needed). localStorage is only
+  // an offline fallback for when the network request fails.
   try {
     const data = normalizePostsData(await getPostsData());
     if (data) {
@@ -86,11 +105,10 @@ export async function loadPosts(options: { force?: boolean } = {}): Promise<Post
       return resolved;
     }
   } catch {
-    // Backend unavailable; keep the page empty unless a recent runtime cache exists.
+    // Backend unavailable; fall back to the last cached copy below.
   }
 
-  if (cached) return cached.data;
-  return EMPTY;
+  return readCache() ?? EMPTY;
 }
 
 const ALL_LANGS: Lang[] = ['en', 'yue', 'zh'];
