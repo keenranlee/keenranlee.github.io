@@ -70,7 +70,12 @@ export function Studio({ onLogout }: StudioProps) {
     setLoadError(null);
     try {
       if (getToken()) {
-        const remote = await loadRemotePosts();
+        const remote = await loadRemotePosts().catch(async (firstError) => {
+          await new Promise((resolve) => window.setTimeout(resolve, 400));
+          return loadRemotePosts().catch(() => {
+            throw firstError;
+          });
+        });
         setPosts(remote.index.posts);
         setVersion(remote.index.version ?? 1);
         setUpdatedAt(remote.index.updatedAt ?? new Date().toISOString());

@@ -4828,3 +4828,7 @@ html[data-theme='light'] .editor-preview__editable *:hover {
 .tts-result__meta { display: flex; flex-wrap: wrap; gap: 6px; color: var(--dim); font-size: 8px; word-break: break-all; }
 .tts-result__text { margin: 0; padding: 10px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg-2); color: var(--muted); font-size: 11px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; max-height: 180px; overflow: auto; }
 @media (max-width: 720px) { .tts-voice-row, .tts-prosody-grid { grid-template-columns: 1fr; } }
+
+/* admin manual whitelist button */
+.archive-whitelist-btn { border-color: rgba(99, 223, 160, .45); color: #9cf0c4; }
+.archive-whitelist-btn:hover { background: rgba(99, 223, 160, .12); }

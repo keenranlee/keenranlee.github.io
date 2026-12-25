@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Ban, Clock3, Image, LoaderCircle, RefreshCw, ShieldCheck, UserRound, X } from 'lucide-react';
+import { AlertTriangle, Ban, Clock3, Image, LoaderCircle, RefreshCw, ShieldCheck, UserCheck, UserRound, X } from 'lucide-react';
 import {
   archiveBlockProfile,
   archiveRejectProfile,
+  archiveWhitelistProfile,
   getArchiveDetail,
   getArchiveList,
   type ArchivePhotoItem,
@@ -88,6 +89,19 @@ export function ArchiveView() {
     }
   };
 
+  const whitelist = async (profile: ArchiveProfileRow) => {
+    setBusyAction(`whitelist:${profile.ipFolder}`);
+    setError(null);
+    try {
+      await archiveWhitelistProfile(profile.ipFolder);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '拉白失败。');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
   return (
     <div className="admin-view archive-view">
       <AdminPageHead
@@ -161,6 +175,17 @@ export function ArchiveView() {
                         <button type="button" className="admin-btn admin-btn--tiny admin-btn--ghost" onClick={() => void openDetail(profile, 'photos')}>
                           <Image size={12} /> 照片
                         </button>
+                        {!profile.whitelisted && (
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn--tiny archive-whitelist-btn"
+                            onClick={() => void whitelist(profile)}
+                            disabled={busyAction === `whitelist:${profile.ipFolder}`}
+                            title="加入设备授权名单（同时解除拉黑）"
+                          >
+                            <UserCheck size={12} /> {busyAction === `whitelist:${profile.ipFolder}` ? '拉白中…' : '拉白'}
+                          </button>
+                        )}
                         {profile.canReject && (
                           <button
                             type="button"

@@ -254,7 +254,7 @@ export function PostsView({
 
       <div className="posts-foot mono">
         <span>{posts.length} live · {drafts.length} local drafts</span>
-        <span>CONTENT LIVES IN /posts.json</span>
+        <span>CONTENT LIVES IN site-data/posts.json</span>
       </div>
     </div>
   );

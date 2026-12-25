@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Camera, Clock3, LoaderCircle, RefreshCw, ShieldCheck } from 'lucide-react';
-import { getSecurityOverview, unblockSecurityDevice, type SecurityOverview } from '@/admin/security';
+import { getSecurityOverview, unblockSecurityDevice, whitelistSecurityDevice, type SecurityOverview } from '@/admin/security';
 import { AdminPageHead } from '@/components/admin/AdminUI';
 
 function fmt(iso?: string | number) {
@@ -27,6 +27,7 @@ export function SecurityView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [unblocking, setUnblocking] = useState<string | null>(null);
+  const [whitelisting, setWhitelisting] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -54,6 +55,19 @@ export function SecurityView() {
       setError(err instanceof Error ? err.message : '解除拉黑失败。');
     } finally {
       setUnblocking(null);
+    }
+  };
+
+  const whitelist = async (deviceId: string) => {
+    setWhitelisting(deviceId);
+    setError(null);
+    try {
+      await whitelistSecurityDevice(deviceId);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '拉白失败。');
+    } finally {
+      setWhitelisting(null);
     }
   };
 
@@ -122,6 +136,15 @@ export function SecurityView() {
                       disabled={unblocking === item.deviceId}
                     >
                       {unblocking === item.deviceId ? '恢复中…' : '恢复'}
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn--tiny archive-whitelist-btn"
+                      onClick={() => void whitelist(item.deviceId)}
+                      disabled={whitelisting === item.deviceId}
+                      title="解除拉黑并加入设备授权名单"
+                    >
+                      {whitelisting === item.deviceId ? '拉白中…' : '拉白'}
                     </button>
                   </div>
                 ))}

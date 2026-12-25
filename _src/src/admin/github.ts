@@ -114,15 +114,23 @@ async function api<T>(
     if (!base) throw new GitHubError('安全后端 Worker 尚未配置，无法代理 GitHub。', 503);
     headers.set('X-Security-Token', getSecuritySession());
     headers.set('X-Device-Id', getDeviceId());
-    response = await fetch(`${base}/admin/github${path}`, {
-      ...options,
-      headers,
-      credentials: 'include',
-      cache: 'no-store',
-    });
+    try {
+      response = await fetch(`${base}/admin/github${path}`, {
+        ...options,
+        headers,
+        credentials: 'include',
+        cache: 'no-store',
+      });
+    } catch {
+      throw new GitHubError('无法连接后台 GitHub 代理，请检查网络后重试。', 0);
+    }
   } else {
     if (token) headers.set('Authorization', `Bearer ${token}`);
-    response = await fetch(`${API}${path}`, { ...options, headers });
+    try {
+      response = await fetch(`${API}${path}`, { ...options, headers });
+    } catch {
+      throw new GitHubError('无法连接 GitHub API，请检查网络后重试。', 0);
+    }
   }
   if (!response.ok) {
     throw new GitHubError(await readError(response), response.status);

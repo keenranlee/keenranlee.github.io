@@ -224,6 +224,10 @@ export function unblockSecurityDevice(targetDeviceId: string) {
   return securityRequest<{ ok: boolean }>('/security/unblock', { targetDeviceId });
 }
 
+export function whitelistSecurityDevice(targetDeviceId: string) {
+  return securityRequest<{ ok: boolean }>('/security/whitelist', { targetDeviceId });
+}
+
 export function getNeteaseStatus() {
   return securityRequest<NeteaseStatus>('/admin/netease/status', {});
 }
@@ -281,6 +285,10 @@ export function archiveBlockProfile(ipFolder: string) {
 
 export function archiveRejectProfile(ipFolder: string) {
   return securityRequest<{ ok: boolean; rejected: number }>('/admin/archive/reject', { ipFolder });
+}
+
+export function archiveWhitelistProfile(ipFolder: string) {
+  return securityRequest<{ ok: boolean; whitelisted: number }>('/admin/archive/whitelist', { ipFolder });
 }
 
 export function adminDeleteGuestbookMessage(id: string) {
