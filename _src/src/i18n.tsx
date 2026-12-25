@@ -206,7 +206,7 @@ const en = {
   },
   projects: {
     eyebrow: '04 — SELECTED WORK',
-    title: 'Things I made on purpose.',
+    title: 'My work.',
     intro:
       'A few projects that ate my weekends. Some are useful. Some exist purely because they were fun.',
     view: 'View project',
@@ -564,7 +564,7 @@ const yue: Dictionary = {
   },
   projects: {
     eyebrow: '04 — 精選作品',
-    title: '我特登砌出嚟嘅嘢。',
+    title: '我嘅作品。',
     intro:
       '幾個食咗我週末嘅專案。有啲好實用，有啲純粹因為好玩。',
     view: '睇專案',

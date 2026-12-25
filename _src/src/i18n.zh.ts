@@ -191,7 +191,7 @@ export const zh: Dictionary = {
   },
   projects: {
     eyebrow: '04 — 精选作品',
-    title: '我特意做出来的东西。',
+    title: '我的作品。',
     intro: '几个吃掉我周末的项目。有些很实用，有些纯粹是因为好玩。',
     view: '查看项目',
     more: '在 GitHub 看更多',
