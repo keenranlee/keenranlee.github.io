@@ -441,6 +441,20 @@ export function getTtsLibrary() {
   return securityRequest<{ ok: boolean; items: TtsItem[] }>('/admin/tts/list', {});
 }
 
+export interface TtsSettings {
+  version?: number;
+  updatedAt?: string;
+  voice: string;
+}
+
+export function getTtsSettings() {
+  return securityRequest<{ ok: boolean; settings: TtsSettings }>('/admin/tts/settings', {});
+}
+
+export function saveTtsVoice(voice: string) {
+  return securityRequest<{ ok: boolean; settings: TtsSettings }>('/admin/tts/settings', { voice });
+}
+
 export function synthesizeEdgeTts(input: {
   text: string;
   voice: string;

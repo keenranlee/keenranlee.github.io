@@ -16,8 +16,10 @@ import {
   fetchTtsAudio,
   getEdgeTtsVoices,
   getTtsLibrary,
+  getTtsSettings,
   purgeTtsItem,
   restoreTtsItem,
+  saveTtsVoice,
   synthesizeEdgeTts,
   type EdgeTtsVoice,
   type TtsItem,
@@ -41,12 +43,44 @@ function formatTime(iso?: string) {
   return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('zh-CN', { hour12: false });
 }
 
+const VOICE_STORAGE_KEY = 'keenran-tts-voice-v1';
+const VOICE_SHORTNAME_RE = /^[a-z]{2,3}-[A-Za-z]{2,8}(?:-[A-Za-z0-9]+)*Neural$/;
+
+function readLocalVoice() {
+  try {
+    const value = localStorage.getItem(VOICE_STORAGE_KEY) || '';
+    return VOICE_SHORTNAME_RE.test(value) ? value : '';
+  } catch {
+    return '';
+  }
+}
+
+function writeLocalVoice(value: string) {
+  try {
+    if (value) localStorage.setItem(VOICE_STORAGE_KEY, value);
+    else localStorage.removeItem(VOICE_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+function preferredVoice(list: EdgeTtsVoice[]) {
+  const preferred =
+    list.find((item) => item.ShortName === 'zh-CN-XiaoxiaoNeural') ||
+    list.find((item) => item.ShortName === 'zh-CN-YunxiNeural') ||
+    list.find((item) => item.ShortName === 'en-US-EmmaMultilingualNeural') ||
+    list[0];
+  return preferred?.ShortName || '';
+}
+
 export function TtsView() {
   const [voices, setVoices] = useState<EdgeTtsVoice[]>([]);
   const [voicesLoading, setVoicesLoading] = useState(true);
   const [voicesError, setVoicesError] = useState('');
   const [voiceFilter, setVoiceFilter] = useState('');
-  const [voice, setVoice] = useState('');
+  const [voice, setVoice] = useState(() => readLocalVoice());
+  const [savedVoice, setSavedVoice] = useState(() => readLocalVoice());
+  const [voiceSaving, setVoiceSaving] = useState<'idle' | 'saving' | 'error'>('idle');
   const [text, setText] = useState('');
   const [rate, setRate] = useState(0);
   const [volume, setVolume] = useState(0);
@@ -60,28 +94,94 @@ export function TtsView() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [clip, setClip] = useState<{ item: TtsItem; url: string } | null>(null);
   const urlRef = useRef('');
+  const mountedRef = useRef(true);
+  const savedVoiceRef = useRef(readLocalVoice());
+  const syncedVoiceRef = useRef('');
+  const syncingVoiceRef = useRef('');
+  const userChangedVoiceRef = useRef(false);
 
-  const loadVoices = async () => {
+  const persistVoice = async (next: string) => {
+    const clean = next.trim();
+    if (!clean || !VOICE_SHORTNAME_RE.test(clean)) return;
+    savedVoiceRef.current = clean;
+    writeLocalVoice(clean);
+    if (syncedVoiceRef.current === clean) {
+      setSavedVoice(clean);
+      setVoiceSaving('idle');
+      return;
+    }
+    if (syncingVoiceRef.current === clean) return;
+    syncingVoiceRef.current = clean;
+    if (mountedRef.current) setVoiceSaving('saving');
+    try {
+      const res = await saveTtsVoice(clean);
+      const stored = res.settings?.voice || clean;
+      syncedVoiceRef.current = stored;
+      savedVoiceRef.current = stored;
+      writeLocalVoice(stored);
+      if (!mountedRef.current) return;
+      setSavedVoice(stored);
+      setVoiceSaving('idle');
+      setVoice((current) => (current === clean ? stored : current));
+    } catch {
+      if (!mountedRef.current) return;
+      setVoiceSaving('error');
+    } finally {
+      if (syncingVoiceRef.current === clean) syncingVoiceRef.current = '';
+    }
+  };
+
+  const loadVoices = async (options: { syncSettings?: boolean } = {}) => {
     setVoicesLoading(true);
     setVoicesError('');
     try {
-      const res = await getEdgeTtsVoices();
+      const [res, pref] = await Promise.all([
+        getEdgeTtsVoices(),
+        options.syncSettings ? getTtsSettings().catch(() => null) : Promise.resolve(null),
+      ]);
       const list = Array.isArray(res.voices) ? res.voices : [];
+      if (options.syncSettings && pref?.settings && !userChangedVoiceRef.current) {
+        const serverVoice = typeof pref.settings.voice === 'string' ? pref.settings.voice.trim() : '';
+        if (serverVoice && VOICE_SHORTNAME_RE.test(serverVoice)) {
+          syncedVoiceRef.current = serverVoice;
+          savedVoiceRef.current = serverVoice;
+          writeLocalVoice(serverVoice);
+          if (mountedRef.current) setSavedVoice(serverVoice);
+        } else {
+          syncedVoiceRef.current = '';
+          const localVoice = savedVoiceRef.current || readLocalVoice();
+          if (localVoice && VOICE_SHORTNAME_RE.test(localVoice)) {
+            savedVoiceRef.current = localVoice;
+            // No default saved in the backend yet: promote this computer's remembered voice.
+            void persistVoice(localVoice);
+          }
+        }
+      }
+      if (!mountedRef.current) return;
+      const serverVoice = options.syncSettings && !userChangedVoiceRef.current && pref?.settings && typeof pref.settings.voice === 'string'
+        ? pref.settings.voice.trim()
+        : '';
       setVoices(list);
       setVoice((current) => {
+        if (serverVoice && VOICE_SHORTNAME_RE.test(serverVoice) && list.some((item) => item.ShortName === serverVoice)) {
+          return serverVoice;
+        }
         if (current && list.some((item) => item.ShortName === current)) return current;
-        const preferred =
-          list.find((item) => item.ShortName === 'zh-CN-XiaoxiaoNeural') ||
-          list.find((item) => item.ShortName === 'zh-CN-YunxiNeural') ||
-          list.find((item) => item.ShortName === 'en-US-EmmaMultilingualNeural') ||
-          list[0];
-        return preferred?.ShortName || '';
+        const saved = savedVoiceRef.current;
+        if (saved && list.some((item) => item.ShortName === saved)) return saved;
+        return preferredVoice(list);
       });
     } catch (err) {
-      setVoicesError(err instanceof Error ? err.message : 'Edge TTS 声音列表加载失败。');
+      if (mountedRef.current) setVoicesError(err instanceof Error ? err.message : 'Edge TTS 声音列表加载失败。');
     } finally {
-      setVoicesLoading(false);
+      if (mountedRef.current) setVoicesLoading(false);
     }
+  };
+
+  const changeVoice = (next: string) => {
+    userChangedVoiceRef.current = true;
+    setVoice(next);
+    void persistVoice(next);
   };
 
   const loadLibrary = async () => {
@@ -97,11 +197,14 @@ export function TtsView() {
   };
 
   useEffect(() => {
-    void loadVoices();
+    mountedRef.current = true;
+    void loadVoices({ syncSettings: true });
     void loadLibrary();
     return () => {
+      mountedRef.current = false;
       if (urlRef.current) URL.revokeObjectURL(urlRef.current);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const filteredVoices = useMemo(() => {
@@ -187,6 +290,7 @@ export function TtsView() {
         pitch: signed(pitch, 'Hz'),
       });
       const item = res.item;
+      if (item.voice && item.voice !== syncedVoiceRef.current) void persistVoice(item.voice);
       setItems((prev) => [item, ...prev.filter((entry) => entry.id !== item.id)]);
       setNotice('已合成并保存到私有数据仓库的 TTS 音频库。');
       await playItem(item);
@@ -263,13 +367,23 @@ export function TtsView() {
   };
 
   const shownItems = tab === 'library' ? activeItems : trashedItems;
+  const voiceStatusText =
+    voiceSaving === 'saving'
+      ? '正在把该声音设为默认…'
+      : voiceSaving === 'error'
+        ? '默认声音同步失败，仅本机记住'
+        : voice && savedVoice === voice
+          ? '默认声音 · 已同步到后台，换电脑登录也会默认选中'
+          : voice
+            ? '切换声音后会自动记住为默认声音'
+            : '';
 
   return (
     <div className="admin-view tts-view">
       <AdminPageHead
         eyebrow="Voice / Edge TTS"
         title="Text to speech."
-        subtitle="使用 Microsoft Edge TTS 在线神经语音合成。生成的 MP3 自动保存到私有数据仓库，数量不限；删除会先进入回收站，可恢复或清空回收站。"
+        subtitle="使用 Microsoft Edge TTS 在线神经语音合成。生成的 MP3 自动保存到私有数据仓库，数量不限；删除会先进入回收站，可恢复或清空回收站。选择的声音会自动保存为后台默认值，换电脑登录也会默认选中。"
         actions={
           <button type="button" className="admin-btn admin-btn--ghost" onClick={() => void loadVoices()} disabled={voicesLoading}>
             {voicesLoading ? <LoaderCircle size={14} className="spin" /> : <RefreshCw size={14} />}
@@ -318,7 +432,7 @@ export function TtsView() {
             <select
               className="admin-input"
               value={voice}
-              onChange={(event) => setVoice(event.target.value)}
+              onChange={(event) => changeVoice(event.target.value)}
               disabled={voicesLoading || voices.length === 0}
             >
               {voicesLoading && <option value="">正在加载声音列表…</option>}
@@ -329,6 +443,9 @@ export function TtsView() {
                 </option>
               ))}
             </select>
+            {voiceStatusText && (
+              <span className={`tts-voice-status mono${voiceSaving === 'error' ? ' is-error' : ''}`}>{voiceStatusText}</span>
+            )}
           </label>
         </div>
 
