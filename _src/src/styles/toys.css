@@ -14,7 +14,7 @@
 
 .toy-drawer {
   --toy-gap: 16px;
-  --toy-shelf-height: min(calc(90vh - 16px), 960px);
+  --toy-shelf-height: min(calc(70vh - 16px), 820px);
   --toy-row-height: calc((var(--toy-shelf-height) - var(--toy-gap)) / 2);
   --toy-unit: calc((var(--toy-shelf-height) - 3 * var(--toy-gap)) / 4);
   overflow-x: auto;
