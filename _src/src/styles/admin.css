@@ -3142,7 +3142,65 @@ button.dash-stat:hover {
 .site-preview__links {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 7px;
+}
+
+.site-preview__item {
+  position: relative;
+  display: inline-flex;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s var(--ease, ease);
+}
+
+.site-preview__item:active {
+  cursor: grabbing;
+}
+
+.site-preview__item:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.site-preview__item .social-icon-btn {
+  pointer-events: none;
+}
+
+.site-preview__item.is-dragging {
+  opacity: 0.45;
+  transform: scale(0.94);
+}
+
+.site-preview__item.is-dragging .social-icon-btn {
+  transform: none;
+  box-shadow: none;
+}
+
+.site-preview__item.is-drop-target[data-drop='before']::before,
+.site-preview__item.is-drop-target[data-drop='after']::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  pointer-events: none;
+}
+
+.site-preview__item.is-drop-target[data-drop='before']::before {
+  left: -5px;
+}
+
+.site-preview__item.is-drop-target[data-drop='after']::after {
+  right: -5px;
 }
 
 .site-preview__row .mono {

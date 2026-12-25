@@ -17,7 +17,14 @@ import {
   Trash2,
   Unplug,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import QRCode from 'qrcode';
 import type { MusicPlaylistConfig, SiteConfig, SocialConfigItem } from '@/lib/site-config';
 import { DEFAULT_SITE_CONFIG, normalizeSiteConfig, socialLinksFromConfig } from '@/lib/site-config';
@@ -40,7 +47,7 @@ import {
 import { downloadFile, utcDate } from '@/lib/utils';
 import { AdminPageHead } from '@/components/admin/AdminUI';
 import { ToyShelfEditor } from '@/components/admin/ToyShelfEditor';
-import { SocialIconLink } from '@/components/SocialIcons';
+import { SocialIcon, SocialIconLink } from '@/components/SocialIcons';
 import { cx } from '@/lib/utils';
 
 function iconColor(icon: SocialId) {
@@ -91,6 +98,18 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
   const [playlistBusy, setPlaylistBusy] = useState<string | null>(null);
   const qrKeyRef = useRef('');
   const qrPollRef = useRef<number | null>(null);
+  const previewLinksRef = useRef<HTMLDivElement>(null);
+  const previewDragRef = useRef<{
+    key: string;
+    pointerId: number;
+    overKey: string | null;
+    drop: 'before' | 'after';
+  } | null>(null);
+  const [previewDrag, setPreviewDrag] = useState<{
+    key: string;
+    overKey: string | null;
+    drop: 'before' | 'after';
+  } | null>(null);
 
   const stopQrPoll = () => {
     if (qrPollRef.current !== null) {
@@ -310,6 +329,114 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
       [links[index], links[target]] = [links[target], links[index]];
       return { ...current, socials: { links } };
     });
+  };
+
+  const startPreviewDrag = (event: ReactPointerEvent<HTMLDivElement>, key: string) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (previewDragRef.current) return;
+    event.preventDefault();
+    const next = { key, pointerId: event.pointerId, overKey: null, drop: 'before' as const };
+    previewDragRef.current = next;
+    setPreviewDrag(next);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+      event.currentTarget.focus({ preventScroll: true });
+    } catch {
+      // pointer capture can be unavailable in some embedded webviews
+    }
+  };
+
+  const onPreviewPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = previewDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const list = previewLinksRef.current;
+    if (!list) return;
+    const nodes = Array.from(list.querySelectorAll<HTMLElement>('[data-preview-key]'));
+    let best: { key: string; drop: 'before' | 'after'; distance: number } | null = null;
+    for (const node of nodes) {
+      const key = node.dataset.previewKey || '';
+      if (!key || key === drag.key) continue;
+      const rect = node.getBoundingClientRect();
+      const inside =
+        event.clientX >= rect.left - 10 &&
+        event.clientX <= rect.right + 10 &&
+        event.clientY >= rect.top - 10 &&
+        event.clientY <= rect.bottom + 10;
+      if (!inside) continue;
+      const sameRow = event.clientY >= rect.top && event.clientY <= rect.bottom;
+      const drop: 'before' | 'after' = sameRow
+        ? event.clientX < rect.left + rect.width / 2
+          ? 'before'
+          : 'after'
+        : event.clientY < rect.top + rect.height / 2
+          ? 'before'
+          : 'after';
+      const distance = Math.hypot(
+        event.clientX - (rect.left + rect.width / 2),
+        event.clientY - (rect.top + rect.height / 2),
+      );
+      if (!best || distance < best.distance) best = { key, drop, distance };
+    }
+    if (!best) {
+      if (drag.overKey !== null) {
+        drag.overKey = null;
+        drag.drop = 'before';
+        setPreviewDrag({ key: drag.key, overKey: null, drop: 'before' });
+      }
+      return;
+    }
+    if (drag.overKey !== best.key || drag.drop !== best.drop) {
+      drag.overKey = best.key;
+      drag.drop = best.drop;
+      setPreviewDrag({ key: drag.key, overKey: best.key, drop: best.drop });
+    }
+  };
+
+  const endPreviewDrag = (event: ReactPointerEvent<HTMLDivElement>, cancel = false) => {
+    const drag = previewDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    previewDragRef.current = null;
+    setPreviewDrag(null);
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // ignore
+    }
+    if (cancel || !drag.overKey || drag.overKey === drag.key) return;
+    const fromKey = drag.key;
+    const toKey = drag.overKey;
+    const drop = drag.drop;
+    setConfig((current) => {
+      const links = [...current.socials.links];
+      const fromIndex = links.findIndex((item) => item.key === fromKey);
+      if (fromIndex < 0) return current;
+      const [moved] = links.splice(fromIndex, 1);
+      let targetIndex = links.findIndex((item) => item.key === toKey);
+      if (targetIndex < 0) return current;
+      if (drop === 'after') targetIndex += 1;
+      links.splice(targetIndex, 0, moved);
+      return { ...current, socials: { links } };
+    });
+  };
+
+  const onPreviewLostCapture = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = previewDragRef.current;
+    if (drag && drag.pointerId === event.pointerId) {
+      previewDragRef.current = null;
+      setPreviewDrag(null);
+    }
+  };
+
+  const onPreviewKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>, index: number) => {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      moveContact(index, -1);
+    } else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      moveContact(index, 1);
+    }
   };
 
   const updateMusic = (field: 'accountName' | 'accountUrl' | 'apiUrl' | 'apiToken', value: string) => {
@@ -599,10 +726,40 @@ export function SiteView({ tokenReady, onOpenSettings, notify }: SiteViewProps) 
           <div className="site-preview">
             <span className="eyebrow eyebrow--small">LIVE PREVIEW</span>
             <div className="site-preview__row">
-              <div className="site-preview__links">
-                {previewLinks.map((link) => <SocialIconLink key={link.key} link={link} size={16} />)}
+              <div className="site-preview__links" ref={previewLinksRef}>
+                {previewLinks.map((link, index) => {
+                  const dragging = previewDrag?.key === link.key;
+                  const drop = previewDrag && previewDrag.overKey === link.key ? previewDrag.drop : null;
+                  return (
+                    <div
+                      key={link.key}
+                      className={cx('site-preview__item', dragging && 'is-dragging', drop && 'is-drop-target')}
+                      data-preview-key={link.key}
+                      data-drop={drop ?? undefined}
+                      role="button"
+                      tabIndex={0}
+                      title={`${link.label} · 拖动调整顺序（或方向键）`}
+                      aria-label={`${link.label}，拖动或使用方向键调整顺序`}
+                      onPointerDown={(event) => startPreviewDrag(event, link.key)}
+                      onPointerMove={onPreviewPointerMove}
+                      onPointerUp={(event) => endPreviewDrag(event)}
+                      onPointerCancel={(event) => endPreviewDrag(event, true)}
+                      onLostPointerCapture={onPreviewLostCapture}
+                      onKeyDown={(event) => onPreviewKeyDown(event, index)}
+                      onContextMenu={(event) => event.preventDefault()}
+                    >
+                      <span
+                        className={cx('social-icon-btn', !link.href && 'is-unlinked')}
+                        style={{ '--social-color': link.color } as CSSProperties}
+                        data-social={link.id}
+                      >
+                        <SocialIcon id={link.id} size={16} />
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
-              <span className="mono">UNDER THE NAME / HERO + CONTACT + FOOTER</span>
+              <span className="mono">拖动图标调整顺序 · HERO + CONTACT + FOOTER</span>
             </div>
           </div>
         </section>
