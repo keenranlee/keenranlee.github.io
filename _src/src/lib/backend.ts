@@ -119,7 +119,7 @@ export function deleteGuestbook(id: string, deleteToken = '') {
 }
 
 export function getLeaderboards() {
-  return apiGet<{ games: Record<string, LeaderboardEntry[]> }>('/data/leaderboards');
+  return apiGet<{ games: Record<string, LeaderboardEntry[]> }>(`/data/leaderboards?t=${Date.now()}`);
 }
 
 export function submitScore(input: {
@@ -129,7 +129,7 @@ export function submitScore(input: {
   score: number;
   extra?: Record<string, unknown>;
 }) {
-  return apiPost<{ ok: true; entry: LeaderboardEntry }>('/data/leaderboard', input);
+  return apiPost<{ ok: true; entry: LeaderboardEntry; entries?: LeaderboardEntry[] }>('/data/leaderboard', input);
 }
 
 export interface BlogComment {

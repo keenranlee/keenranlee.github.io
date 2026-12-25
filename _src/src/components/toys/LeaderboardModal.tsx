@@ -18,6 +18,17 @@ interface LeaderboardPanelProps {
   onClose: () => void;
 }
 
+function sortEntries(list: LeaderboardEntry[]) {
+  return [...list].sort((a, b) => b.score - a.score).slice(0, 30);
+}
+
+function mergeEntry(list: LeaderboardEntry[], entry: LeaderboardEntry) {
+  const map = new Map<string, LeaderboardEntry>();
+  for (const item of list) map.set(item.id, item);
+  map.set(entry.id, entry);
+  return sortEntries([...map.values()]);
+}
+
 export function LeaderboardModal({ game, gameTitle, pendingScore, onClose }: LeaderboardPanelProps) {
   const { s } = useToyText();
   const profile = useMemo(loadProfile, []);
@@ -86,9 +97,15 @@ export function LeaderboardModal({ game, gameTitle, pendingScore, onClose }: Lea
       extra: pendingScore.extra,
     };
     try {
-      await submitScore(payload);
-      const data = await getLeaderboards();
-      setEntries([...(data.games[game] ?? [])].sort((a, b) => b.score - a.score));
+      const res = await submitScore(payload);
+      const entry = res.entry;
+      // The POST response already carries the updated board; also merge the
+      // new entry optimistically so it shows up even if the response is stale.
+      if (Array.isArray(res.entries) && res.entries.length) {
+        setEntries(entry && !res.entries.some((item) => item.id === entry.id) ? mergeEntry(res.entries, entry) : sortEntries(res.entries));
+      } else if (entry) {
+        setEntries((prev) => mergeEntry(prev, entry));
+      }
       setSubmitted(true);
       setOffline(false);
     } catch (err) {

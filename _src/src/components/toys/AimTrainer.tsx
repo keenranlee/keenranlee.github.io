@@ -19,10 +19,14 @@ const MAX_RADIUS_PX = 56;
 const R_CQ_START = 7.8;
 const R_CQ_END = 4.2;
 const FX_MS = 560;
+const HIT_POINTS = 1;
+const BULLSEYE_POINTS = 3;
+/** Pointer within this fraction of the target radius counts as a bullseye. */
+const BULLSEYE_RATIO = 0.34;
 
 type Phase = 'menu' | 'playing' | 'finished';
 type RunStatus = 'playing' | 'finished';
-type FxKind = 'hit' | 'miss';
+type FxKind = 'hit' | 'bullseye' | 'miss';
 
 interface Target {
   id: number;
@@ -34,6 +38,8 @@ interface Target {
 interface RunState {
   hits: number;
   shots: number;
+  score: number;
+  bullseyes: number;
   target: Target | null;
 }
 
@@ -43,6 +49,8 @@ interface SavedAimTrainer {
   elapsedMs: number;
   hits: number;
   shots: number;
+  score: number;
+  bullseyes: number;
   best: number;
   target: Target | null;
   newBest: boolean;
@@ -53,6 +61,7 @@ interface Fx {
   kind: FxKind;
   x: number;
   y: number;
+  text: string;
 }
 
 interface InitialState {
@@ -90,6 +99,11 @@ function parseSaved(raw: unknown): SavedAimTrainer | null {
   const best = toCount(o.best);
   if (hits == null || shots == null || best == null) return null;
   if (hits > shots) return null;
+  const storedScore = toCount(o.score);
+  const storedBullseyes = toCount(o.bullseyes);
+  // Older saves only tracked hits (1 point each); migrate them transparently.
+  const score = Math.max(hits, storedScore ?? hits);
+  const bullseyes = Math.min(hits, storedBullseyes ?? 0);
 
   const elapsed = o.elapsedMs;
   if (typeof elapsed !== 'number' || !Number.isFinite(elapsed) || elapsed < 0) return null;
@@ -119,7 +133,9 @@ function parseSaved(raw: unknown): SavedAimTrainer | null {
     elapsedMs: Math.max(0, Math.round(elapsedMs)),
     hits,
     shots,
-    best: Math.max(best, hits),
+    score,
+    bullseyes,
+    best: Math.max(best, score),
     target,
     newBest: status === 'finished' && o.newBest === true,
   };
@@ -130,7 +146,7 @@ function loadInitial(): InitialState {
   if (!saved) {
     return {
       phase: 'menu',
-      run: { hits: 0, shots: 0, target: null },
+      run: { hits: 0, shots: 0, score: 0, bullseyes: 0, target: null },
       best: 0,
       elapsedMs: 0,
       hasSaved: false,
@@ -141,7 +157,13 @@ function loadInitial(): InitialState {
   if (saved.status === 'playing') {
     return {
       phase: 'menu',
-      run: { hits: saved.hits, shots: saved.shots, target: saved.target },
+      run: {
+        hits: saved.hits,
+        shots: saved.shots,
+        score: saved.score,
+        bullseyes: saved.bullseyes,
+        target: saved.target,
+      },
       best: saved.best,
       elapsedMs: saved.elapsedMs,
       hasSaved: true,
@@ -151,7 +173,13 @@ function loadInitial(): InitialState {
   }
   return {
     phase: 'finished',
-    run: { hits: saved.hits, shots: saved.shots, target: null },
+    run: {
+      hits: saved.hits,
+      shots: saved.shots,
+      score: saved.score,
+      bullseyes: saved.bullseyes,
+      target: null,
+    },
     best: saved.best,
     elapsedMs: ROUND_MS,
     hasSaved: false,
@@ -226,6 +254,8 @@ export function AimTrainer({ active, onGameOver }: ToyProps) {
       elapsedMs: Math.round(clamp(elapsedMs, 0, ROUND_MS)),
       hits: cur.hits,
       shots: cur.shots,
+      score: cur.score,
+      bullseyes: cur.bullseyes,
       best: bestRef.current,
       target: status === 'playing' ? cur.target : null,
       newBest: status === 'finished' ? newBestRef.current : false,
@@ -243,10 +273,10 @@ export function AimTrainer({ active, onGameOver }: ToyProps) {
     setFx([]);
   };
 
-  const pushFx = (kind: FxKind, x: number, y: number) => {
+  const pushFx = (kind: FxKind, x: number, y: number, text: string) => {
     const id = fxIdRef.current;
     fxIdRef.current += 1;
-    setFx((list) => [...list.slice(-7), { id, kind, x, y }]);
+    setFx((list) => [...list.slice(-7), { id, kind, x, y, text }]);
     const timer = window.setTimeout(() => {
       fxTimersRef.current.delete(timer);
       setFx((list) => list.filter((item) => item.id !== id));
@@ -301,9 +331,9 @@ export function AimTrainer({ active, onGameOver }: ToyProps) {
     clearFx();
     const cur = runRef.current;
     const previousBest = bestRef.current;
-    const nextBest = Math.max(previousBest, cur.hits);
-    const isNewBest = cur.hits > previousBest;
-    const nextRun: RunState = { hits: cur.hits, shots: cur.shots, target: null };
+    const nextBest = Math.max(previousBest, cur.score);
+    const isNewBest = cur.score > previousBest;
+    const nextRun: RunState = { ...cur, target: null };
     bestRef.current = nextBest;
     newBestRef.current = isNewBest;
     runRef.current = nextRun;
@@ -316,7 +346,12 @@ export function AimTrainer({ active, onGameOver }: ToyProps) {
     // Persist before notifying: the drawer may unmount this card immediately.
     saveSnapshot('finished', ROUND_MS);
     const accuracy = cur.shots > 0 ? Math.round((cur.hits / cur.shots) * 100) : 0;
-    onGameOverRef.current?.(cur.hits, { accuracy, hits: cur.hits, shots: cur.shots });
+    onGameOverRef.current?.(cur.score, {
+      accuracy,
+      hits: cur.hits,
+      shots: cur.shots,
+      bullseyes: cur.bullseyes,
+    });
   };
 
   // Round clock: runs only while the card is active and a round is live.
@@ -377,7 +412,7 @@ export function AimTrainer({ active, onGameOver }: ToyProps) {
     anchorRef.current = null;
     elapsedRef.current = 0;
     const target = spawnTarget(null);
-    const nextRun: RunState = { hits: 0, shots: 0, target };
+    const nextRun: RunState = { hits: 0, shots: 0, score: 0, bullseyes: 0, target };
     runRef.current = nextRun;
     newBestRef.current = false;
     phaseRef.current = 'playing';
@@ -402,7 +437,7 @@ export function AimTrainer({ active, onGameOver }: ToyProps) {
     setDisplayElapsed(elapsedRef.current);
   };
 
-  const hitTarget = () => {
+  const hitTarget = (bullseye = false) => {
     if (!activeRef.current || phaseRef.current !== 'playing') return;
     const cur = runRef.current;
     if (!cur.target) return;
@@ -412,15 +447,18 @@ export function AimTrainer({ active, onGameOver }: ToyProps) {
       return;
     }
     const hit = cur.target;
+    const points = bullseye ? BULLSEYE_POINTS : HIT_POINTS;
     const nextRun: RunState = {
       hits: cur.hits + 1,
       shots: cur.shots + 1,
+      score: cur.score + points,
+      bullseyes: cur.bullseyes + (bullseye ? 1 : 0),
       target: spawnTarget(hit),
     };
     runRef.current = nextRun;
     setRun(nextRun);
     setDisplayElapsed(elapsed);
-    pushFx('hit', hit.x, hit.y);
+    pushFx(bullseye ? 'bullseye' : 'hit', hit.x, hit.y, `+${points}`);
     saveSnapshot('playing', elapsed);
   };
 
@@ -428,14 +466,20 @@ export function AimTrainer({ active, onGameOver }: ToyProps) {
     if (e.button !== 0 || !e.isPrimary) return;
     e.preventDefault();
     e.stopPropagation();
-    hitTarget();
+    const rect = e.currentTarget.getBoundingClientRect();
+    const radius = Math.min(rect.width, rect.height) / 2;
+    const distance = Math.hypot(
+      e.clientX - (rect.left + rect.width / 2),
+      e.clientY - (rect.top + rect.height / 2),
+    );
+    hitTarget(radius > 0 && distance <= radius * BULLSEYE_RATIO);
   };
 
   const onTargetClick = (e: ReactMouseEvent<HTMLButtonElement>) => {
     // Keyboard activation (Enter / Space) is a click with detail 0; pointer
     // clicks were already scored on pointerdown.
     if (e.detail !== 0) return;
-    hitTarget();
+    hitTarget(false);
   };
 
   const onFieldPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -457,11 +501,11 @@ export function AimTrainer({ active, onGameOver }: ToyProps) {
       x = clamp((e.clientX - rect.left) / rect.width, 0.03, 0.97);
       y = clamp((e.clientY - rect.top) / rect.height, 0.03, 0.97);
     }
-    const nextRun: RunState = { hits: cur.hits, shots: cur.shots + 1, target: cur.target };
+    const nextRun: RunState = { ...cur, shots: cur.shots + 1 };
     runRef.current = nextRun;
     setRun(nextRun);
     setDisplayElapsed(elapsed);
-    pushFx('miss', x, y);
+    pushFx('miss', x, y, '×');
     saveSnapshot('playing', elapsed);
   };
 
@@ -488,20 +532,20 @@ export function AimTrainer({ active, onGameOver }: ToyProps) {
     name: lang === 'zh' ? '瞄准训练' : lang === 'yue' ? '瞄準訓練' : 'Aim Trainer',
     tagline:
       lang === 'zh'
-        ? '20 秒 · 点中靶心得分'
+        ? '20 秒 · 命中 +1 · 正中靶心 +3'
         : lang === 'yue'
-          ? '20 秒 · 點中靶心得分'
-          : '20 seconds · hit every target',
+          ? '20 秒 · 命中 +1 · 正中靶心 +3'
+          : '20 seconds · hit +1 · bullseye +3',
     acc: lang === 'zh' ? '命中率' : lang === 'yue' ? '命中率' : 'Acc',
     hits: lang === 'zh' ? '命中' : lang === 'yue' ? '命中' : 'Hits',
     newBest: lang === 'zh' ? '新纪录' : lang === 'yue' ? '新紀錄' : 'New best',
     targetAria: lang === 'zh' ? '靶心' : lang === 'yue' ? '靶心' : 'Target',
-    savedInfo: (sec: string, hits: number) =>
+    savedInfo: (sec: string, score: number) =>
       lang === 'zh'
-        ? `剩余 ${sec} 秒 · 命中 ${hits}`
+        ? `剩余 ${sec} 秒 · 得分 ${score}`
         : lang === 'yue'
-          ? `仲有 ${sec} 秒 · 命中 ${hits}`
-          : `${sec}s left · ${hits} hits`,
+          ? `仲有 ${sec} 秒 · 得分 ${score}`
+          : `${sec}s left · ${score} pts`,
   };
 
   return (
@@ -527,8 +571,8 @@ export function AimTrainer({ active, onGameOver }: ToyProps) {
             <div className="aim-stats">
               <div className="aim-stat">
                 <span className="aim-label">{s.score}</span>
-                <span className="aim-value aim-value-pop" key={run.hits}>
-                  {run.hits}
+                <span className="aim-value aim-value-pop" key={run.score}>
+                  {run.score}
                 </span>
               </div>
               <div className="aim-stat">
@@ -576,7 +620,7 @@ export function AimTrainer({ active, onGameOver }: ToyProps) {
                 aria-hidden="true"
               >
                 <span className="aim-fx-ring" />
-                <span className="aim-fx-text">{item.kind === 'hit' ? '+1' : '×'}</span>
+                <span className="aim-fx-text">{item.text}</span>
               </div>
             ))}
 
@@ -603,7 +647,7 @@ export function AimTrainer({ active, onGameOver }: ToyProps) {
                 <div className="aim-panel-title">{t.name}</div>
                 <div className="aim-panel-sub">
                   {hasSaved
-                    ? t.savedInfo((remainingMs / 1000).toFixed(1), run.hits)
+                    ? t.savedInfo((remainingMs / 1000).toFixed(1), run.score)
                     : t.tagline}
                 </div>
                 <button
@@ -645,7 +689,7 @@ export function AimTrainer({ active, onGameOver }: ToyProps) {
                 </div>
                 <div className="aim-scoreline">
                   <span className="aim-score-label">{s.score}</span>
-                  <span className="aim-score-value">{run.hits}</span>
+                  <span className="aim-score-value">{run.score}</span>
                 </div>
                 <div className="aim-results">
                   <div className="aim-result">

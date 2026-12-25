@@ -419,7 +419,12 @@
   border-radius: 50%;
   border: 1px solid color-mix(in srgb, var(--accent) 74%, transparent);
   background:
-    radial-gradient(circle at 50% 50%, var(--accent-3) 0 10%, transparent 10.6%),
+    radial-gradient(circle at 50% 50%, var(--accent-3) 0 11%, transparent 11.6%),
+    radial-gradient(
+      circle at 50% 50%,
+      color-mix(in srgb, var(--accent-3) 18%, transparent) 0 33%,
+      transparent 34%
+    ),
     radial-gradient(
       circle at 50% 50%,
       transparent 0 34%,
@@ -521,6 +526,23 @@
 .aim-fx.is-hit .aim-fx-text {
   color: var(--text-strong, var(--text));
   text-shadow: 0 1px 10px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.aim-fx.is-bullseye {
+  color: var(--accent-3);
+}
+
+.aim-fx.is-bullseye .aim-fx-text {
+  color: var(--accent-3);
+  font-size: clamp(16px, 3.2cqmin, 24px);
+  text-shadow:
+    0 1px 14px color-mix(in srgb, var(--accent-3) 65%, transparent),
+    0 0 2px color-mix(in srgb, var(--accent-3) 90%, transparent);
+}
+
+.aim-fx.is-bullseye .aim-fx-ring {
+  border-width: 2px;
+  animation-duration: 560ms;
 }
 
 .aim-fx.is-miss {
