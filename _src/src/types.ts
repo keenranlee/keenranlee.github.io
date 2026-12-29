@@ -67,4 +67,5 @@ export interface DraftPost extends Post {
   savedAt: string;
   dirty?: boolean;
   originalSlug?: string;
+  cloudId?: string;
 }

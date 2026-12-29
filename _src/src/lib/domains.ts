@@ -6,8 +6,13 @@ export const STUDIO_URL = `https://${STUDIO_HOST}`;
 export const ADMIN_URL = `https://${ADMIN_HOST}`;
 export const BLOG_URL = `https://${BLOG_HOST}`;
 
+export function isKeenranDomainHost(host = typeof window !== 'undefined' ? window.location.hostname : '') {
+  const clean = String(host || '').toLowerCase();
+  return clean === 'keenran.top' || clean.endsWith('.keenran.top');
+}
+
 export function isCustomDomainHost(host = typeof window !== 'undefined' ? window.location.hostname : '') {
-  return host === STUDIO_HOST || host === ADMIN_HOST || host === BLOG_HOST;
+  return isKeenranDomainHost(host);
 }
 
 export function resolveSiteHref(path: string, lang?: string) {

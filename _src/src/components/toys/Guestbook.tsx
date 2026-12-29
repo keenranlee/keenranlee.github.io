@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { LoaderCircle, Maximize2, MessageCircle, MoveHorizontal, Send, Trash2, UserRound, WifiOff, X } from 'lucide-react';
 import {
+  BackendApiError,
   BackendOfflineError,
   deleteGuestbook,
   getGuestbook,
@@ -10,6 +11,15 @@ import {
   type GuestbookMessage,
 } from '@/lib/backend';
 import { forgetOwnerToken, getOwnerToken, rememberOwnerToken } from '@/lib/owner-tokens';
+import {
+  clearStoredEmailTrust,
+  emailAuthFieldsFromTrust,
+  extendStoredEmailTrust,
+  isEmailTrustValidFor,
+  loadStoredEmailTrust,
+  type StoredEmailTrust,
+} from '@/lib/email-verify';
+import { EmailVerifyBox } from '@/components/EmailVerifyBox';
 import type { Lang } from '@/types';
 import { loadToyState, saveToyState } from './storage';
 import { loadProfile, saveProfile } from './profile';
@@ -34,6 +44,8 @@ const GUESTBOOK_TEXT = {
     errQQFormat: 'QQ number must be 5–12 digits.',
     errMsgRequired: 'Write a message first.',
     errMsgLong: 'Message must be 200 characters or fewer.',
+    errEmailRequired: 'Verify your security email above before posting a message.',
+    errEmailExpired: 'Your email verification expired or this device/IP changed. Please verify your email again.',
     errSubmit: 'Could not send your message. Please try again.',
     delete: 'Delete',
     deleting: 'Deleting…',
@@ -53,6 +65,8 @@ const GUESTBOOK_TEXT = {
     errQQFormat: 'QQ 號要係 5–12 位數字。',
     errMsgRequired: '寫返啲留言內容先啦。',
     errMsgLong: '留言唔可以超過 200 個字。',
+    errEmailRequired: '請先喺上面驗證安全郵箱，再發送留言。',
+    errEmailExpired: '郵箱驗證已過期，或者呢部機/IP 有變，請重新驗證郵箱。',
     errSubmit: '未能發送留言，請再試一次。',
     delete: '刪除',
     deleting: '刪除緊…',
@@ -72,6 +86,8 @@ const GUESTBOOK_TEXT = {
     errQQFormat: 'QQ 号应为 5–12 位数字。',
     errMsgRequired: '先写点留言内容吧。',
     errMsgLong: '留言不能超过 200 个字符。',
+    errEmailRequired: '请先在上方验证安全邮箱，再发送留言。',
+    errEmailExpired: '邮箱验证已过期，或这台设备/IP 已变化，请重新验证邮箱。',
     errSubmit: '留言发送失败，请再试一次。',
     delete: '删除',
     deleting: '删除中…',
@@ -176,8 +192,11 @@ export function Guestbook({ active }: ToyProps) {
 
   const [messages, setMessages] = useState<GuestbookMessage[]>(() => readLocalMessages());
   const initialProfile = useRef(loadProfile());
+  const initialEmailTrust = useRef(loadStoredEmailTrust());
   const [qq, setQq] = useState(initialProfile.current.qq);
   const [nickname, setNickname] = useState(initialProfile.current.nickname);
+  const [email, setEmail] = useState(initialEmailTrust.current?.email || '');
+  const [emailTrust, setEmailTrust] = useState<StoredEmailTrust | null>(initialEmailTrust.current);
   const [message, setMessage] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
   const [loading, setLoading] = useState(true);
@@ -287,6 +306,11 @@ export function Guestbook({ active }: ToyProps) {
       message: trimmedMessage,
     };
 
+    if (!offline && !isEmailTrustValidFor(emailTrust, email)) {
+      setErrors({ form: L.errEmailRequired });
+      return;
+    }
+    const trust = emailTrust;
     setSubmitting(true);
     setErrors((prev) => ({ ...prev, form: undefined }));
     try {
@@ -294,7 +318,12 @@ export function Guestbook({ active }: ToyProps) {
         saveLocally(input);
         return;
       }
-      const res = await submitGuestbook(input);
+      const res = await submitGuestbook({
+        ...input,
+        ...emailAuthFieldsFromTrust(trust!),
+      });
+      const nextTrust = extendStoredEmailTrust(trust!.email, res.emailExpiresAt);
+      if (nextTrust) setEmailTrust(nextTrust);
       const stored = res?.message;
       const entry: GuestbookMessage =
         stored && typeof stored.message === 'string' && stored.message.trim()
@@ -320,10 +349,14 @@ export function Guestbook({ active }: ToyProps) {
       setErrors({});
       scrollToTop();
     } catch (error) {
-      if (error instanceof BackendOfflineError || error instanceof TypeError) {
+      if (error instanceof BackendApiError && error.code === 'EMAIL_VERIFICATION_REQUIRED') {
+        clearStoredEmailTrust();
+        setEmailTrust(null);
+        setErrors((prev) => ({ ...prev, form: L.errEmailExpired }));
+      } else if (error instanceof BackendOfflineError || error instanceof TypeError) {
         saveLocally(input);
       } else {
-        setErrors((prev) => ({ ...prev, form: L.errSubmit }));
+        setErrors((prev) => ({ ...prev, form: error instanceof Error && error.message ? error.message : L.errSubmit }));
       }
     } finally {
       setSubmitting(false);
@@ -473,6 +506,25 @@ export function Guestbook({ active }: ToyProps) {
             {errors.qq}
           </p>
         )}
+
+        <EmailVerifyBox
+          lang={lang}
+          email={email}
+          onEmailChange={(value) => {
+            setEmail(value);
+            if (errors.form) setErrors((prev) => ({ ...prev, form: undefined }));
+          }}
+          trust={emailTrust}
+          onTrustChange={(next) => {
+            setEmailTrust(next);
+            if (next) {
+              setEmail(next.email);
+              setErrors((prev) => ({ ...prev, form: undefined }));
+            }
+          }}
+          disabled={disabled || submitting}
+          compact
+        />
 
         <div className={`toy-guestbook__compose${errors.message ? ' is-invalid' : ''}`}>
           <textarea

@@ -1,4 +1,4 @@
-import { ADMIN_URL, isCustomDomainHost } from '@/lib/domains';
+import { ADMIN_URL, BLOG_HOST, STUDIO_HOST, isKeenranDomainHost } from '@/lib/domains';
 
 export class BackendOfflineError extends Error {
   constructor(message = 'Backend not connected yet.') {
@@ -7,15 +7,36 @@ export class BackendOfflineError extends Error {
   }
 }
 
+export class BackendApiError extends Error {
+  status: number;
+  code: string;
+  data: Record<string, unknown>;
+  constructor(message: string, status: number, code = '', data: Record<string, unknown> = {}) {
+    super(message);
+    this.name = 'BackendApiError';
+    this.status = status;
+    this.code = code;
+    this.data = data;
+  }
+}
+
 /** Reachable public backend; used if oauth.json is stale or points at blocked workers.dev. */
 const FALLBACK_BACKEND = 'https://keenran-api.pages.dev';
+const ADMIN_BACKED_HOSTS = new Set([STUDIO_HOST, BLOG_HOST, 'admin.keenran.top']);
 
 let basePromise: Promise<string> | null = null;
 let cachedBase = '';
 
 async function loadBase(): Promise<string> {
-  if (isCustomDomainHost()) {
+  const host = typeof window !== 'undefined' ? window.location.hostname : '';
+  if (ADMIN_BACKED_HOSTS.has(host)) {
     cachedBase = ADMIN_URL;
+    return cachedBase;
+  }
+  // New URL-mode custom domains are served by the same Pages Worker, so use
+  // their own origin instead of making cross-origin admin-host requests.
+  if (isKeenranDomainHost(host)) {
+    cachedBase = window.location.origin;
     return cachedBase;
   }
   try {
@@ -58,10 +79,15 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
   });
   if (response.status === 404) throw new BackendOfflineError();
   const payload = (await response.json().catch(() => null)) as
-    | (T & { error?: string })
+    | (T & { error?: string; code?: string })
     | null;
   if (!response.ok) {
-    throw new Error(payload?.error || `Backend returned ${response.status}.`);
+    throw new BackendApiError(
+      payload?.error || `Backend returned ${response.status}.`,
+      response.status,
+      payload?.code || '',
+      (payload || {}) as Record<string, unknown>,
+    );
   }
   return payload as T;
 }
@@ -110,8 +136,41 @@ export function getGuestbook() {
   return apiGet<{ messages: GuestbookMessage[] }>('/data/guestbook');
 }
 
-export function submitGuestbook(input: { qq: string; nickname?: string; message: string }) {
-  return apiPost<{ ok: true; message: GuestbookMessage; deleteToken?: string }>('/data/guestbook', input);
+export interface EmailAuthFields {
+  email?: string;
+  emailToken?: string;
+  deviceId?: string;
+}
+
+export interface EmailCodeSendResult {
+  ok: true;
+  emailMasked: string;
+  expiresIn: number;
+  cooldown: number;
+}
+
+export interface EmailCodeVerifyResult {
+  ok: true;
+  token: string;
+  email: string;
+  emailMasked: string;
+  verifiedAt: string;
+  expiresAt: string;
+}
+
+export function sendEmailVerificationCode(email: string, deviceId: string) {
+  return apiPost<EmailCodeSendResult>('/data/email/send-code', { email, deviceId });
+}
+
+export function verifyEmailVerificationCode(email: string, code: string, deviceId: string) {
+  return apiPost<EmailCodeVerifyResult>('/data/email/verify-code', { email, code, deviceId });
+}
+
+export function submitGuestbook(input: { qq: string; nickname?: string; message: string } & EmailAuthFields) {
+  return apiPost<{ ok: true; message: GuestbookMessage; deleteToken?: string; emailExpiresAt?: string }>(
+    '/data/guestbook',
+    input,
+  );
 }
 
 export function deleteGuestbook(id: string, deleteToken = '') {
@@ -128,8 +187,11 @@ export function submitScore(input: {
   nickname?: string;
   score: number;
   extra?: Record<string, unknown>;
-}) {
-  return apiPost<{ ok: true; entry: LeaderboardEntry; entries?: LeaderboardEntry[] }>('/data/leaderboard', input);
+} & EmailAuthFields) {
+  return apiPost<{ ok: true; entry: LeaderboardEntry; entries?: LeaderboardEntry[]; emailExpiresAt?: string }>(
+    '/data/leaderboard',
+    input,
+  );
 }
 
 export interface BlogComment {
@@ -149,8 +211,17 @@ export function getComments(slug: string) {
   return apiGet<{ comments: BlogComment[] }>(`/data/comments?slug=${encodeURIComponent(slug)}`);
 }
 
-export function submitComment(input: { slug: string; qq?: string; nickname?: string; message: string; parentId?: string }) {
-  return apiPost<{ ok: true; comment: BlogComment; deleteToken?: string }>('/data/comments', input);
+export function submitComment(input: {
+  slug: string;
+  qq?: string;
+  nickname?: string;
+  message: string;
+  parentId?: string;
+} & EmailAuthFields) {
+  return apiPost<{ ok: true; comment: BlogComment; deleteToken?: string; emailExpiresAt?: string }>(
+    '/data/comments',
+    input,
+  );
 }
 
 export function deleteBlogComment(id: string, deleteToken = '') {

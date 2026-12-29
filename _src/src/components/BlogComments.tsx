@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { MessageCircle, Reply, Send, Trash2, X } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import {
+  BackendApiError,
   BackendOfflineError,
   deleteBlogComment,
   getComments,
@@ -10,6 +11,15 @@ import {
   type BlogComment,
 } from '@/lib/backend';
 import { forgetOwnerToken, getOwnerToken, rememberOwnerToken } from '@/lib/owner-tokens';
+import {
+  clearStoredEmailTrust,
+  emailAuthFieldsFromTrust,
+  extendStoredEmailTrust,
+  isEmailTrustValidFor,
+  loadStoredEmailTrust,
+  type StoredEmailTrust,
+} from '@/lib/email-verify';
+import { EmailVerifyBox } from '@/components/EmailVerifyBox';
 import { loadProfile, saveProfile } from '@/components/toys/profile';
 
 function localKey(slug: string) {
@@ -41,13 +51,16 @@ function displayName(item: BlogComment, guestLabel: string) {
 export function BlogComments({ slug }: { slug: string }) {
   const { lang } = useI18n();
   const copy = lang === 'zh'
-    ? { title: '评论', count: (n: number) => `${n} 条评论`, empty: '还没有评论，来说两句。', qq: 'QQ 号（可选，填了才能收到回复邮件）', nickname: '昵称（可选）', message: '写点什么…', submit: '发表评论', sending: '发送中…', offline: '评论后端尚未接通——已暂存在本机。', error: '发送失败，请稍后重试。', qqBad: 'QQ 号需为 5–12 位数字。', msgEmpty: '评论内容不能为空。', reply: '回复', replyTo: (name: string) => `回复 @${name}`, cancel: '取消回复', delete: '删除', deleting: '删除中…', deleteErr: '只能删除自己的评论。', guest: '访客' }
+    ? { title: '评论', count: (n: number) => `${n} 条评论`, empty: '还没有评论，来说两句。', qq: 'QQ 号（可选，填了才能收到回复邮件）', nickname: '昵称（可选）', message: '写点什么…', submit: '发表评论', sending: '发送中…', offline: '评论后端尚未接通——已暂存在本机。', error: '发送失败，请稍后重试。', qqBad: 'QQ 号需为 5–12 位数字。', msgEmpty: '评论内容不能为空。', emailRequired: '请先验证安全邮箱，再发表评论。', emailExpired: '邮箱验证已过期，或设备/IP 已变化，请重新验证邮箱。', reply: '回复', replyTo: (name: string) => `回复 @${name}`, cancel: '取消回复', delete: '删除', deleting: '删除中…', deleteErr: '只能删除自己的评论。', guest: '访客' }
     : lang === 'yue'
-      ? { title: '留言', count: (n: number) => `${n} 則留言`, empty: '仲未有留言，講兩句啦。', qq: 'QQ 號（可選，填咗先收到回覆郵件）', nickname: '暱稱（可選）', message: '寫啲嘢…', submit: '發表留言', sending: '發送緊…', offline: '留言後端未接通——已暫存喺本機。', error: '發送失敗，請遲啲再試。', qqBad: 'QQ 號要 5–12 位數字。', msgEmpty: '留言內容唔可以空白。', reply: '回覆', replyTo: (name: string) => `回覆 @${name}`, cancel: '取消回覆', delete: '刪除', deleting: '刪除緊…', deleteErr: '只可以刪除自己嘅留言。', guest: '訪客' }
-      : { title: 'Comments', count: (n: number) => `${n} comment${n === 1 ? '' : 's'}`, empty: 'No comments yet. Say something.', qq: 'QQ number (optional, for reply email)', nickname: 'Nickname (optional)', message: 'Write a comment…', submit: 'Post comment', sending: 'Sending…', offline: 'Comment backend is not connected yet — saved locally.', error: 'Could not post your comment. Try again.', qqBad: 'QQ number must be 5–12 digits.', msgEmpty: 'Comment cannot be empty.', reply: 'Reply', replyTo: (name: string) => `Reply to @${name}`, cancel: 'Cancel reply', delete: 'Delete', deleting: 'Deleting…', deleteErr: 'You can only delete your own comment.', guest: 'Guest' };
+      ? { title: '留言', count: (n: number) => `${n} 則留言`, empty: '仲未有留言，講兩句啦。', qq: 'QQ 號（可選，填咗先收到回覆郵件）', nickname: '暱稱（可選）', message: '寫啲嘢…', submit: '發表留言', sending: '發送緊…', offline: '留言後端未接通——已暫存喺本機。', error: '發送失敗，請遲啲再試。', qqBad: 'QQ 號要 5–12 位數字。', msgEmpty: '留言內容唔可以空白。', emailRequired: '請先驗證安全郵箱，再發表留言。', emailExpired: '郵箱驗證已過期，或者呢部機/IP 有變，請重新驗證郵箱。', reply: '回覆', replyTo: (name: string) => `回覆 @${name}`, cancel: '取消回覆', delete: '刪除', deleting: '刪除緊…', deleteErr: '只可以刪除自己嘅留言。', guest: '訪客' }
+      : { title: 'Comments', count: (n: number) => `${n} comment${n === 1 ? '' : 's'}`, empty: 'No comments yet. Say something.', qq: 'QQ number (optional, for reply email)', nickname: 'Nickname (optional)', message: 'Write a comment…', submit: 'Post comment', sending: 'Sending…', offline: 'Comment backend is not connected yet — saved locally.', error: 'Could not post your comment. Try again.', qqBad: 'QQ number must be 5–12 digits.', msgEmpty: 'Comment cannot be empty.', emailRequired: 'Verify your security email above before posting a comment.', emailExpired: 'Your email verification expired or this device/IP changed. Please verify your email again.', reply: 'Reply', replyTo: (name: string) => `Reply to @${name}`, cancel: 'Cancel reply', delete: 'Delete', deleting: 'Deleting…', deleteErr: 'You can only delete your own comment.', guest: 'Guest' };
   const profile = loadProfile();
+  const initialEmailTrust = useRef<StoredEmailTrust | null>(loadStoredEmailTrust());
   const [qq, setQq] = useState(profile.qq);
   const [nickname, setNickname] = useState(profile.nickname);
+  const [email, setEmail] = useState(initialEmailTrust.current?.email || '');
+  const [emailTrust, setEmailTrust] = useState<StoredEmailTrust | null>(initialEmailTrust.current);
   const [message, setMessage] = useState('');
   const [comments, setComments] = useState<BlogComment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -110,6 +123,8 @@ export function BlogComments({ slug }: { slug: string }) {
     const cleanMessage = message.trim();
     if (cleanQQ && !/^\d{5,12}$/.test(cleanQQ)) { setError(copy.qqBad); return; }
     if (!cleanMessage) { setError(copy.msgEmpty); return; }
+    if (!offline && !isEmailTrustValidFor(emailTrust, email)) { setError(copy.emailRequired); return; }
+    const trust = emailTrust;
     setBusy(true);
     setError('');
     saveProfile({ qq: cleanQQ, nickname: cleanNick });
@@ -142,13 +157,20 @@ export function BlogComments({ slug }: { slug: string }) {
         nickname: cleanNick || undefined,
         message: cleanMessage,
         parentId: replyTo?.id,
+        ...emailAuthFieldsFromTrust(trust!),
       });
+      const nextTrust = extendStoredEmailTrust(trust!.email, res.emailExpiresAt);
+      if (nextTrust) setEmailTrust(nextTrust);
       setComments((prev) => [...prev, res.comment]);
       if (res.deleteToken) rememberOwnerToken('comments', res.comment.id, res.deleteToken);
       setMessage('');
       setReplyTo(null);
     } catch (err) {
-      if (err instanceof BackendOfflineError || err instanceof TypeError) {
+      if (err instanceof BackendApiError && err.code === 'EMAIL_VERIFICATION_REQUIRED') {
+        clearStoredEmailTrust();
+        setEmailTrust(null);
+        setError(copy.emailExpired);
+      } else if (err instanceof BackendOfflineError || err instanceof TypeError) {
         setOffline(true);
         putLocal(localEntry());
         setMessage('');
@@ -238,6 +260,24 @@ export function BlogComments({ slug }: { slug: string }) {
           <input className="blog-comments__input" value={qq} onChange={(e) => setQq(e.target.value.replace(/\D/g, '').slice(0, 12))} placeholder={copy.qq} inputMode="numeric" aria-label={copy.qq} />
           <input className="blog-comments__input" value={nickname} onChange={(e) => setNickname(e.target.value.slice(0, 24))} placeholder={copy.nickname} aria-label={copy.nickname} />
         </div>
+        <EmailVerifyBox
+          lang={lang}
+          email={email}
+          onEmailChange={(value) => {
+            setEmail(value);
+            if (error) setError('');
+          }}
+          trust={emailTrust}
+          onTrustChange={(next) => {
+            setEmailTrust(next);
+            if (next) {
+              setEmail(next.email);
+              setError('');
+            }
+          }}
+          disabled={busy}
+          compact
+        />
         <textarea className="blog-comments__textarea" value={message} onChange={(e) => setMessage(e.target.value.slice(0, 500))} placeholder={copy.message} rows={3} aria-label={copy.message} />
         <div className="blog-comments__actions">
           <span className="mono">{message.length}/500</span>

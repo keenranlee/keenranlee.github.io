@@ -1,12 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Trophy, X } from 'lucide-react';
 import {
+  BackendApiError,
   BackendOfflineError,
   getLeaderboards,
   qqAvatar,
   submitScore,
   type LeaderboardEntry,
 } from '@/lib/backend';
+import {
+  clearStoredEmailTrust,
+  emailAuthFieldsFromTrust,
+  extendStoredEmailTrust,
+  isEmailTrustValidFor,
+  loadStoredEmailTrust,
+  type StoredEmailTrust,
+} from '@/lib/email-verify';
+import { EmailVerifyBox } from '@/components/EmailVerifyBox';
 import { useToyText } from './text';
 import { loadToyState, saveToyState } from './storage';
 import { loadProfile, saveProfile } from './profile';
@@ -30,14 +40,22 @@ function mergeEntry(list: LeaderboardEntry[], entry: LeaderboardEntry) {
 }
 
 export function LeaderboardModal({ game, gameTitle, pendingScore, onClose }: LeaderboardPanelProps) {
-  const { s } = useToyText();
+  const { lang, s } = useToyText();
   const profile = useMemo(loadProfile, []);
+  const initialEmailTrust = useMemo(loadStoredEmailTrust, []);
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
   const [qq, setQq] = useState(profile.qq);
   const [nickname, setNickname] = useState(profile.nickname);
+  const [email, setEmail] = useState(initialEmailTrust?.email || '');
+  const [emailTrust, setEmailTrust] = useState<StoredEmailTrust | null>(initialEmailTrust);
   const [busy, setBusy] = useState(false);
+  const emailCopy = lang === 'zh'
+    ? { required: '请先验证安全邮箱，再保存游戏成绩。', expired: '邮箱验证已过期，或设备/IP 已变化，请重新验证邮箱。' }
+    : lang === 'yue'
+      ? { required: '請先驗證安全郵箱，再保存遊戲成績。', expired: '郵箱驗證已過期，或者呢部機/IP 有變，請重新驗證郵箱。' }
+      : { required: 'Verify your security email above before saving your score.', expired: 'Your email verification expired or this device/IP changed. Please verify your email again.' };
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [joining, setJoining] = useState(false);
@@ -85,6 +103,11 @@ export function LeaderboardModal({ game, gameTitle, pendingScore, onClose }: Lea
       setError(s.yourQQ);
       return;
     }
+    if (!offline && !isEmailTrustValidFor(emailTrust, email)) {
+      setError(emailCopy.required);
+      return;
+    }
+    const trust = emailTrust;
     setBusy(true);
     setError('');
     const savedProfile = { qq: qq.trim(), nickname: nickname.trim() };
@@ -97,7 +120,12 @@ export function LeaderboardModal({ game, gameTitle, pendingScore, onClose }: Lea
       extra: pendingScore.extra,
     };
     try {
-      const res = await submitScore(payload);
+      const res = await submitScore({
+        ...payload,
+        ...emailAuthFieldsFromTrust(trust!),
+      });
+      const nextTrust = extendStoredEmailTrust(trust!.email, res.emailExpiresAt);
+      if (nextTrust) setEmailTrust(nextTrust);
       const entry = res.entry;
       // The POST response already carries the updated board; also merge the
       // new entry optimistically so it shows up even if the response is stale.
@@ -109,7 +137,11 @@ export function LeaderboardModal({ game, gameTitle, pendingScore, onClose }: Lea
       setSubmitted(true);
       setOffline(false);
     } catch (err) {
-      if (err instanceof BackendOfflineError) {
+      if (err instanceof BackendApiError && err.code === 'EMAIL_VERIFICATION_REQUIRED') {
+        clearStoredEmailTrust();
+        setEmailTrust(null);
+        setError(emailCopy.expired);
+      } else if (err instanceof BackendOfflineError) {
         const entry: LeaderboardEntry = {
           id: `local-${Date.now()}`,
           game,
@@ -196,6 +228,24 @@ export function LeaderboardModal({ game, gameTitle, pendingScore, onClose }: Lea
                     {busy ? '…' : s.submit}
                   </button>
                 </div>
+                <EmailVerifyBox
+                  lang={lang}
+                  email={email}
+                  onEmailChange={(value) => {
+                    setEmail(value);
+                    if (error) setError('');
+                  }}
+                  trust={emailTrust}
+                  onTrustChange={(next) => {
+                    setEmailTrust(next);
+                    if (next) {
+                      setEmail(next.email);
+                      setError('');
+                    }
+                  }}
+                  disabled={busy}
+                  compact
+                />
                 {error && <p className="toy-board__error">{error}</p>}
               </>
             )}

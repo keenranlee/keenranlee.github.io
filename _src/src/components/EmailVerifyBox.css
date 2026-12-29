@@ -1,0 +1,197 @@
+.email-verify {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface, rgba(255, 255, 255, 0.05)) 75%, transparent);
+  text-align: left;
+}
+
+.email-verify__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.email-verify__label {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  color: var(--muted, #a3a7b1);
+  font-family: var(--font-mono, monospace);
+  font-size: 8.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.email-verify__hint {
+  color: var(--dim, #727784);
+  font-size: 9.5px;
+  line-height: 1.45;
+}
+
+.email-verify__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, #7bd6a6 48%, var(--line, rgba(255, 255, 255, 0.12)));
+  border-radius: 999px;
+  color: #8fe0b2;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.email-verify__row,
+.email-verify__code-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.email-verify__input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  border-radius: 8px;
+  background: var(--bg-2, rgba(0, 0, 0, 0.25));
+  color: var(--text, #f4f1e7);
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 11.5px;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.email-verify__input:focus {
+  border-color: var(--accent, #b8c7e6);
+}
+
+.email-verify__input:disabled {
+  opacity: 0.6;
+}
+
+.email-verify__input--code {
+  flex: 1;
+  font-family: var(--font-mono, monospace);
+  letter-spacing: 0.28em;
+  text-align: center;
+}
+
+.email-verify__send,
+.email-verify__verify {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: none;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.14));
+  border-radius: 8px;
+  background: var(--surface-2, rgba(255, 255, 255, 0.07));
+  color: var(--text, #f4f1e7);
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 10.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.email-verify__send:hover:not(:disabled),
+.email-verify__verify:hover:not(:disabled) {
+  border-color: var(--line-strong, rgba(255, 255, 255, 0.24));
+  background: var(--surface-3, rgba(255, 255, 255, 0.11));
+}
+
+.email-verify__send:disabled,
+.email-verify__verify:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.email-verify__verify {
+  border-color: color-mix(in srgb, var(--accent, #b8c7e6) 42%, var(--line, rgba(255, 255, 255, 0.14)));
+  background: color-mix(in srgb, var(--accent, #b8c7e6) 14%, transparent);
+  color: var(--accent, #b8c7e6);
+}
+
+.email-verify__ok {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: 1px solid color-mix(in srgb, #7bd6a6 45%, var(--line, rgba(255, 255, 255, 0.14)));
+  border-radius: 8px;
+  background: rgba(123, 214, 166, 0.12);
+  color: #8fe0b2;
+}
+
+.email-verify__notice,
+.email-verify__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 0;
+  font-size: 9.5px;
+  line-height: 1.55;
+}
+
+.email-verify__notice {
+  color: #8fe0b2;
+}
+
+.email-verify__error {
+  color: var(--accent-3, #e6b8a4);
+}
+
+.email-verify--compact {
+  padding: 8px 9px;
+}
+
+.email-verify--compact .email-verify__hint {
+  font-size: 9px;
+}
+
+/* Guestbook + blog comments + toy leaderboard specific fit */
+.toy-guestbook__form > .email-verify {
+  margin-top: 8px;
+}
+
+.toy-board__join > .email-verify {
+  margin-top: 8px;
+}
+
+.blog-comments__form > .email-verify {
+  margin-top: 2px;
+}
+
+@media (max-width: 520px) {
+  .email-verify__row,
+  .email-verify__code-row {
+    flex-wrap: wrap;
+  }
+  .email-verify__send,
+  .email-verify__verify {
+    flex: 1;
+  }
+  .email-verify__label {
+    font-size: 8px;
+  }
+}
