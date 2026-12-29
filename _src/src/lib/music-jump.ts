@@ -1,7 +1,5 @@
-const JUMP_KEY = 'keenran-music-jump-v1';
-const RESTORE_KEY = 'keenran-music-restore-v1';
-const HINT_PENDING_KEY = 'keenran-music-hint-pending-v1';
 const HINT_SHOWN_KEY = 'keenran-music-hint-shown-v2';
+const TAB_STATE_KEY = '__keenranMusicJump';
 
 export interface MusicJumpOrigin {
   url: string;
@@ -14,6 +12,55 @@ export interface SavedMusicJump {
   origin: MusicJumpOrigin;
   target: string;
   entered: boolean;
+}
+
+interface MusicTabState {
+  jump?: SavedMusicJump | null;
+  restore?: MusicJumpOrigin | null;
+  hintPending?: boolean;
+  hintShown?: boolean;
+}
+
+// window.name survives same-tab cross-origin navigation (blog.keenran.top ->
+// studio.keenran.top), which sessionStorage/localStorage cannot do. It is also
+// available after a reload in the same tab, so jump + restore state lives here.
+function readTabState(): MusicTabState {
+  try {
+    if (!window.name) return {};
+    const root = JSON.parse(window.name) as unknown;
+    if (!root || typeof root !== 'object' || Array.isArray(root)) return {};
+    const state = (root as Record<string, unknown>)[TAB_STATE_KEY];
+    if (!state || typeof state !== 'object' || Array.isArray(state)) return {};
+    return state as MusicTabState;
+  } catch {
+    return {};
+  }
+}
+
+function writeTabState(patch: Partial<MusicTabState>) {
+  try {
+    let root: Record<string, unknown> = {};
+    try {
+      const parsed = JSON.parse(window.name || '{}') as unknown;
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        root = parsed as Record<string, unknown>;
+      }
+    } catch {
+      root = {};
+    }
+    const current = readTabState();
+    const next: MusicTabState = { ...current, ...patch };
+    if (next.jump === null) delete next.jump;
+    if (next.restore === null) delete next.restore;
+    if (!next.jump && !next.restore && !next.hintPending && !next.hintShown) {
+      delete root[TAB_STATE_KEY];
+    } else {
+      root[TAB_STATE_KEY] = next;
+    }
+    window.name = Object.keys(root).length ? JSON.stringify(root) : '';
+  } catch {
+    // ignore
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -47,9 +94,7 @@ export function setMusicPlayback(owner: symbol, playing: boolean) {
 // ---------------------------------------------------------------------------
 export function readSavedJump(): SavedMusicJump | null {
   try {
-    const raw = sessionStorage.getItem(JUMP_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<SavedMusicJump>;
+    const parsed = readTabState().jump;
     if (!parsed?.origin || typeof parsed.origin.url !== 'string' || typeof parsed.target !== 'string') return null;
     return {
       origin: normalizeOrigin(parsed.origin),
@@ -71,47 +116,34 @@ function normalizeOrigin(value: Partial<MusicJumpOrigin>): MusicJumpOrigin {
 }
 
 export function writeSavedJump(jump: SavedMusicJump) {
-  try {
-    sessionStorage.setItem(JUMP_KEY, JSON.stringify(jump));
-  } catch {
-    // ignore
-  }
+  writeTabState({ jump });
 }
 
 export function clearSavedJump() {
-  try {
-    sessionStorage.removeItem(JUMP_KEY);
-  } catch {
-    // ignore
-  }
+  writeTabState({ jump: null });
 }
 
 export function writeRestoreOrigin(origin: MusicJumpOrigin) {
-  try {
-    sessionStorage.setItem(RESTORE_KEY, JSON.stringify({ origin }));
-  } catch {
-    // ignore
-  }
+  writeTabState({ restore: origin });
 }
 
 export function takeRestoreOrigin(): MusicJumpOrigin | null {
-  try {
-    const raw = sessionStorage.getItem(RESTORE_KEY);
-    if (!raw) return null;
-    sessionStorage.removeItem(RESTORE_KEY);
-    const parsed = JSON.parse(raw) as { origin?: Partial<MusicJumpOrigin> };
-    return parsed?.origin && typeof parsed.origin.url === 'string' ? normalizeOrigin(parsed.origin) : null;
-  } catch {
-    return null;
-  }
+  const state = readTabState();
+  if (!state.restore || typeof state.restore.url !== 'string') return null;
+  const origin = normalizeOrigin(state.restore);
+  writeTabState({ restore: null });
+  return origin;
 }
 
 // ---------------------------------------------------------------------------
-// Cute first-time hint bookkeeping
+// Cute first-time hint bookkeeping (per tab, mirrored into localStorage on the
+// current origin so a normal reload does not repeat it)
 // ---------------------------------------------------------------------------
 export function requestJumpHintIfFirst() {
   try {
-    if (!localStorage.getItem(HINT_SHOWN_KEY)) sessionStorage.setItem(HINT_PENDING_KEY, '1');
+    const state = readTabState();
+    const shownLocally = localStorage.getItem(HINT_SHOWN_KEY) === '1';
+    if (!state.hintShown && !shownLocally) writeTabState({ hintPending: true });
   } catch {
     // ignore
   }
@@ -119,9 +151,9 @@ export function requestJumpHintIfFirst() {
 
 export function takeJumpHintPending() {
   try {
-    const pending = sessionStorage.getItem(HINT_PENDING_KEY) === '1';
-    if (!pending) return false;
-    sessionStorage.removeItem(HINT_PENDING_KEY);
+    const state = readTabState();
+    if (!state.hintPending) return false;
+    writeTabState({ hintPending: false, hintShown: true });
     localStorage.setItem(HINT_SHOWN_KEY, '1');
     return true;
   } catch {
