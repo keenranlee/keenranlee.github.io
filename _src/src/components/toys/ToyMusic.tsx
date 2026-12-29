@@ -13,6 +13,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { useSiteConfig } from '@/lib/site-config';
+import { setMusicPlayback } from '@/lib/music-jump';
 import { useToyStorage } from './storage';
 import { useToyText } from './text';
 import type { ToyProps } from './types';
@@ -265,6 +266,13 @@ export function ToyMusic({ active }: ToyProps) {
   const loadedKeyRef = useRef('');
   const pendingPlayRef = useRef(false);
   const lastVolumeRef = useRef(volume > 0 ? volume : DEFAULT_PREFS.volume);
+  const playbackOwnerRef = useRef<symbol>(Symbol('toy-music'));
+
+  // Tell the persistent top-left music button whether this player is playing.
+  useEffect(() => {
+    setMusicPlayback(playbackOwnerRef.current, isPlaying);
+    return () => setMusicPlayback(playbackOwnerRef.current, false);
+  }, [isPlaying]);
 
   const updatePrefs = (patch: Partial<MusicPrefs>) => {
     setPrefs((prev) => ({

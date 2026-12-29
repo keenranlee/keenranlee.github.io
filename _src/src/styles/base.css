@@ -791,6 +791,14 @@ html.theme-changing::view-transition-new(root) {
     backdrop-filter 0.4s ease;
 }
 
+.site-header__left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: none;
+}
+
 .site-header.is-scrolled {
   padding-top: 8px;
 }
@@ -1912,6 +1920,10 @@ html[data-theme='light'] .theme-toggle__icon--moon {
   .site-header__inner {
     height: 54px;
     padding-left: 13px;
+  }
+
+  .site-header__left {
+    gap: 6px;
   }
 
   .brand {

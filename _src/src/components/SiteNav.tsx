@@ -5,6 +5,7 @@ import { GithubIcon } from '@/components/icons';
 import { useI18n } from '@/i18n';
 import { LanguageSwitch } from '@/components/LanguageSwitch';
 import { BrandMark } from '@/components/BrandMark';
+import { MusicJumpButton } from '@/components/MusicJumpButton';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { cx } from '@/lib/utils';
 import { handleHashLink } from '@/lib/scroll';
@@ -78,30 +79,33 @@ export function SiteNav({ page = 'home' }: { page?: PageKind }) {
 
       <header className={cx('site-header', scrolled && 'is-scrolled')}>
         <div className="site-header__inner">
-          <a
-            className="brand"
-            href={href('/')}
-            aria-label={`${t.hero.name} — ${t.nav.home}`}
-          >
-            <span className="brand__avatar">
-              <img
-                src={avatarFailed ? '/avatar.jpg' : 'https://github.com/keenranlee.png?size=128'}
-                alt={t.hero.avatarAlt}
-                width="44"
-                height="44"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                onError={() => setAvatarFailed(true)}
-              />
-              <span className="brand__status" aria-hidden="true" />
-            </span>
-            <span className="brand__text">
-              <span className="brand__name">
-                KEENRAN LEE <em>/ {t.hero.name}</em>
+          <div className="site-header__left">
+            <MusicJumpButton />
+            <a
+              className="brand"
+              href={href('/')}
+              aria-label={`${t.hero.name} — ${t.nav.home}`}
+            >
+              <span className="brand__avatar">
+                <img
+                  src={avatarFailed ? '/avatar.jpg' : 'https://github.com/keenranlee.png?size=128'}
+                  alt={t.hero.avatarAlt}
+                  width="44"
+                  height="44"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  onError={() => setAvatarFailed(true)}
+                />
+                <span className="brand__status" aria-hidden="true" />
               </span>
-              <span className="brand__sub">{t.hero.role}</span>
-            </span>
-          </a>
+              <span className="brand__text">
+                <span className="brand__name">
+                  KEENRAN LEE <em>/ {t.hero.name}</em>
+                </span>
+                <span className="brand__sub">{t.hero.role}</span>
+              </span>
+            </a>
+          </div>
 
           <nav className="desktop-nav" aria-label={t.nav.home}>
             {sections.map((item) =>
